@@ -1,8 +1,10 @@
 import { useState } from "react";
 import { moneyShort, money, cx } from "../lib/format";
 
-/** Grafik batang ringan (SVG). Palet tervalidasi: masuk #1f7f5c, keluar #b5562a; identitas juga lewat legenda + tooltip + tabel. */
-export const SERIES = { in: "#5f9e45", out: "#e4566e" };
+/** Grafik batang ringan (SVG). Masuk ungu-biru, keluar merah muda-jingga; identitas juga lewat legenda + tooltip + tabel. */
+export const SERIES = { in: "#6d5dfc", out: "#ff5c7a" };
+/** ujung atas tiap batang: gradasi cerah (biru langit → ungu, jingga → merah muda) */
+const TOP: Record<string, string> = { "#6d5dfc": "#3cc8f5", "#ff5c7a": "#ffb03b" };
 export interface BarDatum { label: string; full: string; values: number[] }
 
 export function Bars({ data, series, height = 200, highlightLast }: { data: BarDatum[]; series: { name: string; color: string }[]; height?: number; highlightLast?: boolean }) {
@@ -32,12 +34,12 @@ export function Bars({ data, series, height = 200, highlightLast }: { data: BarD
                   {hover === i && <div className="absolute inset-y-0 inset-x-[8%] rounded-sm bg-ink/[0.04]" />}
                   {d.values.map((v, k) => (
                     <div key={k} className="relative w-full max-w-[22px] rounded-t-[4px] transition-[height] duration-500"
-                      style={{ height: `${(v / nice) * 100}%`, minHeight: v > 0 ? 2 : 0, background: `linear-gradient(180deg, color-mix(in oklab, ${series[k].color} 70%, white), ${series[k].color})`, opacity: highlightLast && i !== data.length - 1 && hover !== i ? 0.5 : 1 }} />
+                      style={{ height: `${(v / nice) * 100}%`, minHeight: v > 0 ? 2 : 0, background: `linear-gradient(180deg, ${TOP[series[k].color] || `color-mix(in oklab, ${series[k].color} 60%, white)`}, ${series[k].color})`, opacity: highlightLast && i !== data.length - 1 && hover !== i ? 0.62 : 1 }} />
                   ))}
                   {hover === i && (
                     <div role="tooltip" className={cx("pointer-events-none absolute bottom-full z-10 mb-2 w-max rounded-md bg-ink px-3 py-2 text-[0.75rem] text-white shadow-lg", i > data.length / 2 ? "right-0" : "left-0")}>
                       <p className="font-semibold">{d.full}</p>
-                      {series.map((s, k) => <p key={k} className="flex items-center gap-1.5 num"><span className="size-2 rounded-sm" style={{ background: s.color }} />{s.name}: {money(d.values[k])}</p>)}
+                      {series.map((s, k) => <p key={k} className="flex items-center gap-1.5 num"><span className="size-2 rounded-sm" style={{ background: `linear-gradient(180deg, ${TOP[s.color] || s.color}, ${s.color})` }} />{s.name}: {money(d.values[k])}</p>)}
                     </div>
                   )}
                 </div>
@@ -45,7 +47,12 @@ export function Bars({ data, series, height = 200, highlightLast }: { data: BarD
             </div>
           </div>
           <div className="absolute inset-x-0 bottom-0 flex h-5 text-[0.6875rem] text-ink-3">
-            {data.map((d, i) => <span key={i} className="truncate text-center" style={{ width: `${W}%` }}>{data.length > 10 && i % 2 && i !== data.length - 1 ? "" : d.label}</span>)}
+            {data.map((d, i) => {
+              const last = i === data.length - 1;
+              // label terakhir ("Hari ini") boleh melebar ke kiri; label tepat sebelumnya dikosongkan agar tidak bertumpuk & tidak terpotong
+              const hide = data.length > 10 && !last && (i % 2 === 1 || i === data.length - 2);
+              return <span key={i} className={cx("whitespace-nowrap", last ? "flex justify-end overflow-visible text-right" : "text-center")} style={{ width: `${W}%` }}>{hide ? "" : d.label}</span>;
+            })}
           </div>
         </div>
       </div>

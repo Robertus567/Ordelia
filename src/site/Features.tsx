@@ -22,7 +22,7 @@ export default function Features() {
   return (
     <SiteChrome>
       <PageIntro eyebrow="Fitur" model="register" title="Semua bagian rumah makan, saling terhubung.">Satu pesanan menggerakkan dapur, stok, kasir, dan keuangan sekaligus. Berikut apa saja yang bisa dilakukan.</PageIntro>
-      <nav aria-label="Daftar isi fitur" className="mx-auto max-w-6xl px-5"><ul className="flex flex-wrap gap-2">{SECTIONS.map((s) => <li key={s.id}><a href={`#${s.id}`} className="inline-flex h-10 items-center rounded-full border border-[#d6dec6] bg-[#fbfcf6] px-4 text-[0.875rem] font-medium text-ink-2 transition-all hover:-translate-y-0.5 hover:border-[#6aa84a] hover:text-[#2c4a24]">{s.eyebrow}</a></li>)}</ul></nav>
+      <nav aria-label="Daftar isi fitur" className="mx-auto max-w-6xl px-5"><ul className="flex flex-wrap gap-2">{SECTIONS.map((s) => <li key={s.id}><a href={`#${s.id}`} className="inline-flex h-10 items-center rounded-full border border-[#d6dec6] bg-[#fbfcf6] px-4 text-[0.875rem] font-medium text-ink-2 transition-all hover:-translate-y-0.5 hover:border-[#6aa84a] hover:text-[#0f5a3c]">{s.eyebrow}</a></li>)}</ul></nav>
       <div className="mx-auto mt-12 grid max-w-6xl gap-6 px-5">
         {SECTIONS.map((s, i) => (
           <section key={s.id} id={s.id} className={cx("grid scroll-mt-24 items-center gap-8 overflow-hidden rounded-[28px] border border-[#eadbc8] bg-gradient-to-br p-7 md:grid-cols-2 md:p-12", s.tone)}>

@@ -42,10 +42,10 @@
   --color-line-2: #cfd8bd;
 
   /* nama token lama dipertahankan agar semua komponen ikut berganti: "forest" = hijau matcha, "brass" = mentega/madu, "chili" = blush */
-  --color-forest: #4f8f3a;
-  --color-forest-2: #5f9e45;
-  --color-forest-ink: #1e3318;
-  --color-forest-soft: #e6f2d6;
+  --color-forest: #12804f;
+  --color-forest-2: #1fa463;
+  --color-forest-ink: #0b3d2a;
+  --color-forest-soft: #dcf5e3;
   --color-brass: #a8720f;
   --color-brass-2: #f2b84b;
   --color-brass-soft: #fff1c9;
@@ -53,7 +53,7 @@
   --color-chili-soft: #fde3e1;
   --color-sky: #3f7fc8;
   --color-sky-soft: #e1eff8;
-  --color-espresso: #2c4a24;
+  --color-espresso: #0f5a3c;
   --color-oat: #eef1e2;
 
   --color-ok: #2f6b45;
@@ -106,7 +106,7 @@ html.dark body {
     radial-gradient(700px 420px at 106% -6%, rgba(224, 86, 110, .14), transparent 60%);
 }
 /* teks berwarna brand dibuat lebih terang agar terbaca di latar gelap (latar tombolnya tetap) */
-html.dark :not(.site-root *).text-forest, html.dark :not(.site-root *).hover\:text-forest:hover { color: #a8d48a; }
+html.dark :not(.site-root *).text-forest, html.dark :not(.site-root *).hover\:text-forest:hover { color: #86e0a3; }
 html.dark :not(.site-root *).text-brass { color: #f5c86a; }
 html.dark :not(.site-root *).text-chili { color: #f5a3b0; }
 html.dark :not(.site-root *).text-sky { color: #8fbbe8; }
@@ -120,7 +120,7 @@ html.dark .site-root {
   color-scheme: light;
   --color-paper: #f6f7ee; --color-paper-2: #eef1e2; --color-paper-3: #e3e8d3; --color-card: #ffffff;
   --color-ink: #1f2a1c; --color-ink-2: #4f5a49; --color-ink-3: #717c6a; --color-line: #e3e8d6; --color-line-2: #cfd8bd;
-  --color-forest-soft: #e6f2d6; --color-brass-soft: #fff1c9; --color-chili-soft: #fde3e1; --color-sky-soft: #e1ebf4;
+  --color-forest-soft: #dcf5e3; --color-brass-soft: #fff1c9; --color-chili-soft: #fde3e1; --color-sky-soft: #e1ebf4;
   --color-ok-soft: #e1eee2; --color-warn-soft: #f8ecd3; --color-bad-soft: #f8e1db;
 }
 html.theme-anim, html.theme-anim * { transition: background-color .35s var(--ease-soft), border-color .35s var(--ease-soft), color .25s var(--ease-soft) !important; }
@@ -131,7 +131,7 @@ body {
   background: var(--color-paper);
   /* taman pagi: semburat matcha, blush, dan mentega yang sangat lembut di sudut */
   background-image:
-    radial-gradient(800px 460px at -6% -10%, rgba(191, 224, 143, .38), transparent 62%),
+    radial-gradient(800px 460px at -6% -10%, rgba(140, 230, 160, .34), transparent 62%),
     radial-gradient(700px 420px at 106% -6%, rgba(253, 210, 214, .45), transparent 60%),
     radial-gradient(800px 560px at 70% 112%, rgba(255, 233, 170, .35), transparent 62%);
   background-repeat: no-repeat;
@@ -149,7 +149,7 @@ h1, h2, h3, .font-display { font-family: var(--font-display); font-weight: 400 !
 .num { font-variant-numeric: tabular-nums; }
 /* angka & harga tidak pernah terpecah jadi "Rp" dan "25.000" di dua baris */
 span.num, b.num, dd.num, strong.num { white-space: nowrap; }
-::selection { background: #4f8f3a; color: #ffffff; }
+::selection { background: #12804f; color: #ffffff; }
 
 }
 
@@ -208,21 +208,21 @@ span.num, b.num, dd.num, strong.num { white-space: nowrap; }
    Ordelia sengaja datar: warna padat seperti cat dinding
    kedai, dengan satu aksen gradasi lembut (cahaya jendela) hanya di permukaan besar. */
 :root {
-  --grad-luxe: linear-gradient(135deg, #7bb24a 0%, #4f8f3a 100%);
+  --grad-luxe: linear-gradient(120deg, #5fcf4e 0%, #17a463 52%, #0b8580 100%);
   --grad-night: linear-gradient(180deg, #22301c 0%, #161f12 100%);
   --grad-gold: linear-gradient(135deg, #ffd977 0%, #f2a93b 100%);
-  --grad-soft: linear-gradient(135deg, #eef7e1 0%, #e2f1cf 100%);
+  --grad-soft: linear-gradient(135deg, #e8f9df 0%, #d6f3e6 100%);
   --grad-blush: linear-gradient(135deg, #f49aa8 0%, #e0566e 100%);
-  --grad-window: linear-gradient(120deg, #e7f5d2 0%, #fde3e1 55%, #fff1c9 100%);
-  --grad-text: linear-gradient(100deg, #e0566e 0%, #4f8f3a 100%);
+  --grad-window: linear-gradient(120deg, #d6f6d8 0%, #fde1e8 55%, #fff0c2 100%);
+  --grad-text: linear-gradient(100deg, #e0566e 0%, #17a463 100%);
 }
 html.dark {
   --grad-soft: linear-gradient(135deg, #22301c 0%, #1c2a17 100%);
   --grad-window: linear-gradient(120deg, #1f2c19 0%, #2e1e23 55%, #2e2814 100%);
-  --grad-text: linear-gradient(100deg, #f5a3b0 0%, #a8d48a 100%);
+  --grad-text: linear-gradient(100deg, #f5a3b0 0%, #86e0a3 100%);
 }
 /* website restoran selalu terang */
-html.dark .site-root { --grad-soft: linear-gradient(180deg, #f0f7e6 0%, #e6f2d6 100%); --grad-text: linear-gradient(100deg, #2c4a24 0%, #4f8f3a 100%); }
+html.dark .site-root { --grad-soft: linear-gradient(180deg, #f0f7e6 0%, #dcf5e3 100%); --grad-text: linear-gradient(100deg, #0f5a3c 0%, #12804f 100%); }
 @layer utilities {
   .bg-forest, .bg-luxe { background-image: var(--grad-luxe); }
   .bg-forest-ink, .bg-night { background-image: var(--grad-night); }
@@ -247,7 +247,7 @@ textarea:focus-visible, select:focus-visible { outline: none; }
 }
 
 /* Tombol Ordelia: tidak berkilau; terasa "ditekan" seperti tombol mesin kasir kayu */
-.btn-shine { position: relative; transition: transform .18s var(--ease-soft), box-shadow .25s var(--ease-soft), filter .2s; box-shadow: inset 0 1px 0 rgba(255, 255, 255, .3), 0 8px 18px -10px rgba(63, 120, 40, .75); }
+.btn-shine { position: relative; transition: transform .18s var(--ease-soft), box-shadow .25s var(--ease-soft), filter .2s; box-shadow: inset 0 1px 0 rgba(255, 255, 255, .3), 0 8px 18px -10px rgba(16, 140, 90, .55); }
 @media (hover: hover) { .btn-shine:hover { filter: brightness(1.06); } }
 @media (hover: hover) { .btn-shine:hover { transform: translateY(-1px); } }
 .btn-shine:active { transform: translateY(1px); box-shadow: inset 0 1px 0 rgba(0, 0, 0, .12); }
@@ -282,13 +282,13 @@ textarea:focus-visible, select:focus-visible { outline: none; }
 /* Saklar: jalur & bulatan terlihat jelas di mode terang maupun gelap */
 .od-switch { background: #d8c9bb; box-shadow: inset 0 1px 2px rgba(40, 60, 30, .22), inset 0 0 0 1px rgba(40, 60, 30, .1); }
 .od-switch:hover { background: #ccbbab; }
-.od-switch.is-on { background: linear-gradient(135deg, #447f33, #7bb24a); box-shadow: inset 0 1px 2px rgba(0, 0, 0, .25), 0 4px 12px -4px rgba(79, 143, 58, .55); }
+.od-switch.is-on { background: linear-gradient(135deg, #447f33, #5fcf4e); box-shadow: inset 0 1px 2px rgba(0, 0, 0, .25), 0 4px 12px -4px rgba(79, 143, 58, .55); }
 .od-switch-thumb { background: #fff; box-shadow: 0 1px 3px rgba(40, 60, 30, .35), 0 0 0 .5px rgba(40, 60, 30, .08); }
 .od-switch.is-on .od-switch-thumb { background: #fff8ea; }
 .od-switch:focus-visible { outline: 2px solid #c9a15c; outline-offset: 2px; }
 html.dark .od-switch { background: #334030; box-shadow: inset 0 1px 2px rgba(0, 0, 0, .5), inset 0 0 0 1px rgba(255, 255, 255, .08); }
 html.dark .od-switch:hover { background: #3d4b38; }
-html.dark .od-switch.is-on { background: linear-gradient(135deg, #5a9a40, #6f9578); }
+html.dark .od-switch.is-on { background: linear-gradient(135deg, #1fa463, #6f9578); }
 html.dark .od-switch-thumb { background: #efe4d6; }
 html.dark .od-switch.is-on .od-switch-thumb { background: #fff6e6; }
 

@@ -47,7 +47,7 @@ export default function Guest() {
 
 function RestoMark({ ws, size = 38 }: { ws: WorkspaceState; size?: number }) {
   if (ws.site?.logo) return <img src={ws.site.logo} alt="" className="shrink-0 rounded-xl object-cover" style={{ width: size, height: size }} />;
-  return <span className="grid shrink-0 place-items-center rounded-xl bg-[linear-gradient(140deg,#2c4a24,#5a9a40)] font-display font-semibold text-[#f3d9a4]" style={{ width: size, height: size, fontSize: size * 0.46 }}>{(ws.settings.logoText || ws.settings.name).charAt(0).toUpperCase()}</span>;
+  return <span className="grid shrink-0 place-items-center rounded-xl bg-[linear-gradient(140deg,#0f5a3c,#1fa463)] font-display font-semibold text-[#f3d9a4]" style={{ width: size, height: size, fontSize: size * 0.46 }}>{(ws.settings.logoText || ws.settings.name).charAt(0).toUpperCase()}</span>;
 }
 
 function GuestApp({ ws }: { ws: WorkspaceState }) {
@@ -125,7 +125,7 @@ function AccountChip({ ws, customer }: { ws: WorkspaceState; customer: CustomerP
   }, [open]);
   return (
     <div ref={ref} className="relative">
-      <button type="button" onClick={() => setOpen(!open)} aria-expanded={open} aria-label={`Akun ${customer.name}`} className="grid size-10 place-items-center rounded-full bg-[linear-gradient(135deg,#447f33,#5a9a40)] text-[0.875rem] font-bold text-[#fff3df] ring-2 ring-transparent transition hover:ring-[#d8a878]/60">
+      <button type="button" onClick={() => setOpen(!open)} aria-expanded={open} aria-label={`Akun ${customer.name}`} className="grid size-10 place-items-center rounded-full bg-[linear-gradient(135deg,#447f33,#1fa463)] text-[0.875rem] font-bold text-[#fff3df] ring-2 ring-transparent transition hover:ring-[#d8a878]/60">
         {customer.name.charAt(0).toUpperCase()}
       </button>
       {open && (
@@ -171,7 +171,7 @@ function AuthGate({ ws, mode }: { ws: WorkspaceState; mode: Mode | null }) {
 }
 
 const MODES: { id: Mode; title: string; desc: string; short: string; icon: typeof Armchair; tone: string }[] = [
-  { id: "dinein", title: "Makan di sini", desc: "Sudah di rumah makan? Pilih meja kosong lalu pesan dari HP.", short: "Pilih meja, pesan, bayar dari HP.", icon: Armchair, tone: "bg-[#e7f2d8] text-[#4f8f3a]" },
+  { id: "dinein", title: "Makan di sini", desc: "Sudah di rumah makan? Pilih meja kosong lalu pesan dari HP.", short: "Pilih meja, pesan, bayar dari HP.", icon: Armchair, tone: "bg-[#e7f2d8] text-[#12804f]" },
   { id: "booking", title: "Booking meja", desc: "Pesan meja untuk nanti atau hari lain. Menu bisa dipesan sekalian.", short: "Pilih jam, meja, dan menu di muka.", icon: CalendarCheck2, tone: "bg-[#ece1f6] text-[#5b3590]" },
   { id: "takeaway", title: "Bawa pulang", desc: "Pesan sekarang, ambil di kasir saat sudah siap.", short: "Pesan dulu, ambil saat siap.", icon: ShoppingBag, tone: "bg-[#fbeccd] text-[#8a5a12]" },
 ];

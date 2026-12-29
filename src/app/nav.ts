@@ -11,7 +11,7 @@ export interface NavItem { area: Area; to: string; label: string; short?: string
 /** Warna tiap bagian: [latar pastel, warna ikon (lebih pekat, kontras AA), warna cerah untuk gradasi aktif].
  *  Palet "Kebun Matcha": setiap bagian punya warnanya sendiri supaya mudah dikenali sekilas. */
 export const TONE: Record<Area, [string, string, string]> = {
-  ruang: ["#e9f1e5", "#487834", "#5f9e45"],
+  ruang: ["#dcf5e3", "#137a4b", "#1fa463"],
   ringkasan: ["#fbf2e0", "#aa7a18", "#e0a020"],
   pesanan: ["#e6edf9", "#3861a3", "#4a7fd6"],
   dapur: ["#fcebe8", "#b25446", "#ea6f5c"],

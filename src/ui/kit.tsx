@@ -201,7 +201,7 @@ function HowTo({ id, steps }: { id: string; steps: string[] }) {
         <ol className="grid min-h-0 gap-x-6 gap-y-3 overflow-hidden px-4 md:grid-cols-3" style={{ paddingBottom: open ? 16 : 0 }}>
           {steps.map((t, i) => (
             <li key={i} className="flex gap-3 text-[0.875rem] leading-relaxed text-ink-2">
-              <span className="grid size-6 shrink-0 place-items-center rounded-full text-[0.75rem] font-extrabold text-white num" style={{ background: ["#5f9e45", "#ef8a3c", "#4a7fd6", "#e4566e"][i % 4] }}>{i + 1}</span>
+              <span className="grid size-6 shrink-0 place-items-center rounded-full text-[0.75rem] font-extrabold text-white num" style={{ background: ["#1fa463", "#ef8a3c", "#4a7fd6", "#e4566e"][i % 4] }}>{i + 1}</span>
               <span>{t}</span>
             </li>
           ))}

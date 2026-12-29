@@ -13,7 +13,7 @@ import { toast } from "../../store/toast";
 const ROLES: Role[] = ["owner", "deputy", "cashier", "chef", "waiter"];
 const ROLE_TONE: Record<Role, string> = {
   owner: "bg-[#f6ecdc] text-[#8f600c] ring-[#f3e2b0]",
-  deputy: "bg-[#e6f2d6] text-[#4f8f3a] ring-[#d9e3d4]",
+  deputy: "bg-[#dcf5e3] text-[#12804f] ring-[#d9e3d4]",
   cashier: "bg-[#eaf4dd] text-[#6aa84a] ring-[#f1cbd5]",
   chef: "bg-[#fde6da] text-[#a33a1c] ring-[#f5cdb9]",
   waiter: "bg-[#e2f3eb] text-[#1f6450] ring-[#c4e4d5]",

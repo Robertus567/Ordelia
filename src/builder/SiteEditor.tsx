@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import {
   ArrowLeft, ArrowDown, ArrowUp, Eye, EyeOff, Trash2, Plus, Laptop, Tablet, Smartphone, Undo2, ExternalLink, ChevronLeft,
-  Megaphone, PanelTop, Star, BookOpen, Feather, Clock, MapPin, ListChecks, Images, Quote, MousePointerClick, HelpCircle, Type, Wand2, Check, AlertTriangle, GripVertical, MousePointer2,
+  PanelTop, Star, BookOpen, Feather, Clock, MapPin, Quote, HelpCircle, HeartHandshake, Type, Wand2, Check, AlertTriangle, GripVertical, MousePointer2,
   Box, Navigation as NavIcon, Upload, Info, Lock, CloudCheck, Loader2, Redo2, Files, Globe, Layers, PenLine, Palette, Copy, X,
 } from "lucide-react";
 import { useMedia } from "../app/useNow";
@@ -17,28 +17,25 @@ import { cx, slugify, uid } from "../lib/format";
 import { Badge, Button, Field, Input, Modal, Segmented, Select, Stepper, Switch, Textarea } from "../ui/kit";
 import { ART_OPTIONS } from "../ui/FoodArt";
 import { LogoMark } from "../ui/Logo";
-import { SitePageView, THEMES, FONTS, FAC_ICONS, facItem, resolve, PLATFORMS, PlatformIcon, defaultContacts, SiteLogo, type FacItem } from "./blocks";
+import { SitePageView, THEMES, FONTS, resolve, PLATFORMS, PlatformIcon, defaultContacts, SiteLogo, themeOf } from "./blocks";
 import type { SiteFont } from "../domain/types";
 
 /* ===== Katalog widget rumah makan ===== */
 type Meta = { label: string; desc: string; icon: typeof Star; make: () => Record<string, any> };
 export const BLOCKS: Record<BlockType, Meta> = {
   hero: { label: "Sambutan utama", desc: "Judul besar, kalimat pembuka, dan dua tombol.", icon: PanelTop, make: () => ({ eyebrow: "Selamat datang", title: "Judul utama halaman", text: "Ceritakan dalam satu atau dua kalimat apa yang membuat rumah makan Anda istimewa.", primary: { label: "Lihat menu", to: { kind: "order" } }, secondary: { label: "", to: { kind: "none" } }, art: "rice-plate" }) },
-  announce: { label: "Pengumuman", desc: "Kabar singkat di paling atas dengan tombol opsional. Kosongkan teks untuk menyembunyikan.", icon: Megaphone, make: () => ({ text: "Tulis kabar singkat, misalnya jam buka saat libur.", cta: { label: "", to: { kind: "none" } } }) },
   signature: { label: "Menu andalan", desc: "Hidangan unggulan: otomatis dari menu bertanda andalan, atau pilih sendiri.", icon: Star, make: () => ({ eyebrow: "Paling sering dipesan", title: "Hidangan andalan", mode: "auto", ids: [], count: 3, cta: { label: "Semua menu", to: { kind: "none" } } }) },
   menu: { label: "Daftar menu lengkap", desc: "Semua menu aktif per kategori (otomatis), atau hanya menu yang dipilih.", icon: BookOpen, make: () => ({ eyebrow: "", title: "", mode: "auto", ids: [], showSoldOut: true, showOrderBar: true }) },
   about: { label: "Cerita usaha", desc: "Kisah singkat dan tiga angka penting.", icon: Feather, make: () => ({ eyebrow: "Cerita kami", title: "Tentang kami", text: "Tuliskan asal-usul rumah makan, resep keluarga, atau cara Anda memasak.", stat1: "", stat1Label: "", stat2: "", stat2Label: "", stat3: "", stat3Label: "" }) },
   hours: { label: "Jam buka", desc: "Otomatis dari Pengaturan (hari ini ditandai), atau jadwal khusus.", icon: Clock, make: () => ({ eyebrow: "Datang kapan saja", title: "Jam buka", mode: "auto", rows: [], note: "" }) },
   location: { label: "Lokasi & kontak", desc: "Kartu alamat dengan petunjuk arah, plus WhatsApp dan media sosial.", icon: MapPin, make: () => ({ eyebrow: "Mampir ke rumah", title: "Lokasi dan kontak", note: "", items: defaultContacts() }) },
-  facilities: { label: "Fasilitas", desc: "Daftar fasilitas, masing-masing dengan ikon pilihan Anda.", icon: ListChecks, make: () => ({ title: "Fasilitas", items: [{ t: "Toilet pria & wanita", icon: "toilet" }, { t: "Parkir", icon: "parkir" }, { t: "Ruang ber-AC", icon: "ac" }] }) },
-  virtual: { label: "Rumah makan virtual 3D", desc: "Ruang makan 3D langsung: meja kosong/terisi ikut kasir & pelayan. Tamu bisa jalan-jalan di dalamnya.", icon: Box, make: () => ({ eyebrow: "Intip dari rumah", title: "Jalan-jalan di rumah makan kami", text: "Lihat meja yang masih kosong sekarang juga, lalu berjalan-jalan seperti sedang berkunjung." }) },
-  gallery: { label: "Galeri", desc: "Kisi foto hidangan dari menu Anda.", icon: Images, make: () => ({ title: "Galeri" }) },
+  virtual: { label: "Kedai virtual 3D", desc: "Ruang makan 3D langsung: meja kosong/terisi ikut kasir & pelayan. Tamu bisa jalan-jalan di dalamnya.", icon: Box, make: () => ({ eyebrow: "Intip dari rumah", title: "Jalan-jalan di rumah makan kami", text: "Lihat meja yang masih kosong sekarang juga, lalu berjalan-jalan seperti sedang berkunjung." }) },
   reviews: { label: "Ulasan tamu", desc: "Kutipan pelanggan dengan bintang.", icon: Quote, make: () => ({ eyebrow: "Ulasan", title: "Kata tamu kami", items: [
     { name: "Jessica, pelanggan setia", rating: 5, text: "Masakannya rumahan sekali, porsinya pas dan harganya jelas." },
     { name: "Pak Hendra", rating: 5, text: "Pesan dari meja cepat, makanan datang masih panas." },
     { name: "Keluarga Wibowo", rating: 4, text: "Tempatnya bersih dan nyaman untuk makan bersama anak-anak." },
   ] }) },
-  cta: { label: "Ajakan bertindak", desc: "Pita berwarna dengan satu tombol penting.", icon: MousePointerClick, make: () => ({ title: "Mau pesan tempat?", text: "Hubungi kami sehari sebelumnya.", button: { label: "Hubungi via WhatsApp", to: { kind: "whatsapp" } } }) },
+  loyalty: { label: "Pelanggan setia", desc: "Cara dapat poin, tingkat member, promo terjadwal, dan hadiah tukar poin. Isinya diambil langsung dari Pelanggan setia.", icon: HeartHandshake, make: () => ({ eyebrow: "Program member", title: "Makan, kumpulkan poin, tukar jadi potongan", text: "Daftar sekali, poin masuk otomatis setiap kali tagihan lunas.", showTiers: true, showPromos: true, showRewards: true, cta: { label: "Daftar jadi member", to: { kind: "none" } } }) },
   faq: { label: "Tanya jawab", desc: "Pertanyaan yang sering diajukan tamu.", icon: HelpCircle, make: () => ({ eyebrow: "Tanya jawab", title: "Pertanyaan umum", items: [
     { q: "Apakah bisa pesan untuk dibawa pulang?", a: "Bisa. Pesan lewat halaman pesan online atau WhatsApp, lalu ambil di kasir." },
     { q: "Metode pembayaran apa saja yang diterima?", a: "Tunai, QRIS, kartu debit, dan transfer bank." },
@@ -47,21 +44,18 @@ export const BLOCKS: Record<BlockType, Meta> = {
   text: { label: "Teks bebas", desc: "Judul, paragraf, dan tombol opsional.", icon: Type, make: () => ({ eyebrow: "", title: "Judul bagian", text: "Isi paragraf.", button: { label: "", to: { kind: "none" } } }) },
 };
 
-type FieldDef = { k: string; label: string; kind: "text" | "area" | "cta" | "count" | "switch" | "art" | "strings" | "facilities" | "reviews" | "faq" | "menupick" | "hours" | "contacts"; hint?: string; req?: boolean };
+type FieldDef = { k: string; label: string; kind: "text" | "area" | "cta" | "count" | "switch" | "art" | "strings" | "reviews" | "faq" | "menupick" | "hours" | "contacts"; hint?: string; req?: boolean };
 const FIELDS: Record<BlockType, FieldDef[]> = {
-  announce: [{ k: "text", label: "Isi pengumuman", kind: "text", hint: "Kosongkan untuk menyembunyikan pengumuman dari website." }, { k: "cta", label: "Tombol di pengumuman (opsional)", kind: "cta" }],
   hero: [{ k: "eyebrow", label: "Teks kecil di atas judul", kind: "text" }, { k: "title", label: "Judul", kind: "area", req: true }, { k: "text", label: "Kalimat pembuka", kind: "area" }, { k: "primary", label: "Tombol utama", kind: "cta" }, { k: "secondary", label: "Tombol kedua", kind: "cta" }, { k: "art", label: "Gambar hidangan", kind: "art" }],
   signature: [{ k: "eyebrow", label: "Teks kecil", kind: "text" }, { k: "title", label: "Judul", kind: "text", req: true }, { k: "mode", label: "Hidangan yang tampil", kind: "menupick" }, { k: "cta", label: "Tombol", kind: "cta" }],
   menu: [{ k: "eyebrow", label: "Teks kecil (opsional)", kind: "text" }, { k: "title", label: "Judul (opsional)", kind: "text" }, { k: "mode", label: "Menu yang tampil", kind: "menupick" }, { k: "showSoldOut", label: "Tampilkan menu yang habis", kind: "switch", hint: "Dicoret dengan tulisan Habis, supaya tamu tahu menu itu ada." }, { k: "showOrderBar", label: "Tampilkan ajakan pesan dari meja", kind: "switch" }],
   about: [{ k: "eyebrow", label: "Teks kecil", kind: "text" }, { k: "title", label: "Judul", kind: "text", req: true }, { k: "text", label: "Cerita", kind: "area" }, { k: "stat1", label: "Angka 1", kind: "text" }, { k: "stat1Label", label: "Keterangan angka 1", kind: "text" }, { k: "stat2", label: "Angka 2", kind: "text" }, { k: "stat2Label", label: "Keterangan angka 2", kind: "text" }, { k: "stat3", label: "Angka 3", kind: "text" }, { k: "stat3Label", label: "Keterangan angka 3", kind: "text" }],
   hours: [{ k: "eyebrow", label: "Teks kecil", kind: "text" }, { k: "title", label: "Judul", kind: "text" }, { k: "mode", label: "Jadwal", kind: "hours" }, { k: "note", label: "Catatan", kind: "area" }],
   location: [{ k: "eyebrow", label: "Teks kecil", kind: "text" }, { k: "title", label: "Judul", kind: "text" }, { k: "note", label: "Petunjuk arah", kind: "area" }, { k: "items", label: "Kartu kontak", kind: "contacts", hint: "Kartu Lokasi menjadi kartu alamat besar; isinya bisa diganti dengan patokan." }],
-  facilities: [{ k: "eyebrow", label: "Teks kecil", kind: "text" }, { k: "title", label: "Judul", kind: "text" }, { k: "items", label: "Fasilitas", kind: "facilities" }],
   virtual: [{ k: "eyebrow", label: "Teks kecil", kind: "text" }, { k: "title", label: "Judul", kind: "text" }, { k: "text", label: "Keterangan", kind: "area", hint: "Meja, lantai, dan jumlah tamu diambil langsung dari Meja & antar dan Kasir. Nama tamu tidak pernah ditampilkan." }],
-  gallery: [{ k: "eyebrow", label: "Teks kecil", kind: "text" }, { k: "title", label: "Judul", kind: "text", hint: "Gambar diambil dari foto menu." }],
   reviews: [{ k: "eyebrow", label: "Teks kecil", kind: "text" }, { k: "title", label: "Judul", kind: "text" }, { k: "items", label: "Ulasan", kind: "reviews" }],
-  cta: [{ k: "title", label: "Judul", kind: "text", req: true }, { k: "text", label: "Keterangan", kind: "area" }, { k: "button", label: "Tombol", kind: "cta" }],
   faq: [{ k: "eyebrow", label: "Teks kecil", kind: "text" }, { k: "title", label: "Judul", kind: "text" }, { k: "items", label: "Pertanyaan", kind: "faq" }],
+  loyalty: [{ k: "eyebrow", label: "Teks kecil", kind: "text" }, { k: "title", label: "Judul", kind: "text", req: true }, { k: "text", label: "Keterangan", kind: "area" }, { k: "showTiers", label: "Tampilkan tingkat member", kind: "switch", hint: "Nama tingkat, syarat belanja, dan bonus poin diambil dari Pelanggan setia." }, { k: "showPromos", label: "Tampilkan promo terjadwal", kind: "switch" }, { k: "showRewards", label: "Tampilkan hadiah tukar poin", kind: "switch" }, { k: "cta", label: "Tombol", kind: "cta", hint: "Biarkan tujuan \"Tanpa tautan\" agar tombol membuka halaman member tamu (masuk, poin, dan voucher)." }],
   text: [{ k: "eyebrow", label: "Teks kecil", kind: "text" }, { k: "title", label: "Judul", kind: "text" }, { k: "text", label: "Paragraf", kind: "area" }, { k: "button", label: "Tombol", kind: "cta" }],
 };
 
@@ -353,7 +347,7 @@ export default function SiteEditor() {
                     </Field>
                     <p className="mt-5 mb-2 text-[0.75rem] font-semibold tracking-[0.12em] text-ink-3 uppercase">Tetap di semua halaman</p>
                     <button type="button" onClick={() => { setSel("header"); frame.current?.scrollTo({ top: 0, behavior: "smooth" }); }} className="flex w-full items-center gap-2.5 rounded-xl border border-line bg-card p-2 text-left hover:border-line-2">
-                      <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-[linear-gradient(135deg,#2c4a24,#4f8f3a)] text-[#fff1c9]"><NavIcon size={15} /></span>
+                      <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-[linear-gradient(135deg,#0f5a3c,#12804f)] text-[#fff1c9]"><NavIcon size={15} /></span>
                       <span className="min-w-0 flex-1"><span className="block text-[0.875rem] font-semibold">Header & navigasi</span><span className="block text-[0.75rem] leading-snug text-ink-3">Logo, nama, menu halaman, tombol pesan</span></span>
                       <Lock size={14} className="mr-1 shrink-0 text-ink-3" aria-label="Tidak bisa dihapus" />
                     </button>
@@ -397,7 +391,7 @@ export default function SiteEditor() {
                     {narrow && sel === b.id && (() => { const i = page.blocks.findIndex((x) => x.id === b.id); const M = BLOCKS[b.type]; return (
                       <div aria-hidden={false} className="pointer-events-none sticky top-[84px] z-30 h-0">
                       <div onClick={(e) => e.stopPropagation()} style={{ transform: `scale(${1 / scale})`, transformOrigin: "top left" }} className="pointer-events-auto absolute top-2 left-2">
-                        <div role="toolbar" aria-label={`Atur ${M.label}`} className="anim-rise flex items-center gap-0.5 rounded-full bg-[linear-gradient(135deg,#3a1226,#4f8f3a)] p-1 pr-1.5 text-[#fbfdf6] shadow-[0_14px_30px_-12px_rgba(42,19,32,.8)] ring-1 ring-white/10">
+                        <div role="toolbar" aria-label={`Atur ${M.label}`} className="anim-rise flex items-center gap-0.5 rounded-full bg-[linear-gradient(135deg,#3a1226,#12804f)] p-1 pr-1.5 text-[#fbfdf6] shadow-[0_14px_30px_-12px_rgba(42,19,32,.8)] ring-1 ring-white/10">
                           <span className="flex items-center gap-1.5 pr-1.5 pl-2.5 text-[13px] font-semibold whitespace-nowrap"><M.icon size={15} className="text-[#f0cf8f]" />{M.label}</span>
                           <span className="mx-0.5 h-5 w-px bg-white/20" />
                           <CanvasBtn label="Ubah isi" onClick={() => setSheet("isi")}><PenLine size={16} /></CanvasBtn>
@@ -454,7 +448,7 @@ export default function SiteEditor() {
           </Sheet>}
           {sheet === "susunan" && <Sheet title={`Susunan · ${page.title}`} icon={<Layers size={16} />} onClose={() => setSheet(null)} tall>
             <button type="button" onClick={() => { setSel("header"); setSheet("isi"); frame.current?.scrollTo({ top: 0, behavior: "smooth" }); }} className="mb-3 flex w-full items-center gap-2.5 rounded-xl border border-line bg-card p-2 text-left">
-              <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-[linear-gradient(135deg,#2c4a24,#4f8f3a)] text-[#fff1c9]"><NavIcon size={15} /></span>
+              <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-[linear-gradient(135deg,#0f5a3c,#12804f)] text-[#fff1c9]"><NavIcon size={15} /></span>
               <span className="min-w-0 flex-1"><span className="block text-[0.875rem] font-semibold">Header & navigasi</span><span className="block truncate text-[0.75rem] text-ink-3">Tampil di semua halaman</span></span>
               <Lock size={14} className="mr-1 shrink-0 text-ink-3" />
             </button>
@@ -539,7 +533,7 @@ function BlockPanel({ block, site, onBack, setProp, onRemove, ws, problems, focu
     const input: SiteCopyInput = {
       name: ws.settings.name, city: ws.settings.city, tagline: ws.settings.tagline,
       dishes: ws.menu.filter((m: any) => m.active).sort((a: any, b: any) => Number(!!b.featured) - Number(!!a.featured)).slice(0, 5).map((m: any) => m.name),
-      facilities: (site.pages.flatMap((p) => p.blocks).find((b) => b.type === "facilities")?.props.items || []).slice(0, 6),
+      facilities: [],
     };
     const r = await askAi<SiteCopyOutput>("site-copy", input);
     setProp(block.type === "hero" ? { title: r.data.heroTitle, text: r.data.heroText } : { title: r.data.aboutTitle, text: r.data.aboutText });
@@ -600,7 +594,6 @@ function FieldEditor({ f, value, onChange, site, props, setProp, menu }: { f: Fi
         </fieldset>
       );
     }
-    case "facilities": return <FacilitiesEditor label={f.label} items={(value || []).map(facItem)} onChange={onChange} />;
     case "menupick": return <MenuPicker label={f.label} props={props} setProp={setProp} menu={menu} withCount={"count" in props || props.count != null} />;
     case "hours": return <HoursEditor props={props} setProp={setProp} />;
     case "contacts": return <ContactsEditor items={value?.length ? value : defaultContacts()} onChange={onChange} site={site} />;
@@ -622,35 +615,6 @@ function FieldEditor({ f, value, onChange, site, props, setProp, menu }: { f: Fi
       );
     }
   }
-}
-
-/* ===== Fasilitas: teks + ikon pilihan ===== */
-function FacilitiesEditor({ label, items, onChange }: { label: string; items: FacItem[]; onChange: (v: FacItem[]) => void }) {
-  const [open, setOpen] = useState<number | null>(null);
-  const set = (i: number, p: Partial<FacItem>) => onChange(items.map((x, j) => (j === i ? { ...x, ...p } : x)));
-  return (
-    <fieldset className="min-w-0"><legend className="mb-1.5 text-[0.875rem] font-semibold">{label}</legend>
-      <div className="grid gap-2">{items.map((it, i) => { const I = (it.icon && FAC_ICONS[it.icon]?.icon) || Check; return (
-        <div key={i} className="rounded-xl border border-line bg-card p-2">
-          <div className="flex items-center gap-2">
-            <button type="button" onClick={() => setOpen(open === i ? null : i)} aria-expanded={open === i} aria-label={`Pilih ikon ${it.t || "fasilitas"}`} title="Pilih ikon"
-              className={cx("grid size-10 shrink-0 place-items-center rounded-lg border transition-colors", open === i ? "border-[#d9a12e] bg-[#f6eee0] text-[#4f8f3a]" : "border-line-2 text-[#4f8f3a] hover:border-[#d9a12e]")}><I size={18} /></button>
-            <Input aria-label={`${label} ${i + 1}`} value={it.t} placeholder="Nama fasilitas" onChange={(e) => set(i, { t: e.target.value })} />
-            <Mini label="Hapus" onClick={() => onChange(items.filter((_, j) => j !== i))}><Trash2 size={15} /></Mini>
-          </div>
-          {open === i && (
-            <div role="radiogroup" aria-label="Ikon" className="mt-2 grid grid-cols-6 gap-1 rounded-lg bg-paper p-1.5">
-              {Object.entries(FAC_ICONS).map(([k, v]) => { const on = it.icon === k; return (
-                <button key={k} type="button" role="radio" aria-checked={on} aria-label={v.label} title={v.label} onClick={() => { set(i, { icon: k }); setOpen(null); }}
-                  className={cx("grid aspect-square place-items-center rounded-md transition-colors", on ? "bg-[#4f8f3a] text-white" : "text-ink-2 hover:bg-card hover:text-[#4f8f3a]")}><v.icon size={17} /></button>
-              ); })}
-            </div>
-          )}
-        </div>
-      ); })}</div>
-      <Button size="sm" variant="ghost" className="mt-2" icon={<Plus size={15} />} onClick={() => { onChange([...items, { t: "", icon: "lain" }]); setOpen(items.length); }} disabled={items.length >= 12}>Tambah fasilitas</Button>
-    </fieldset>
-  );
 }
 
 /* ===== Tombol & tujuannya: dipilih dari daftar, bukan diketik ===== */
@@ -779,7 +743,7 @@ function HeaderPanel({ site, commit, ws, onBack }: { site: Site; commit: (fn: (s
         <fieldset className="grid gap-3 rounded-xl border border-line bg-paper/60 p-3">
           <legend className="px-1 text-[0.875rem] font-semibold">Logo</legend>
           <div className="flex items-center gap-4">
-            <div style={THEMES[site.theme]?.vars ? Object.fromEntries(Object.entries(THEMES[site.theme].vars).map(([k, v]) => [`--s-${k}`, v])) : undefined}><SiteLogo view={view} size={64} /></div>
+            <div style={Object.fromEntries(Object.entries(THEMES[themeOf(site.theme)].vars).map(([k, v]) => [`--s-${k}`, v]))}><SiteLogo view={view} size={64} /></div>
             <div className="grid gap-2">
               <label className="inline-flex h-9 cursor-pointer items-center gap-2 rounded-md border border-line-2 bg-card px-3 text-[0.875rem] font-semibold hover:border-forest">
                 <Upload size={15} />{site.logo ? "Ganti gambar" : "Unggah logo"}
@@ -807,7 +771,7 @@ function ThemePanel({ site, commit }: { site: Site; commit: (fn: (s: Site) => vo
         <div className="grid gap-2" role="radiogroup">
           {(Object.keys(THEMES) as SiteTheme[]).map((k) => { const T = THEMES[k]; const on = site.theme === k; return (
             <button key={k} type="button" role="radio" aria-checked={on} onClick={() => commit((s) => { s.theme = k; })} className={cx("flex items-center gap-3 rounded-md border p-3 text-left", on ? "border-forest ring-2 ring-forest/25" : "border-line hover:border-line-2")}>
-              <span className="flex overflow-hidden rounded-md border border-black/10">{["bg", "accent", "brass", "soft"].map((c) => <span key={c} className="h-9 w-5" style={{ background: T.vars[c] }} />)}</span>
+              <span className="flex overflow-hidden rounded-md border border-black/10">{(["accent", "pop", "sun", "bg"] as const).map((c) => <span key={c} className="h-9 w-5" style={{ background: T.vars[c] }} />)}</span>
               <span className="min-w-0 flex-1"><span className={cx("block font-semibold", T.serif && "font-display text-[1.05rem]")}>{T.name}</span><span className="block text-[0.8125rem] text-ink-3">{T.desc}</span></span>
               {on && <Check size={18} className="text-forest" />}
             </button>
@@ -867,7 +831,7 @@ function MenuPicker({ label, props, setProp, menu, withCount }: { label: string;
           <ul className="grid max-h-60 gap-1 overflow-y-auto pr-1 scroll-thin">
             {list.map((m) => { const on = ids.includes(m.id); return (
               <li key={m.id}><label className={cx("flex cursor-pointer items-center gap-2.5 rounded-lg border px-2.5 py-2 text-[0.875rem] transition-colors", on ? "border-[#d9a12e] bg-[#f6eee0]" : "border-transparent hover:bg-paper-2")}>
-                <input type="checkbox" checked={on} onChange={() => toggle(m.id)} className="size-4 accent-[#4f8f3a]" />
+                <input type="checkbox" checked={on} onChange={() => toggle(m.id)} className="size-4 accent-[#12804f]" />
                 <span className="min-w-0 flex-1 truncate">{m.name}</span>{on && <span className="text-[0.75rem] font-semibold text-[#a8720f] num">#{ids.indexOf(m.id) + 1}</span>}
               </label></li>); })}
           </ul>
@@ -900,7 +864,7 @@ function HoursEditor({ props, setProp }: { props: Record<string, any>; setProp: 
                   <span className="text-ink-3">–</span>
                   <Input aria-label={`Tutup ${r.day}`} type="time" value={r.close} disabled={r.closed} onChange={(e) => set(i, { close: e.target.value })} />
                 </div>
-                <label className="flex items-center gap-2 text-[0.8125rem]"><input type="checkbox" checked={!!r.closed} onChange={(e) => set(i, { closed: e.target.checked })} className="size-4 accent-[#4f8f3a]" />Tutup di hari ini</label>
+                <label className="flex items-center gap-2 text-[0.8125rem]"><input type="checkbox" checked={!!r.closed} onChange={(e) => set(i, { closed: e.target.checked })} className="size-4 accent-[#12804f]" />Tutup di hari ini</label>
               </li>
             ))}
           </ul>
@@ -927,7 +891,7 @@ function ContactsEditor({ items, onChange, site }: { items: ContactItem[]; onCha
         return (
           <div key={i} className="grid gap-2.5 rounded-xl border border-line bg-paper/60 p-3">
             <div className="flex items-center gap-2">
-              <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-[linear-gradient(135deg,#2c4a24,#4f8f3a)] text-[#fff1c9]"><PlatformIcon p={it.platform} size={17} /></span>
+              <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-[linear-gradient(135deg,#0f5a3c,#12804f)] text-[#fff1c9]"><PlatformIcon p={it.platform} size={17} /></span>
               <Select aria-label={`Platform kartu ${i + 1}`} value={it.platform} onChange={(e) => { const np = e.target.value as ContactPlatform; set(i, { platform: np, to: PLATFORMS[np].auto || (it.to.kind === "url" || it.to.kind === "page" ? it.to : { kind: "url", url: "https://" }) }); }}>
                 {ORDER_P.map((p) => <option key={p} value={p}>{PLATFORMS[p].label}</option>)}
               </Select>

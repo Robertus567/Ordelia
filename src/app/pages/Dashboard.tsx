@@ -124,7 +124,7 @@ export default function Dashboard() {
                   {top.map(([n, q]) => (
                     <li key={n}>
                       <div className="flex items-baseline justify-between gap-3 text-[0.9rem]"><span className="truncate">{n}</span><span className="shrink-0 text-[0.8125rem] text-ink-3 num">{q} porsi</span></div>
-                      <span aria-hidden className="mt-1 block h-2 overflow-hidden rounded-full bg-paper-2"><span className="block h-full rounded-full" style={{ width: `${Math.max(8, (q / top[0][1]) * 100)}%`, background: ["#ef8a3c", "#e4566e", "#5f9e45", "#4a7fd6", "#a35bc4"][top.findIndex((x) => x[0] === n) % 5] }} /></span>
+                      <span aria-hidden className="mt-1 block h-2 overflow-hidden rounded-full bg-paper-2"><span className="block h-full rounded-full" style={{ width: `${Math.max(8, (q / top[0][1]) * 100)}%`, background: ["#ef8a3c", "#e4566e", "#1fa463", "#4a7fd6", "#a35bc4"][top.findIndex((x) => x[0] === n) % 5] }} /></span>
                     </li>
                   ))}
                 </ol>

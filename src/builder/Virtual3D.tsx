@@ -103,7 +103,7 @@ function TableCard({ view, ws, table, floorName, onClose }: { view: PublicView; 
   const status = st === "free" ? { t: "Kosong sekarang", c: "bg-[#dff0e4] text-[#24623a]" }
     : st === "reserved" ? { t: "Dipesan", c: "bg-[#ece1f6] text-[#5b3590]" }
     : st === "dirty" ? { t: "Sedang dirapikan", c: "bg-[#f5ead2] text-[#7a560e]" }
-    : { t: "Terisi", c: "bg-[#e4eadf] text-[#5a9a40]" };
+    : { t: "Terisi", c: "bg-[#e4eadf] text-[#1fa463]" };
   return (
     <>
       <div className={cx("anim-rise absolute z-10 rounded-[22px] border border-[var(--s-line)] bg-[var(--s-surface)] p-4 text-[var(--s-ink)] shadow-[0_30px_60px_-24px_rgba(0,0,0,.65)]",

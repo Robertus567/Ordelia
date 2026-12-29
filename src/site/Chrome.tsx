@@ -25,7 +25,7 @@ export function SiteChrome({ children }: { children: ReactNode }) {
             <span className="hidden sm:contents"><LangToggle /></span>
             <ThemeToggle />
             <SoundToggle className="hidden sm:grid" />
-            <Link to="/masuk" aria-label="Masuk atau daftar" className="group/door relative hidden size-10 place-items-center rounded-full text-ink-2 transition-colors duration-300 hover:bg-[#eef1e2] hover:text-[#2c4a24] sm:grid"><DoorOpen size={19} className="transition-transform duration-300 group-hover/door:-translate-y-px group-hover/door:scale-110" /><Tip>Masuk / Daftar</Tip></Link>
+            <Link to="/masuk" aria-label="Masuk atau daftar" className="group/door relative hidden size-10 place-items-center rounded-full text-ink-2 transition-colors duration-300 hover:bg-[#eef1e2] hover:text-[#0f5a3c] sm:grid"><DoorOpen size={19} className="transition-transform duration-300 group-hover/door:-translate-y-px group-hover/door:scale-110" /><Tip>Masuk / Daftar</Tip></Link>
             <Link to="/coba" className="btn-shine ring-gold inline-flex h-9 items-center gap-1.5 whitespace-nowrap rounded-full bg-forest px-3 text-[0.875rem] sm:h-10 sm:text-[0.9375rem] font-semibold text-[#ffffff] hover:brightness-110 sm:px-4">Coba demo<ArrowRight size={16} className="hidden sm:block" /></Link>
             <button type="button" className="grid size-10 place-items-center rounded-full xl:hidden" aria-label={open ? "Tutup menu" : "Buka menu"} aria-expanded={open} onClick={() => setOpen(!open)}>{open ? <X size={20} /> : <Menu size={20} />}</button>
           </div>
@@ -64,7 +64,7 @@ function NavPills() {
       {NAV.map(([to, l]) => (
         <NavLink key={to} to={to} end onMouseEnter={over}
           className={({ isActive }) => cx("relative z-10 rounded-full px-4 py-2 text-[0.9375rem] font-medium tracking-[0.01em] whitespace-nowrap transition-[color,background,box-shadow] duration-300",
-            isActive ? "bg-[linear-gradient(135deg,#5b1328,#8a2340)] text-[#ffffff] shadow-[0_8px_18px_-8px_rgba(79,143,58,.75),inset_0_1px_0_rgba(255,255,255,.18)]" : "text-ink-2 hover:text-[#2c4a24]")}>
+            isActive ? "bg-[linear-gradient(135deg,#5b1328,#8a2340)] text-[#ffffff] shadow-[0_8px_18px_-8px_rgba(79,143,58,.75),inset_0_1px_0_rgba(255,255,255,.18)]" : "text-ink-2 hover:text-[#0f5a3c]")}>
           {l}
         </NavLink>
       ))}
@@ -101,7 +101,7 @@ export function SoundToggle({ className }: { className?: string }) {
   const { on, toggle } = useSound();
   return (
     <button type="button" onClick={toggle} aria-pressed={on} aria-label={on ? "Matikan efek suara" : "Nyalakan efek suara"} title={on ? "Efek suara: nyala" : "Efek suara: mati"}
-      className={cx("grid size-10 place-items-center rounded-full text-ink-2 transition-colors hover:bg-[#eef1e2] hover:text-[#2c4a24]", className)}>
+      className={cx("grid size-10 place-items-center rounded-full text-ink-2 transition-colors hover:bg-[#eef1e2] hover:text-[#0f5a3c]", className)}>
       {on ? <Volume2 size={18} /> : <VolumeX size={18} />}
     </button>
   );

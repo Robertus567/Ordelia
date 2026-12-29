@@ -92,8 +92,8 @@ function BrandPanel({ mode }: { mode: "masuk" | "daftar" }) {
           </MiniCard>
           <MiniCard className="absolute bottom-0 left-[4%] w-[50%] -rotate-[0.5deg]" icon={<Wallet size={15} />} title="Pemasukan hari ini" tag="+12%" tagTone="green">
             <div className="flex items-end justify-between gap-3">
-              <span className="font-display text-[1.35rem] leading-none font-semibold text-[#2c4a24]">Rp 4,2 jt</span>
-              <span aria-hidden className="flex h-7 items-end gap-[3px]">{[40, 62, 48, 75, 58, 90, 100].map((h, i) => <span key={i} style={{ height: `${h}%` }} className="w-[5px] rounded-t-[2px] bg-gradient-to-t from-[#5a9a40] to-[#d9a85a]" />)}</span>
+              <span className="font-display text-[1.35rem] leading-none font-semibold text-[#0f5a3c]">Rp 4,2 jt</span>
+              <span aria-hidden className="flex h-7 items-end gap-[3px]">{[40, 62, 48, 75, 58, 90, 100].map((h, i) => <span key={i} style={{ height: `${h}%` }} className="w-[5px] rounded-t-[2px] bg-gradient-to-t from-[#1fa463] to-[#d9a85a]" />)}</span>
             </div>
           </MiniCard>
         </div>
@@ -112,8 +112,8 @@ function MiniCard({ className, icon, title, tag, tagTone, children }: { classNam
   return (
     <div className={cx("rounded-2xl border border-[#ecdcc4] bg-[#fbfcf6] p-3.5 shadow-[0_18px_40px_-18px_rgba(0,0,0,.6)] transition duration-300 hover:-translate-y-1 hover:rotate-0", className)}>
       <div className="mb-2 flex items-center gap-2">
-        <span className="grid size-7 place-items-center rounded-lg bg-[#e7f2d8] text-[#4f8f3a]">{icon}</span>
-        <span className="min-w-0 flex-1 text-[0.8125rem] leading-tight font-semibold text-[#2c4a24]">{title}</span>
+        <span className="grid size-7 place-items-center rounded-lg bg-[#e7f2d8] text-[#12804f]">{icon}</span>
+        <span className="min-w-0 flex-1 text-[0.8125rem] leading-tight font-semibold text-[#0f5a3c]">{title}</span>
         <span className={cx("rounded-full px-2 py-0.5 text-[0.6875rem] font-semibold", tagTone === "green" ? "bg-[#e1f1e7] text-[#23704a]" : "bg-[#fbeccd] text-[#8a5a12]")}>{tag}</span>
       </div>
       {children}
@@ -126,7 +126,7 @@ function PillToggle<T extends string>({ value, onChange, options, label, size = 
   const i = Math.max(0, options.findIndex((o) => o.value === value));
   return (
     <div role="tablist" aria-label={label} className={cx("relative grid rounded-full border border-line bg-paper-2 p-1", size === "lg" ? "h-[52px]" : "h-11")} style={{ gridTemplateColumns: `repeat(${options.length}, minmax(0, 1fr))` }}>
-      <span aria-hidden className="absolute inset-y-1 left-1 rounded-full bg-[linear-gradient(135deg,#447f33,#5a9a40)] shadow-[0_8px_18px_-8px_rgba(79,143,58,.7)] transition-transform duration-300 ease-[cubic-bezier(.2,.8,.2,1)]"
+      <span aria-hidden className="absolute inset-y-1 left-1 rounded-full bg-[linear-gradient(135deg,#447f33,#1fa463)] shadow-[0_8px_18px_-8px_rgba(79,143,58,.7)] transition-transform duration-300 ease-[cubic-bezier(.2,.8,.2,1)]"
         style={{ width: `calc((100% - 0.5rem) / ${options.length})`, transform: `translateX(${i * 100}%)` }} />
       {options.map((o) => (
         <button key={o.value} type="button" role="tab" aria-selected={o.value === value} onClick={() => onChange(o.value)}
@@ -290,7 +290,7 @@ function RestoMark({ e }: { e: DirEntry }) {
   if (e.demo) return <span className="grid size-12 shrink-0 place-items-center overflow-hidden rounded-xl"><LogoMark size={48} /></span>;
   if (e.logo) return <img src={e.logo} alt="" className="size-12 shrink-0 rounded-xl border border-line bg-white object-contain p-1" />;
   const ini = (e.logoText || e.name).split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]).join("").toUpperCase();
-  return <span className="grid size-12 shrink-0 place-items-center rounded-xl bg-[linear-gradient(140deg,#2c4a24,#5a9a40)] font-display text-[1.15rem] font-semibold text-[#f3d9a4]">{ini || "R"}</span>;
+  return <span className="grid size-12 shrink-0 place-items-center rounded-xl bg-[linear-gradient(140deg,#0f5a3c,#1fa463)] font-display text-[1.15rem] font-semibold text-[#f3d9a4]">{ini || "R"}</span>;
 }
 
 function StaffForm({ onSwitch }: { onSwitch: () => void }) {

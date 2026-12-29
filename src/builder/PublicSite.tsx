@@ -3,7 +3,7 @@ import { useParams } from "react-router-dom";
 import type { WorkspaceState } from "../domain/types";
 import { publicView, type PublicView } from "../domain/public";
 import { idFromSiteParam } from "../lib/links";
-import { SitePageView, THEMES } from "./blocks";
+import { SitePageView, THEMES, themeOf } from "./blocks";
 import { Logo } from "../ui/Logo";
 import { LuxLoader } from "../ui/LuxLoader";
 
@@ -52,10 +52,10 @@ export default function PublicSite() {
     // nama, logo & warna kunjungan sebelumnya supaya layar muat sudah terasa milik rumah makan ini
     let c: { name?: string; logo?: string; theme?: string } = {};
     try { c = JSON.parse(localStorage.getItem(`od:sv:${id}`) || "{}"); } catch { /* kosong */ }
-    const T = THEMES[(c.theme || "maison") as keyof typeof THEMES] || THEMES.maison;
-    const dark = c.theme === "arang";
-    return <LuxLoader title={c.name || "Selamat datang"} steps={["Menyiapkan meja Anda", "Menata menu hari ini", "Menyalakan lampu ruang makan"]} accent={T.vars.accent} tone={dark ? "dark" : "light"} bg={T.vars.bg} gold={dark ? "#ecc172" : T.vars.brass}
-      mark={c.name ? (c.logo ? <img src={c.logo} alt="" className="size-full object-cover" /> : <span className="grid size-full place-items-center font-display text-[2.4rem] text-[#fbfdf6]" style={{ background: T.vars.grad }}>{c.name.charAt(0).toUpperCase()}</span>) : undefined} />;
+    const T = THEMES[themeOf(c.theme)];
+    const dark = !!T.dark;
+    return <LuxLoader title={c.name || "Selamat datang"} steps={["Menyiapkan meja Anda", "Menata menu hari ini", "Menyalakan lampu ruang makan"]} accent={T.vars.accent} tone={dark ? "dark" : "light"} bg={T.vars.bg} gold={T.vars.sun}
+      mark={c.name ? (c.logo ? <img src={c.logo} alt="" className="size-full object-cover" /> : <span className="grid size-full place-items-center font-display text-[2.4rem] " style={{ background: T.vars.grad, color: T.vars.accentInk }}>{c.name.charAt(0).toUpperCase()}</span>) : undefined} />;
   }
   if (st.kind === "error" || !pg) {
     const t = st.kind === "error" ? st : { title: "Halaman tidak ditemukan", text: "Halaman ini mungkin sudah dihapus atau namanya diganti." };

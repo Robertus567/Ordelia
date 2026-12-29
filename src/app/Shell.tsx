@@ -248,13 +248,13 @@ export function Shell() {
           })}
         </nav>
         <div className="side-foot border-t border-line px-2.5 py-2.5">
-          <div className="flex w-[236px] items-center gap-3 rounded-full py-0.5 pl-[3px]">
+          <div className={cx("flex items-center gap-3 overflow-hidden rounded-full py-0.5 pl-[3px] transition-[width] duration-[420ms] ease-[cubic-bezier(.22,1,.36,1)]", wide ? "w-[236px]" : "w-[46px]")}>
             <span title={wide ? undefined : `${me.name} · ${ROLE_LABEL[me.role]}`}><Avatar name={me.name} size={40} /></span>
             <div className={cx("min-w-0 flex-1 transition-opacity duration-300", wide ? "opacity-100" : "opacity-0")}>
               <p className="truncate text-[0.875rem] font-semibold">{me.name}</p>
               <p className="text-[0.75rem] text-ink-3">{ROLE_LABEL[me.role]}</p>
             </div>
-            <button type="button" onClick={signOut} tabIndex={wide ? 0 : -1} title="Keluar" aria-label="Keluar dari akun" className="grid size-9 place-items-center rounded-full text-ink-3 hover:bg-[#fde3e1] hover:text-[#c4475c]"><LogOut size={16} /></button>
+            <button type="button" onClick={signOut} tabIndex={wide ? 0 : -1} aria-hidden={!wide} title="Keluar" aria-label="Keluar dari akun" className={cx("grid size-9 shrink-0 place-items-center rounded-full text-ink-3 transition-opacity duration-300 hover:bg-[#fde3e1] hover:text-[#c4475c]", wide ? "opacity-100" : "pointer-events-none opacity-0")}><LogOut size={16} /></button>
           </div>
         </div>
       </aside>
@@ -267,7 +267,8 @@ export function Shell() {
             <div className="min-w-0 flex-1">
               {!immersive && <>
                 <p className="hidden truncate font-display text-[1.05rem] leading-tight min-[420px]:block">{current && current.area !== "ruang" ? current.label : `${greeting(now)}, ${firstName(me.name)}`}</p>
-                <p className="hidden truncate text-[0.75rem] text-ink-3 md:block">{current?.hint}</p>
+                {/* keterangan hanya muncul bila ruangnya cukup, supaya tidak pernah terpotong */}
+                <p className="hidden text-[0.75rem] whitespace-nowrap text-ink-3 xl:block">{current?.hint}</p>
               </>}
               {immersive && <div className="pointer-events-auto hidden w-fit rounded-full bg-paper/85 px-4 py-1.5 ring-1 ring-line backdrop-blur-xl sm:block">
                 <p className="font-display text-[0.98rem] leading-tight">{greeting(now)}, {firstName(me.name)}</p>
@@ -304,16 +305,16 @@ export function Shell() {
         )}
       </div>
 
-      {/* Tab bawah HP/tablet: pil espresso yang melayang */}
+      {/* Tab bawah HP/tablet: pil putih yang melayang; tab aktif selebar labelnya */}
       <nav aria-label="Menu cepat" className="fixed inset-x-3 bottom-3 z-40 mb-[env(safe-area-inset-bottom)] lg:hidden">
         <div className="mx-auto flex max-w-md items-center justify-between gap-1 rounded-full bg-card/95 p-1.5 shadow-[0_18px_40px_-16px_rgba(40,70,30,.45)] ring-1 ring-line backdrop-blur-xl">
           {tabs.map((i) => (
             <NavLink key={i.to} to={i.to} end={i.to === "/app"} onClick={pick(i)} aria-label={i.label}
-              className={({ isActive }) => cx("relative flex h-11 min-w-0 items-center justify-center gap-1.5 rounded-full text-[0.78rem] font-semibold transition-[flex-grow,background-color,color] duration-300", isActive ? "grow-[2.4] px-3 text-white" : "grow text-ink-3")}>
+              className={({ isActive }) => cx("relative flex h-11 min-w-0 items-center justify-center gap-1.5 rounded-full text-[0.78rem] font-semibold transition-[background-color,color] duration-300", isActive ? "shrink-0 px-3.5 text-white" : "flex-1 text-ink-3")}>
               {({ isActive }) => (<>
                 {isActive && <span aria-hidden className="absolute inset-0 -z-10 rounded-full" style={{ background: `linear-gradient(135deg, ${TONE[i.area][2]}, ${TONE[i.area][1]})` }} />}
                 <i.icon size={19} strokeWidth={isActive ? 2.2 : 1.9} style={isActive ? undefined : { color: TONE[i.area][1] }} />
-                {isActive && <span className="truncate">{i.short || i.label}</span>}
+                {isActive && <span className="whitespace-nowrap">{i.short || i.label}</span>}
                 {!!badges[i.area] && <span className="absolute top-0.5 right-[22%] min-w-[16px] rounded-full bg-chili px-1 text-[10px] leading-4 text-white ring-2 ring-card num">{badges[i.area]}</span>}
               </>)}
             </NavLink>
@@ -404,7 +405,7 @@ function MoodButtons() {
     <>
       <span className="hidden sm:contents"><LangToggle /></span>
       <ThemeToggle />
-      <button type="button" onClick={() => set({ xmas: !xmas })} aria-pressed={xmas} title={xmas ? "Dekorasi Natal: nyala" : "Dekorasi Natal: mati"} aria-label={xmas ? "Matikan dekorasi Natal" : "Nyalakan dekorasi Natal"} className={cx("grid size-9 place-items-center rounded-full transition-colors", xmas ? "bg-[linear-gradient(135deg,#e0566e,#4f8f3a)] text-white" : "text-ink-2 hover:bg-paper-2")}><TreePine size={17} /></button>
+      <button type="button" onClick={() => set({ xmas: !xmas })} aria-pressed={xmas} title={xmas ? "Dekorasi Natal: nyala" : "Dekorasi Natal: mati"} aria-label={xmas ? "Matikan dekorasi Natal" : "Nyalakan dekorasi Natal"} className={cx("grid size-9 place-items-center rounded-full transition-colors", xmas ? "bg-[linear-gradient(135deg,#e0566e,#12804f)] text-white" : "text-ink-2 hover:bg-paper-2")}><TreePine size={17} /></button>
     </>
   );
 }
@@ -413,7 +414,7 @@ function SideLink({ item, badge, onClick, focused, wide }: { item: NavItem; badg
   const [soft, ink, solid] = TONE[item.area];
   return (
     <NavLink to={item.to} end={item.to === "/app"} onClick={onClick} title={wide ? undefined : item.label} aria-label={wide ? undefined : `${item.label}${badge ? `, ${badge} baru` : ""}`}
-      className={({ isActive }) => cx("side-link group relative flex h-11 items-center gap-3 overflow-hidden rounded-full pr-2 pl-[5px] text-[0.9rem] whitespace-nowrap transition-[width,background-color,color] duration-[420ms] ease-[cubic-bezier(.22,1,.36,1)]", wide ? "w-[236px]" : "w-[46px]",
+      className={({ isActive }) => cx("side-link group relative flex h-11 items-center gap-3 rounded-full pr-2 pl-[5px] text-[0.9rem] whitespace-nowrap transition-[width,background-color,color] duration-[420ms] ease-[cubic-bezier(.22,1,.36,1)]", wide ? "w-[236px]" : "w-[46px]",
         isActive || focused ? "font-bold text-ink" : "font-semibold text-ink-2 hover:bg-white/80 hover:text-ink dark:hover:bg-white/5")}
       style={({ isActive }) => (isActive || focused) && wide ? { background: soft } : undefined}>
       {({ isActive }) => {
@@ -423,8 +424,11 @@ function SideLink({ item, badge, onClick, focused, wide }: { item: NavItem; badg
             <item.icon size={18} strokeWidth={2} />
             {!!badge && !wide && <span className="absolute -top-1 -right-1 min-w-[17px] rounded-full bg-chili px-1 text-center text-[10px] leading-[17px] font-bold text-white ring-2 ring-card num">{badge > 99 ? "99+" : badge}</span>}
           </span>
-          <span className={cx("flex-1 truncate transition-[opacity,transform] duration-300", wide ? "translate-x-0 opacity-100" : "-translate-x-1 opacity-0")}>{item.label}</span>
-          {!!badge && <span className={cx("min-w-[22px] rounded-full bg-chili px-1.5 text-center text-[11px] leading-5 font-bold text-white transition-opacity duration-300 num", wide ? "opacity-100" : "opacity-0")}>{badge}</span>}
+          {/* label & angka dipangkas di wadahnya sendiri, supaya titik notifikasi di pojok ikon tidak ikut terpotong */}
+          <span className="flex min-w-0 flex-1 items-center gap-2 overflow-hidden">
+            <span className={cx("min-w-0 flex-1 truncate transition-[opacity,transform] duration-300", wide ? "translate-x-0 opacity-100" : "-translate-x-1 opacity-0")}>{item.label}</span>
+            {!!badge && <span className={cx("min-w-[22px] shrink-0 rounded-full bg-chili px-1.5 text-center text-[11px] leading-5 font-bold text-white transition-opacity duration-300 num", wide ? "opacity-100" : "opacity-0")}>{badge}</span>}
+          </span>
         </>);
       }}
     </NavLink>
@@ -434,7 +438,7 @@ function SideLink({ item, badge, onClick, focused, wide }: { item: NavItem; badg
 export function Avatar({ name, size = 36, ring = "var(--color-card)" }: { name: string; size?: number; ring?: string }) {
   const init = name.replace(/^(bu|pak|mas|mbak)\s+/i, "").split(/\s+/).map((p) => p[0]).slice(0, 2).join("").toUpperCase();
   const hue = [...name].reduce((a, c) => a + c.charCodeAt(0), 0) % 5;
-  const bg = ["linear-gradient(135deg,#7bb24a,#4f8f3a)", "linear-gradient(135deg,#f2b84b,#e08a1e)", "linear-gradient(135deg,#6fb7e6,#3f7fc8)", "linear-gradient(135deg,#f49aa8,#e0566e)", "linear-gradient(135deg,#b49be6,#7f5fd0)"][hue];
+  const bg = ["linear-gradient(135deg,#5fcf4e,#12804f)", "linear-gradient(135deg,#f2b84b,#e08a1e)", "linear-gradient(135deg,#6fb7e6,#3f7fc8)", "linear-gradient(135deg,#f49aa8,#e0566e)", "linear-gradient(135deg,#b49be6,#7f5fd0)"][hue];
   return <span className="grid shrink-0 place-items-center rounded-full font-semibold text-white" style={{ width: size, height: size, background: bg, fontSize: size * 0.36, boxShadow: `0 0 0 2px ${ring}` }} aria-hidden>{init}</span>;
 }
 

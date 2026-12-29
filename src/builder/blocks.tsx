@@ -1,25 +1,30 @@
-import { Suspense, lazy, useLayoutEffect, useRef, type CSSProperties, type ElementType, type ReactNode } from "react";
-import { Clock, MapPin, Phone, MessageCircle, Check, ChevronDown, Wifi, Car, Wind, Baby, Droplets, Moon, ArrowUpDown, Users, Star, ArrowRight, Flame,
-  Coffee, Music, Cigarette, CreditCard, PawPrint, Accessibility, Tv, DoorOpen, Bike, Plug, Utensils, Cake, Gift, Sofa, TreePine, Fish, ShieldCheck, Navigation } from "lucide-react";
+import { Fragment, Suspense, lazy, useLayoutEffect, useRef, useState, type CSSProperties, type ElementType, type ReactNode } from "react";
+import { Clock, MapPin, Phone, MessageCircle, ChevronDown, Star, ArrowRight, Flame, Navigation, HeartHandshake, UserPlus, ReceiptText, Gift, Sparkles, CalendarClock, Quote } from "lucide-react";
 import type { Block, ContactItem, ContactPlatform, Cta, LinkTarget, SiteFont, SitePage, SiteTheme } from "../domain/types";
 import type { PublicView, PublicMenu } from "../domain/public";
+import { promoWhen, promoValueText } from "../domain/loyalty";
 import { FoodArt } from "../ui/FoodArt";
 import { cx, money } from "../lib/format";
 import { SiteAccount } from "../guest/SiteAccount";
 
-/* ===== Tema: sedikit pilihan yang sudah serasi, supaya pemilik tidak perlu jadi desainer ===== */
-export const THEMES: Record<SiteTheme, { name: string; desc: string; vars: Record<string, string>; serif: boolean }> = {
-  maison: { name: "Maison", desc: "Bordeaux, krem gading, dan emas sampanye", serif: true, vars: { bg: "#fbf6ef", surface: "#fffdf9", ink: "#2a1220", muted: "#6c5560", accent: "#4f8f3a", accentInk: "#ffffff", soft: "#f4e7da", line: "#e3e8d6", brass: "#b88a3e", grad: "linear-gradient(135deg,#2c4a24,#4f8f3a 55%,#9c3350)" } },
-  anggrek: { name: "Anggrek", desc: "Blush lembut, plum anggur, kilau emas", serif: true, vars: { bg: "#f6f8f3", surface: "#fcfdfa", ink: "#2a1a2c", muted: "#6a5870", accent: "#7a2f72", accentInk: "#ffffff", soft: "#ebefe6", line: "#e1e8dc", brass: "#c98a2b", grad: "linear-gradient(135deg,#5a2463,#8e3277 50%,#b8456b)" } },
-  kenanga: { name: "Kenanga", desc: "Krem hangat, hijau tua, aksen kuningan", serif: true, vars: { bg: "#f7f3ec", surface: "#fffdf9", ink: "#1b1e1a", muted: "#5d625a", accent: "#1f4a3a", accentInk: "#ffffff", soft: "#e2ece5", line: "#e3dacb", brass: "#a26b3b", grad: "linear-gradient(135deg,#163a2d,#1f4a3a 55%,#2f6a52)" } },
-  arang: { name: "Arang", desc: "Gelap elegan untuk makan malam", serif: true, vars: { bg: "#171715", surface: "#21211e", ink: "#f2ede3", muted: "#b3ad9f", accent: "#d7a24a", accentInk: "#171715", soft: "#2c2b27", line: "#36352f", brass: "#d7a24a", grad: "linear-gradient(135deg,#b9832f,#d7a24a 55%,#ecc172)" } },
-  pesisir: { name: "Pesisir", desc: "Putih bersih dan biru laut", serif: false, vars: { bg: "#f6f8f8", surface: "#ffffff", ink: "#14232b", muted: "#55656d", accent: "#1d5f86", accentInk: "#ffffff", soft: "#e0ecf3", line: "#dbe4e8", brass: "#c5803a", grad: "linear-gradient(135deg,#164c6d,#1d5f86 55%,#2f7fae)" } },
-  kunyit: { name: "Kunyit", desc: "Kuning kunyit dan cokelat tua, ramai dan ramah", serif: true, vars: { bg: "#fbf3df", surface: "#fbfcf6", ink: "#2b1d12", muted: "#6b5747", accent: "#8a3b1c", accentInk: "#fff6e6", soft: "#f4dfaa", line: "#ead8b0", brass: "#c98a1a", grad: "linear-gradient(135deg,#6e2c12,#8a3b1c 55%,#a8552a)" } },
+/* ===== Tema website kedai =====
+   Setiap tema punya tiga warna: utama (tombol & harga), "pop" (aksen ceria), dan "sun" (sorotan hangat).
+   Warna utama sudah diuji agar teks putih di atasnya dan harga di atas latar tetap terbaca. */
+type Vars = { bg: string; surface: string; ink: string; muted: string; accent: string; accentInk: string; soft: string; line: string; brass: string; pop: string; popSoft: string; sun: string; sunSoft: string; grad: string };
+export const THEMES: Record<SiteTheme, { name: string; desc: string; vars: Vars; serif: boolean; dark?: boolean }> = {
+  calme: { name: "Kebun", desc: "Hijau segar, merah muda, dan kuning mentega", serif: true, vars: { bg: "#fbfcf6", surface: "#ffffff", ink: "#1d2a1f", muted: "#596657", accent: "#12804f", accentInk: "#ffffff", soft: "#e3f6e6", line: "#e3eadb", brass: "#d99a1e", pop: "#e4566e", popSoft: "#fde6ea", sun: "#f2b84b", sunSoft: "#fff3d1", grad: "linear-gradient(120deg,#4cc760 0%,#17a463 50%,#0b8580 100%)" } },
+  latte: { name: "Latte", desc: "Krem susu, karamel, dan merah muda pudar", serif: true, vars: { bg: "#fcf7f1", surface: "#fffdfa", ink: "#2e2119", muted: "#6c5b4e", accent: "#9a5b34", accentInk: "#ffffff", soft: "#f4e6d5", line: "#ecdccb", brass: "#c88a3a", pop: "#d9707a", popSoft: "#fbe4e2", sun: "#e8b25c", sunSoft: "#fbefd8", grad: "linear-gradient(120deg,#c98a57 0%,#9a5b34 100%)" } },
+  matcha: { name: "Matcha pekat", desc: "Hijau teh tua dengan sentuhan sakura", serif: true, vars: { bg: "#f1f7ec", surface: "#fbfdf8", ink: "#16261a", muted: "#4f6352", accent: "#2b6b37", accentInk: "#ffffff", soft: "#d9ebcf", line: "#d1e1c6", brass: "#b39a2f", pop: "#c4577a", popSoft: "#f6dde6", sun: "#e2c454", sunSoft: "#f6efcd", grad: "linear-gradient(120deg,#5a9e4f 0%,#2b6b37 100%)" } },
+  espresso: { name: "Espresso", desc: "Gelap hangat untuk makan malam", serif: true, dark: true, vars: { bg: "#1b1714", surface: "#25201c", ink: "#f5ede2", muted: "#bfb0a0", accent: "#f0bd72", accentInk: "#1b1714", soft: "#2f2823", line: "#3b332c", brass: "#f0bd72", pop: "#f39a9a", popSoft: "#3b2828", sun: "#f5cd76", sunSoft: "#3a3021", grad: "linear-gradient(120deg,#f6d38e 0%,#e0a053 100%)" } },
+  senja: { name: "Senja", desc: "Jingga matahari terbenam dan ungu lembut", serif: false, vars: { bg: "#fff8f2", surface: "#ffffff", ink: "#2b1a1a", muted: "#6c5552", accent: "#c4462a", accentInk: "#ffffff", soft: "#fde4d7", line: "#f3dccf", brass: "#e9a13b", pop: "#8a5cc8", popSoft: "#ece2f8", sun: "#f6c453", sunSoft: "#fff1cf", grad: "linear-gradient(120deg,#f08a4b 0%,#c4462a 100%)" } },
+  linen: { name: "Linen", desc: "Putih bersih dengan biru laut", serif: false, vars: { bg: "#f7f8f6", surface: "#ffffff", ink: "#1c1e21", muted: "#5b6066", accent: "#2b5a88", accentInk: "#ffffff", soft: "#e3ecf5", line: "#e1e4e7", brass: "#b88a4a", pop: "#d0567a", popSoft: "#f8e1ea", sun: "#e6b84b", sunSoft: "#f8efd6", grad: "linear-gradient(120deg,#4c86bd 0%,#2b5a88 100%)" } },
 };
-/* ===== Huruf: pasangan judul & isi yang sudah serasi ===== */
+export const themeOf = (t?: string): SiteTheme => (t && t in THEMES ? (t as SiteTheme) : "calme");
+
+/* ===== Huruf: pasangan judul & isi ===== */
 export const FONTS: Record<SiteFont, { name: string; desc: string; display: string; body: string }> = {
-  klasik: { name: "Klasik Paris", desc: "Bodoni anggun + Jost geometris", display: '"Bodoni Moda Variable", Didot, Georgia, serif', body: '"Jost Variable", ui-sans-serif, system-ui, sans-serif' },
-  modern: { name: "Bistro modern", desc: "Fraunces hangat + Manrope rapi", display: '"Fraunces Variable", Georgia, serif', body: '"Manrope Variable", ui-sans-serif, system-ui, sans-serif' },
+  klasik: { name: "Teduh", desc: "DM Serif Display + Nunito", display: '"DM Serif Display", Georgia, serif', body: '"Nunito Variable", ui-sans-serif, system-ui, sans-serif' },
+  modern: { name: "Bistro", desc: "Fraunces hangat + Manrope rapi", display: '"Fraunces Variable", Georgia, serif', body: '"Manrope Variable", ui-sans-serif, system-ui, sans-serif' },
   anggun: { name: "Anggun", desc: "Cormorant tipis + DM Sans", display: '"Cormorant Variable", Garamond, Georgia, serif', body: '"DM Sans Variable", ui-sans-serif, system-ui, sans-serif' },
   hangat: { name: "Hangat", desc: "Playfair Display + Outfit", display: '"Playfair Display Variable", Georgia, serif', body: '"Outfit Variable", ui-sans-serif, system-ui, sans-serif' },
   bersih: { name: "Bersih", desc: "Manrope untuk judul dan isi", display: '"Manrope Variable", ui-sans-serif, system-ui, sans-serif', body: '"Manrope Variable", ui-sans-serif, system-ui, sans-serif' },
@@ -31,10 +36,19 @@ export const fontStyle = (site: { font?: SiteFont; headScale?: "s" | "m" | "l"; 
   return { ["--font-display" as any]: f.display, ["--font-sans" as any]: f.body, ["--s-hs" as any]: HEAD_SCALE[site.headScale || "m"], ["--s-hw" as any]: HEAD_WEIGHT[site.headWeight || "regular"] };
 };
 export const themeStyle = (t: SiteTheme): CSSProperties => ({
-  ...Object.fromEntries(Object.entries((THEMES[t] || THEMES.maison).vars).map(([k, v]) => [`--s-${k}`, v])),
-  // emas untuk teks kecil: dicampur sedikit dengan warna tinta supaya tetap terbaca (kontras ≥ 4.5:1) di semua tema
-  ["--s-brassInk" as any]: "color-mix(in oklab, var(--s-brass) 68%, var(--s-ink))",
+  ...Object.fromEntries(Object.entries(THEMES[themeOf(t)].vars).map(([k, v]) => [`--s-${k}`, v])),
+  // aksen untuk teks kecil: dicampur dengan tinta supaya tetap terbaca (kontras ≥ 4.5:1) di semua tema
+  ["--s-brassInk" as any]: "color-mix(in oklab, var(--s-brass) 62%, var(--s-ink))",
+  ["--s-popInk" as any]: "color-mix(in oklab, var(--s-pop) 78%, var(--s-ink))",
 }) as CSSProperties;
+
+/* tiga warna bergiliran untuk kartu, nomor, dan stiker */
+const TRIO = [
+  { bg: "var(--s-soft)", fg: "var(--s-accent)" },
+  { bg: "var(--s-popSoft)", fg: "var(--s-popInk)" },
+  { bg: "var(--s-sunSoft)", fg: "var(--s-brassInk)" },
+] as const;
+const trio = (i: number) => TRIO[((i % 3) + 3) % 3];
 
 /* ===== Tautan ===== */
 export interface EditCtx { on: (blockId: string, path: string, value: string) => void; live?: (blockId: string, path: string, value: string) => void; begin?: () => void; focus?: (blockId: string, path: string) => void }
@@ -55,7 +69,8 @@ export function resolve(to: LinkTarget, c: LinkCtx): { href?: string; external?:
 }
 
 /** Tautan umum (bukan tombol): halaman internal memakai onNav di editor. */
-function Go({ to, c, className, children, label }: { to: LinkTarget; c: LinkCtx; className?: string; children: ReactNode; label?: string }) {
+function Go({ to, c, className, children, label, href }: { to: LinkTarget; c: LinkCtx; className?: string; children: ReactNode; label?: string; href?: string }) {
+  if (href) return <a href={c.edit ? undefined : href} aria-label={label} className={className}>{children}</a>;
   if (to.kind === "none") return <div className={className}>{children}</div>;
   const r = resolve(to, c);
   if (c.onNav && (to.kind === "page" || to.kind === "section")) return <button type="button" aria-label={label} className={cx("text-left", className)} onClick={() => c.onNav!(to.pageId, to.kind === "section" ? to.blockId : undefined)}>{children}</button>;
@@ -63,14 +78,20 @@ function Go({ to, c, className, children, label }: { to: LinkTarget; c: LinkCtx;
   return <a href={r.href} aria-label={label} className={className} target={r.external ? "_blank" : undefined} rel={r.external ? "noopener noreferrer" : undefined}>{children}</a>;
 }
 
-export function CtaButton({ cta, c, variant = "solid", className }: { cta?: Cta; c: LinkCtx; variant?: "solid" | "line" | "light" | "ghost"; className?: string }) {
-  if (!cta?.label || cta.to.kind === "none") return null;
-  const cls = cx("group/cta inline-flex h-12 items-center justify-center gap-2 rounded-full px-6 text-[0.95rem] font-semibold transition-all duration-300 hover:-translate-y-0.5",
-    variant === "solid" ? "bg-[var(--s-accent)] [background-image:var(--s-grad)] text-[var(--s-accentInk)] shadow-[0_12px_30px_-14px_var(--s-accent)] hover:shadow-[0_18px_40px_-14px_var(--s-accent)]"
+export function CtaButton({ cta, c, variant = "solid", className, href }: { cta?: Cta; c: LinkCtx; variant?: "solid" | "line" | "light" | "ghost"; className?: string; href?: string }) {
+  if (!cta?.label || (cta.to.kind === "none" && !href)) return null;
+  const cls = cx("group/cta inline-flex min-h-12 items-center justify-center gap-2 rounded-full px-6 py-2.5 text-center text-[0.95rem] font-bold transition-all duration-300 hover:-translate-y-0.5",
+    variant === "solid" ? "bg-[var(--s-accent)] [background-image:var(--s-grad)] text-[var(--s-accentInk)] shadow-[0_14px_30px_-14px_var(--s-accent)] hover:shadow-[0_20px_40px_-14px_var(--s-accent)]"
       : variant === "light" ? "bg-[var(--s-surface)] text-[var(--s-ink)] shadow-[0_12px_30px_-16px_rgba(0,0,0,.45)]"
-        : variant === "ghost" ? "h-auto px-0 text-[var(--s-accent)] underline decoration-[var(--s-brass)] decoration-2 underline-offset-[6px] hover:translate-y-0"
-          : "border border-[var(--s-ink)]/20 text-[var(--s-ink)] hover:border-[var(--s-brass)] hover:bg-[var(--s-ink)]/[.03]", className);
-  return <Go to={cta.to} c={c} className={cls}>{cta.label}{variant !== "ghost" && <ArrowRight size={16} className="transition-transform group-hover/cta:translate-x-1" />}</Go>;
+        : variant === "ghost" ? "min-h-0 px-0 py-0 text-[var(--s-accent)] underline decoration-[var(--s-pop)] decoration-2 underline-offset-[6px] hover:translate-y-0"
+          : "border-2 border-[var(--s-line)] bg-[var(--s-surface)] text-[var(--s-ink)] hover:border-[var(--s-accent)]", className);
+  return <Go to={cta.to} c={c} href={href} className={cls}>{cta.label}{variant !== "ghost" && <ArrowRight size={16} className="shrink-0 transition-transform group-hover/cta:translate-x-1" />}</Go>;
+}
+
+/* kata berstrip ("terburu-buru") tidak boleh terpotong di akhir baris judul */
+function keepWords(t: string): ReactNode {
+  if (!t.includes("-")) return t;
+  return t.split(/(\s+)/).map((w, i) => (w.includes("-") ? <span key={i} className="whitespace-nowrap">{w}</span> : <Fragment key={i}>{w}</Fragment>));
 }
 
 /* ===== Teks yang bisa diubah langsung di kanvas (tersambung ke panel samping) ===== */
@@ -80,12 +101,12 @@ export function Ed({ c, b, k, as: Tag = "span", className, multiline, ph }: { c:
   const ref = useRef<HTMLElement>(null);
   const orig = useRef(v);
   // isi teks dikelola langsung (bukan oleh React) agar kursor tidak meloncat saat mengetik
-  useLayoutEffect(() => { const el = ref.current; if (el && document.activeElement !== el && el.innerText !== v) el.innerText = v; }, [v]);
-  if (!c.edit) return v ? <Tag className={className}>{v}</Tag> : null;
+  useLayoutEffect(() => { const el = ref.current; if (el && c.edit && document.activeElement !== el && el.innerText !== v) el.innerText = v; }, [v, c.edit]);
+  if (!c.edit) return v ? <Tag className={className}>{keepWords(v)}</Tag> : null;
   const ed = c.edit;
   const read = (el: HTMLElement) => el.innerText.replace(/\u00a0/g, " ").replace(/\n$/, "");
   return (
-    <Tag ref={ref} className={cx(className, "cursor-text rounded-[4px] outline-none transition-[background,box-shadow] hover:bg-[var(--s-brass)]/10 focus:bg-[var(--s-brass)]/10 focus:shadow-[0_0_0_2px_var(--s-brass)] empty:before:opacity-45 empty:before:content-[attr(data-ph)]")}
+    <Tag ref={ref} className={cx(className, "cursor-text rounded-[6px] outline-none transition-[background,box-shadow] hover:bg-[var(--s-sun)]/15 focus:bg-[var(--s-sun)]/15 focus:shadow-[0_0_0_2px_var(--s-sun)] empty:before:opacity-45 empty:before:content-[attr(data-ph)]")}
       contentEditable suppressContentEditableWarning spellCheck={false} data-ph={ph || "Ketik di sini…"} data-field={k} role="textbox" aria-label={ph || k} aria-multiline={!!multiline}
       onClick={(e: React.MouseEvent) => { e.stopPropagation(); e.preventDefault(); }}
       onFocus={() => { orig.current = v; ed.begin?.(); ed.focus?.(b.id, k); }}
@@ -99,38 +120,47 @@ export function Ed({ c, b, k, as: Tag = "span", className, multiline, ph }: { c:
   );
 }
 
-/* ===== Kerangka & ornamen ===== */
-const Wrap = ({ id, children, tone, className }: { id: string; children: ReactNode; tone?: "soft" | "surface" | "accent" | "deep"; className?: string }) => (
-  <section id={id} className={cx("relative scroll-mt-20 overflow-hidden px-5 py-16 @3xl:px-8 @3xl:py-24", tone === "soft" && "bg-[var(--s-soft)]", tone === "surface" && "bg-[var(--s-surface)]", tone === "accent" && "bg-[var(--s-accent)] [background-image:var(--s-grad)] text-[var(--s-accentInk)]", className)}>
+/* ===== Kerangka ===== */
+type Tone = "plain" | "tint" | "surface";
+const Wrap = ({ id, children, tone = "plain", className }: { id: string; children: ReactNode; tone?: Tone; className?: string }) => (
+  <section id={id} className={cx("relative scroll-mt-24 px-5 py-16 @3xl:px-8 @3xl:py-24", tone === "surface" && "bg-[var(--s-surface)]", className)}>
+    {tone === "tint" && <div aria-hidden className="pointer-events-none absolute inset-0 bg-[linear-gradient(160deg,var(--s-soft)_0%,var(--s-bg)_45%,var(--s-sunSoft)_100%)] opacity-80" />}
     <div className="relative mx-auto max-w-6xl">{children}</div>
   </section>
 );
-const Ornament = ({ className }: { className?: string }) => (
-  <span aria-hidden className={cx("flex items-center gap-2 text-[var(--s-brass)]", className)}><span className="h-px w-8 bg-current opacity-60" /><span className="size-1.5 rotate-45 bg-current" /><span className="h-px w-8 bg-current opacity-60" /></span>
-);
-const eyebrowCls = "text-[0.75rem] font-semibold tracking-[0.2em] text-[var(--s-brassInk)] uppercase";
-const h2Cls = (serif: boolean) => cx("text-[length:calc(1.9rem*var(--s-hs,1))] leading-[1.12] tracking-[-0.01em] @3xl:text-[length:calc(2.65rem*var(--s-hs,1))]", serif ? "font-display" : "font-sans font-semibold");
-function Head({ b, c, serif, center, eyebrowKey = "eyebrow", titleKey = "title", textKey, ph }: { b: Block; c: LinkCtx; serif: boolean; center?: boolean; eyebrowKey?: string; titleKey?: string; textKey?: string; ph?: string }) {
-  const p = b.props;
+/** Stiker kecil di atas judul: pil berwarna dengan titik. */
+function Sticker({ c, b, k, center }: { c: LinkCtx; b: Block; k: string; center?: boolean }) {
+  if (!b.props[k] && !c.edit) return null;
+  return (
+    <div className={cx("mb-4 flex", center && "justify-center")}>
+      <span className="inline-flex max-w-full items-center gap-2 rounded-full bg-[var(--s-popSoft)] px-3.5 py-1.5 text-[0.8rem] font-bold text-[var(--s-popInk)]">
+        <span aria-hidden className="size-2 shrink-0 rounded-full bg-[var(--s-pop)]" />
+        <Ed c={c} b={b} k={k} className="min-w-0" ph="Teks kecil" />
+      </span>
+    </div>
+  );
+}
+const h2Cls = (serif: boolean) => cx("text-balance text-[length:calc(1.9rem*var(--s-hs,1))] leading-[1.1] @3xl:text-[length:calc(2.7rem*var(--s-hs,1))]", serif ? "font-display" : "font-sans font-extrabold tracking-[-0.02em]");
+function Head({ b, c, serif, center, titleKey = "title", textKey, ph }: { b: Block; c: LinkCtx; serif: boolean; center?: boolean; titleKey?: string; textKey?: string; ph?: string }) {
   return (
     <div className={cx("max-w-2xl", center && "mx-auto text-center")}>
-      {(p[eyebrowKey] || c.edit) && <div className={cx("mb-4 flex items-center gap-3", center && "justify-center")}><Ornament /><Ed c={c} b={b} k={eyebrowKey} className={eyebrowCls} ph="Teks kecil" /></div>}
+      <Sticker c={c} b={b} k="eyebrow" center={center} />
       <Ed c={c} b={b} k={titleKey} as="h2" className={cx(h2Cls(serif), "block")} ph={ph || "Judul bagian"} />
-      {textKey && <Ed c={c} b={b} k={textKey} as="p" multiline className="mt-4 block text-[1.0625rem] leading-relaxed text-[var(--s-muted)]" ph="Keterangan singkat" />}
+      {textKey && <Ed c={c} b={b} k={textKey} as="p" multiline className="mt-4 block text-pretty text-[1.0625rem] leading-relaxed text-[var(--s-muted)]" ph="Keterangan singkat" />}
     </div>
   );
 }
 
 /* ===== Kartu kontak per platform ===== */
-export const PLATFORMS: Record<ContactPlatform, { label: string; auto?: LinkTarget; ph: string }> = {
-  lokasi: { label: "Lokasi", auto: { kind: "maps" }, ph: "Alamat atau patokan" },
-  whatsapp: { label: "WhatsApp", auto: { kind: "whatsapp" }, ph: "0812 …" },
-  telepon: { label: "Telepon", auto: { kind: "phone" }, ph: "024 …" },
-  instagram: { label: "Instagram", ph: "@namaresto" },
-  facebook: { label: "Facebook", ph: "Nama halaman" },
-  tiktok: { label: "TikTok", ph: "@namaresto" },
-  youtube: { label: "YouTube", ph: "Nama kanal" },
-  x: { label: "X", ph: "@namaresto" },
+export const PLATFORMS: Record<ContactPlatform, { label: string; auto?: LinkTarget; ph: string; color: string }> = {
+  lokasi: { label: "Lokasi", auto: { kind: "maps" }, ph: "Alamat atau patokan", color: "#e4566e" },
+  whatsapp: { label: "WhatsApp", auto: { kind: "whatsapp" }, ph: "0812 …", color: "#1fa855" },
+  telepon: { label: "Telepon", auto: { kind: "phone" }, ph: "024 …", color: "#3b7dd8" },
+  instagram: { label: "Instagram", ph: "@namaresto", color: "#d6417d" },
+  facebook: { label: "Facebook", ph: "Nama halaman", color: "#2f63c9" },
+  tiktok: { label: "TikTok", ph: "@namaresto", color: "#1d1d1f" },
+  youtube: { label: "YouTube", ph: "Nama kanal", color: "#d93025" },
+  x: { label: "X", ph: "@namaresto", color: "#1d1d1f" },
 };
 export function PlatformIcon({ p, size = 20 }: { p: ContactPlatform; size?: number }) {
   const s = { width: size, height: size, viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: 1.8, strokeLinecap: "round" as const, strokeLinejoin: "round" as const, "aria-hidden": true };
@@ -156,287 +186,369 @@ export function defaultContacts(): ContactItem[] {
 
 /* ===== Blok ===== */
 export function BlockView({ b, c, theme, page }: { b: Block; c: LinkCtx; theme: SiteTheme; page: SitePage }) {
-  const serif = (THEMES[theme] || THEMES.maison).serif;
-  const p = b.props;
-  const s = c.view.settings;
-  const menu = c.view.menu;
-  const disp = serif ? "font-display" : "font-sans font-semibold";
-  const pick = (ids?: string[]) => (ids || []).map((id) => menu.find((m) => m.id === id)).filter(Boolean) as PublicMenu[];
+  const serif = THEMES[themeOf(theme)].serif;
+  void page;
+  const P = { b, c, serif };
   switch (b.type) {
-    case "announce": {
-      if (!String(p.text || "").trim() && !c.edit) return null;
-      return (
-        <div id={b.id} className="relative overflow-hidden bg-[var(--s-accent)] [background-image:var(--s-grad)] px-5 py-2.5 text-[var(--s-accentInk)]">
-          <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-center gap-x-4 gap-y-1 text-center text-[0.875rem]">
-            <span className="size-1.5 rotate-45 bg-[var(--s-brass)]" aria-hidden />
-            <Ed c={c} b={b} k="text" className="font-medium" ph="Kabar singkat (kosongkan untuk menyembunyikan)" />
-            {p.cta?.label && p.cta.to?.kind !== "none" && <Go to={p.cta.to} c={c} className="inline-flex items-center gap-1 rounded-full bg-white/15 px-3 py-0.5 text-[0.8125rem] font-semibold ring-1 ring-white/25 transition-colors hover:bg-white/25">{p.cta.label}<ArrowRight size={13} /></Go>}
-          </div>
-        </div>
-      );
-    }
-    case "hero":
-      return (
-        <section id={b.id} className="relative overflow-hidden px-5 pt-12 pb-16 @3xl:px-8 @3xl:pt-20 @3xl:pb-28">
-          <div aria-hidden className="pointer-events-none absolute -top-40 -right-40 size-[520px] rounded-full bg-[var(--s-soft)] opacity-80 blur-2xl" />
-          <div className="relative mx-auto grid max-w-6xl items-center gap-12 @3xl:grid-cols-[1.1fr_1fr]">
-            <div>
-              {(p.eyebrow || c.edit) && <div className="mb-5 flex items-center gap-3"><Ornament /><Ed c={c} b={b} k="eyebrow" className={eyebrowCls} ph="Teks kecil" /></div>}
-              <Ed c={c} b={b} k="title" as="h1" multiline className={cx("block text-[length:calc(2.5rem*var(--s-hs,1))] leading-[1.03] tracking-[-0.02em] @3xl:text-[length:calc(4rem*var(--s-hs,1))]", disp)} ph="Judul utama" />
-              <Ed c={c} b={b} k="text" as="p" multiline className="mt-6 block max-w-[52ch] text-[1.0625rem] leading-relaxed text-[var(--s-muted)] @3xl:text-[1.125rem]" ph="Kalimat pembuka" />
-              <div className="mt-9 flex flex-wrap items-center gap-3"><CtaButton cta={p.primary} c={c} /><CtaButton cta={p.secondary} c={c} variant="line" /></div>
-              <div className="mt-10 flex flex-wrap gap-x-8 gap-y-3 border-t border-[var(--s-line)] pt-6 text-[0.875rem] text-[var(--s-muted)]">
-                <span className="inline-flex items-center gap-2"><Clock size={15} className="text-[var(--s-brass)]" />{todayHours(s)}</span>
-                <span className="inline-flex items-center gap-2"><MapPin size={15} className="text-[var(--s-brass)]" />{s.city}</span>
-              </div>
-            </div>
-            <div className="relative mx-auto w-full max-w-[460px]">
-              <div className="relative aspect-[4/5] overflow-hidden rounded-t-[999px] rounded-b-[28px] border border-[var(--s-line)] bg-[var(--s-soft)] shadow-[0_40px_80px_-40px_rgba(0,0,0,.45)]">
-                <div aria-hidden className="absolute inset-3 rounded-t-[999px] rounded-b-[20px] border border-[var(--s-brass)]/50" />
-                <div className="absolute inset-[12%] grid place-items-center">{p.photo ? <img src={p.photo} alt="" className="size-full rounded-full object-cover" /> : <FoodArt art={p.art || "rice-plate"} size={320} className="size-full drop-shadow-[0_24px_30px_rgba(0,0,0,.25)]" />}</div>
-              </div>
-              {menu[0] && <div className="absolute -bottom-5 -left-3 flex items-center gap-3 rounded-2xl border border-[var(--s-line)] bg-[var(--s-surface)] px-4 py-3 shadow-[0_18px_40px_-20px_rgba(0,0,0,.5)] @3xl:-left-8">
-                <span className="grid size-10 place-items-center rounded-full bg-[var(--s-accent)] [background-image:var(--s-grad)] text-[var(--s-accentInk)]"><Star size={17} className="fill-current" /></span>
-                <span><span className="block text-[0.75rem] text-[var(--s-muted)]">Favorit tamu</span><span className={cx("block text-[1rem] leading-tight", disp)}>{(menu.find((m) => m.featured) || menu[0]).name}</span></span>
-              </div>}
-            </div>
-          </div>
-        </section>
-      );
-    case "signature": {
-      const auto = (menu.filter((m) => m.featured).length ? menu.filter((m) => m.featured) : menu.slice().sort((a, x) => x.price - a.price)).slice(0, p.count || 3);
-      const list = p.mode === "manual" ? pick(p.ids) : auto;
-      return (
-        <Wrap id={b.id} tone="surface">
-          <div className="mb-12 flex flex-wrap items-end justify-between gap-6"><Head b={b} c={c} serif={serif} /><CtaButton cta={p.cta} c={c} variant="line" /></div>
-          {list.length ? (
-            <div className="grid gap-6 @2xl:grid-cols-2 @5xl:grid-cols-3">
-              {list.map((m, i) => (
-                <article key={m.id} className="group relative overflow-hidden rounded-[22px] border border-[var(--s-line)] bg-[var(--s-bg)] transition-all duration-500 hover:-translate-y-1 hover:shadow-[0_30px_60px_-30px_rgba(0,0,0,.4)]">
-                  <div className="relative grid aspect-[4/3] place-items-center overflow-hidden bg-[var(--s-soft)]">
-                    <span aria-hidden className={cx("absolute top-4 left-5 text-[3.5rem] leading-none text-[var(--s-brass)]/60", disp)}>{String(i + 1).padStart(2, "0")}</span>
-                    <FoodArt art={m.art} photo={m.photo} size={200} className={cx("transition-transform duration-700 group-hover:scale-110 group-hover:rotate-2", m.portions <= 0 && "grayscale")} />
-                    {m.portions <= 0 && <span className="absolute top-4 right-4 rounded-full bg-[var(--s-ink)] px-3 py-1 text-[0.75rem] font-semibold text-[var(--s-bg)]">Habis hari ini</span>}
-                    {m.spicy > 0 && <span className="absolute right-4 bottom-4 inline-flex items-center gap-0.5 rounded-full bg-[var(--s-surface)] px-2 py-1 text-[#c0392b]" aria-label={`Pedas ${m.spicy}`}>{Array.from({ length: m.spicy }).map((_, k) => <Flame key={k} size={12} />)}</span>}
-                  </div>
-                  <div className="p-6">
-                    <div className="flex items-baseline justify-between gap-3"><h3 className={cx("text-[1.3rem] leading-snug", disp)}>{m.name}</h3><span className="shrink-0 font-semibold text-[var(--s-accent)] num">{money(m.price)}</span></div>
-                    <p className="mt-2 text-[0.9375rem] leading-relaxed text-[var(--s-muted)]">{m.desc}</p>
-                  </div>
-                </article>
-              ))}
-            </div>
-          ) : <EmptyNote c={c}>Pilih hidangan di panel samping.</EmptyNote>}
-        </Wrap>
-      );
-    }
-    case "menu": {
-      const base = p.mode === "manual" ? pick(p.ids) : menu;
-      const shown = base.filter((m) => p.showSoldOut || m.portions > 0);
-      const cats = [...new Set(shown.map((m) => m.category))];
-      return (
-        <Wrap id={b.id}>
-          {(p.title || p.eyebrow || c.edit) && <div className="mb-14"><Head b={b} c={c} serif={serif} center ph="Judul (opsional)" /></div>}
-          <div className="grid gap-x-16 gap-y-14 @3xl:grid-cols-2">
-            {cats.map((cat) => (
-              <div key={cat}>
-                <h3 className={cx("mb-6 flex items-center gap-3 text-[1.4rem]", disp)}><span>{cat}</span><span className="h-px flex-1 bg-[var(--s-line)]" /><span className="size-1.5 rotate-45 bg-[var(--s-brass)]" aria-hidden /></h3>
-                <ul className="grid gap-5">{shown.filter((m) => m.category === cat).map((m) => <MenuRow key={m.id} m={m} />)}</ul>
-              </div>
-            ))}
-          </div>
-          {!shown.length && <EmptyNote c={c}>Belum ada menu yang ditampilkan.</EmptyNote>}
-          {p.showOrderBar !== false && <div className="mt-14 flex flex-wrap items-center gap-4 rounded-[22px] border border-[var(--s-line)] bg-[var(--s-soft)] px-6 py-5"><span className="grid size-11 place-items-center rounded-full bg-[var(--s-surface)] text-[var(--s-accent)]"><Users size={18} /></span><p className="flex-1 text-[0.9375rem]">Sudah di rumah makan? Pesan langsung dari HP tanpa menunggu pelayan.</p><CtaButton cta={{ label: "Pesan dari meja", to: { kind: "order" } }} c={c} /></div>}
-        </Wrap>
-      );
-    }
-    case "about":
-      return (
-        <Wrap id={b.id}>
-          <div className="grid gap-12 @3xl:grid-cols-[1fr_1.2fr] @3xl:gap-20">
-            <div>
-              <Head b={b} c={c} serif={serif} />
-              <div aria-hidden className="mt-8 hidden items-center gap-4 @3xl:flex">
-                <span className="grid size-[88px] place-items-center rounded-full border border-[var(--s-brass)] bg-[var(--s-soft)] text-[var(--s-accent)] shadow-[0_18px_40px_-24px_rgba(0,0,0,.45)]">
-                  <svg viewBox="0 0 32 32" className="size-9" fill="currentColor"><path d="M13.5 8C8.6 9.7 5.5 13.6 5.5 18.6c0 3.3 2 5.4 4.7 5.4 2.4 0 4.2-1.8 4.2-4.1 0-2.2-1.6-3.9-3.8-3.9-.4 0-.8 0-1 .1.4-2.7 2.5-5 5.2-6.3L13.5 8Zm13 0c-4.9 1.7-8 5.6-8 10.6 0 3.3 2 5.4 4.7 5.4 2.4 0 4.2-1.8 4.2-4.1 0-2.2-1.6-3.9-3.8-3.9-.4 0-.8 0-1 .1.4-2.7 2.5-5 5.2-6.3L26.5 8Z" /></svg>
-                </span>
-                <span className="h-px flex-1 bg-gradient-to-r from-[var(--s-brass)] to-transparent" />
-              </div>
-            </div>
-            <div>
-              <Ed c={c} b={b} k="text" as="p" multiline className="block text-[1.125rem] leading-[1.8] text-[var(--s-muted)] first-letter:float-left first-letter:mr-2 first-letter:text-[3.4rem] first-letter:leading-[0.9] first-letter:text-[var(--s-accent)]" ph="Cerita usaha" />
-              <dl className="mt-10 grid grid-cols-3 gap-4">
-                {[1, 2, 3].map((k) => (p[`stat${k}`] || c.edit) && (
-                  <div key={k} className="rounded-2xl border border-[var(--s-line)] bg-[var(--s-surface)] p-4">
-                    <dd><Ed c={c} b={b} k={`stat${k}`} className={cx("block text-[1.75rem] leading-tight text-[var(--s-accent)] @3xl:text-[2rem]", disp)} ph="Angka" /></dd>
-                    <dt className="mt-1"><Ed c={c} b={b} k={`stat${k}Label`} className="block text-[0.8125rem] text-[var(--s-muted)]" ph="Keterangan" /></dt>
-                  </div>
-                ))}
-              </dl>
-            </div>
-          </div>
-        </Wrap>
-      );
-    case "hours": {
-      const idx = (new Date().getDay() + 6) % 7;
-      const rows: { day: string; open: string; close: string; closed?: boolean }[] = p.mode === "manual" && p.rows?.length ? p.rows : s.hours;
-      return (
-        <Wrap id={b.id} tone="soft">
-          <div className="grid items-start gap-12 @3xl:grid-cols-[1fr_1.25fr]">
-            <div>
-              <Head b={b} c={c} serif={serif} ph="Jam buka" />
-              <p className="mt-6 inline-flex items-center gap-2 rounded-full bg-[var(--s-surface)] px-4 py-2 text-[0.875rem] font-semibold shadow-sm"><span className="relative flex size-2"><span className="absolute inline-flex size-full animate-ping rounded-full bg-[#3a9a63] opacity-60" /><span className="relative inline-flex size-2 rounded-full bg-[#3a9a63]" /></span>{todayHours(s)}</p>
-              {(p.note || c.edit) && <Ed c={c} b={b} k="note" as="p" multiline className="mt-4 block max-w-sm text-[0.9375rem] text-[var(--s-muted)]" ph="Catatan (mis. tutup saat Idulfitri)" />}
-            </div>
-            <ul className="grid gap-2 @xl:grid-cols-2">
-              {rows.map((h, i) => (
-                <li key={h.day + i} className={cx("flex items-center justify-between gap-3 rounded-2xl border px-5 py-4", i === idx && p.mode !== "manual" ? "border-[var(--s-brass)] bg-[var(--s-surface)] shadow-[0_16px_40px_-24px_rgba(0,0,0,.4)]" : "border-[var(--s-line)] bg-[var(--s-surface)]/70")}>
-                  <span className="font-semibold">{h.day}{i === idx && p.mode !== "manual" && <span className="ml-2 text-[0.6875rem] font-semibold tracking-[0.12em] text-[var(--s-brassInk)] uppercase">hari ini</span>}</span>
-                  <span className={cx("num text-[0.9375rem]", h.closed && "text-[var(--s-muted)]")}>{h.closed ? "Tutup" : `${h.open} – ${h.close}`}</span>
-                </li>
-              ))}
-            </ul>
-          </div>
-        </Wrap>
-      );
-    }
-    case "location": {
-      const items: ContactItem[] = (p.items?.length ? p.items : defaultContacts()).filter((it: ContactItem) => it.platform !== "lokasi");
-      const textOf = (it: ContactItem) => it.text || (it.platform === "whatsapp" ? s.whatsapp : it.platform === "telepon" ? s.phone : PLATFORMS[it.platform].label);
-      const addr = (p.items || []).find((it: ContactItem) => it.platform === "lokasi")?.text || `${s.address}, ${s.city}`;
-      return (
-        <Wrap id={b.id}>
-          <div className="mb-10 flex flex-wrap items-end justify-between gap-6"><Head b={b} c={c} serif={serif} ph="Lokasi & kontak" /></div>
-          <div className="grid gap-5 @3xl:grid-cols-[1.1fr_1fr]">
-            <div className="relative overflow-hidden rounded-[28px] bg-[var(--s-accent)] [background-image:var(--s-grad)] p-7 text-[var(--s-accentInk)] shadow-[0_40px_80px_-46px_rgba(0,0,0,.7)] @3xl:p-9">
-              <div aria-hidden className="pointer-events-none absolute -top-20 -right-16 size-64 rounded-full border border-white/15" />
-              <div aria-hidden className="pointer-events-none absolute -right-6 -bottom-24 size-56 rounded-full border border-white/10" />
-              <span className="grid size-12 place-items-center rounded-2xl bg-white/15 ring-1 ring-white/25"><MapPin size={22} /></span>
-              <p className="mt-6 text-[0.7rem] font-semibold tracking-[0.22em] uppercase opacity-80">Alamat</p>
-              <p className={cx("mt-2 max-w-md text-[1.5rem] leading-snug @3xl:text-[1.8rem]", disp)}>{addr}</p>
-              {(p.note || c.edit) && <Ed c={c} b={b} k="note" as="p" multiline className="mt-4 block max-w-md text-[0.9375rem] leading-relaxed opacity-85" ph="Petunjuk arah, patokan, info parkir" />}
-              <div className="mt-7 flex flex-wrap items-center gap-x-6 gap-y-2 border-t border-white/20 pt-5 text-[0.875rem] opacity-90">
-                <span className="inline-flex items-center gap-2"><Clock size={15} />{todayHours(s)}</span>
-                {s.phone && <span className="inline-flex items-center gap-2"><Phone size={15} />{s.phone}</span>}
-              </div>
-              <Go to={{ kind: "maps" }} c={c} className="mt-7 inline-flex h-12 items-center gap-2 rounded-full bg-[var(--s-surface)] px-6 text-[0.9rem] font-semibold text-[var(--s-ink)] shadow-lg transition-transform hover:-translate-y-0.5"><Navigation size={16} />Petunjuk arah</Go>
-            </div>
-            <ul className="grid content-start gap-3 @xl:grid-cols-2 @3xl:grid-cols-1">
-              {items.map((it, i) => (
-                <li key={i}>
-                  <Go to={contactTarget(it)} c={c} label={`${PLATFORMS[it.platform]?.label}: ${textOf(it)}`} className="group flex h-full w-full items-center gap-4 rounded-[22px] border border-[var(--s-line)] bg-[var(--s-surface)] p-4 transition-all duration-300 hover:-translate-y-0.5 hover:border-[var(--s-brass)] hover:shadow-[0_18px_40px_-26px_rgba(0,0,0,.45)]">
-                    <span className="grid size-12 shrink-0 place-items-center rounded-2xl bg-[var(--s-soft)] text-[var(--s-accent)] transition-transform group-hover:scale-105"><PlatformIcon p={it.platform} size={20} /></span>
-                    <span className="min-w-0 flex-1"><span className="block text-[0.68rem] font-semibold tracking-[0.16em] text-[var(--s-brassInk)] uppercase">{PLATFORMS[it.platform]?.label}</span><span className="block truncate text-[1rem] font-medium">{textOf(it)}</span></span>
-                    <ArrowRight size={16} className="shrink-0 text-[var(--s-muted)] transition-transform group-hover:translate-x-1" />
-                  </Go>
-                </li>
-              ))}
-            </ul>
-          </div>
-        </Wrap>
-      );
-    }
-    case "facilities":
-      return (
-        <Wrap id={b.id} tone="surface">
-          <Head b={b} c={c} serif={serif} center ph="Fasilitas" />
-          <ul className="mx-auto mt-12 grid max-w-5xl grid-cols-1 gap-3 @md:grid-cols-2 @3xl:grid-cols-3">{(p.items || []).map(facItem).filter((x: FacItem) => x.t).map((x: FacItem, i: number) => { const I = FAC_ICONS[x.icon || ""]?.icon || facIcon(x.t); return (
-            <li key={x.t + i} className="flex items-center gap-3.5 rounded-2xl border border-[var(--s-line)] bg-[var(--s-bg)] px-4 py-4 text-[0.9375rem] font-medium"><span className="grid size-11 shrink-0 place-items-center rounded-2xl bg-[var(--s-soft)] text-[var(--s-accent)]"><I size={19} /></span>{x.t}</li>); })}</ul>
-        </Wrap>
-      );
-    case "gallery": {
-      const arts = menu.slice(0, 5);
-      return (
-        <Wrap id={b.id}>
-          <Head b={b} c={c} serif={serif} ph="Galeri" />
-          <div className="mt-10 grid grid-cols-2 gap-3 @3xl:grid-cols-4 @3xl:grid-rows-2">
-            {(p.images?.length ? p.images : arts).map((x: any, i: number) => (
-              <figure key={i} className={cx("group relative grid place-items-center overflow-hidden rounded-[22px] bg-[var(--s-soft)]", i === 0 ? "col-span-2 row-span-2 aspect-square" : "aspect-square")}>
-                {typeof x === "string" ? <img src={x} alt="" className="size-full object-cover transition-transform duration-700 group-hover:scale-105" /> : <FoodArt art={(x as PublicMenu).art} photo={(x as PublicMenu).photo} size={i === 0 ? 300 : 140} className="transition-transform duration-700 group-hover:scale-110" />}
-                {typeof x !== "string" && <figcaption className="absolute inset-x-3 bottom-3 truncate rounded-full bg-[var(--s-surface)]/90 px-3 py-1 text-center text-[0.75rem] font-semibold opacity-0 backdrop-blur transition-opacity group-hover:opacity-100">{(x as PublicMenu).name}</figcaption>}
-              </figure>
-            ))}
-          </div>
-        </Wrap>
-      );
-    }
-    case "reviews":
-      return (
-        <Wrap id={b.id} tone="soft">
-          <Head b={b} c={c} serif={serif} center ph="Kata tamu" />
-          <div className="mt-12 grid gap-5 @3xl:grid-cols-3">{(p.items || []).map((r: any, i: number) => (
-            <figure key={i} className="flex flex-col rounded-[22px] border border-[var(--s-line)] bg-[var(--s-surface)] p-7 shadow-[0_20px_50px_-36px_rgba(0,0,0,.5)]">
-              <div className="flex gap-0.5 text-[var(--s-brass)]" aria-label={`${r.rating || 5} dari 5 bintang`}>{Array.from({ length: 5 }).map((_, k) => <Star key={k} size={15} className={k < (r.rating || 5) ? "fill-current" : "opacity-30"} />)}</div>
-              <blockquote className={cx("mt-4 flex-1 text-[1.0625rem] leading-relaxed", serif && "font-display")}>“<Ed c={c} b={b} k={`items.${i}.text`} multiline ph="Isi ulasan" />”</blockquote>
-              <figcaption className="mt-6 flex items-center gap-3 border-t border-[var(--s-line)] pt-4">
-                <span className="grid size-9 place-items-center rounded-full bg-[var(--s-accent)] [background-image:var(--s-grad)] text-[0.8125rem] font-semibold text-[var(--s-accentInk)]">{(r.name || "?").trim().charAt(0).toUpperCase()}</span>
-                <Ed c={c} b={b} k={`items.${i}.name`} className="text-[0.875rem] font-semibold" ph="Nama tamu" />
-              </figcaption>
-            </figure>
-          ))}</div>
-        </Wrap>
-      );
-    case "cta":
-      return (
-        <Wrap id={b.id} tone="accent">
-          <div aria-hidden className="pointer-events-none absolute -top-24 -right-16 size-72 rounded-full border border-white/15" />
-          <div aria-hidden className="pointer-events-none absolute -bottom-32 left-1/3 size-80 rounded-full border border-white/10" />
-          <div className="relative flex flex-col items-start gap-8 @3xl:flex-row @3xl:items-center @3xl:justify-between">
-            <div className="max-w-2xl">
-              <Ornament className="mb-4 text-current opacity-80" />
-              <Ed c={c} b={b} k="title" as="h2" multiline className={cx("block text-[1.9rem] leading-tight @3xl:text-[2.5rem]", disp)} ph="Judul ajakan" />
-              <Ed c={c} b={b} k="text" as="p" multiline className="mt-3 block opacity-85" ph="Keterangan" />
-            </div>
-            <CtaButton cta={p.button} c={c} variant="light" />
-          </div>
-        </Wrap>
-      );
-    case "faq":
-      return (
-        <Wrap id={b.id}>
-          <div className="grid gap-12 @3xl:grid-cols-[1fr_1.5fr]">
-            <div><Head b={b} c={c} serif={serif} ph="Tanya jawab" /><p className="mt-4 text-[0.9375rem] text-[var(--s-muted)]">Pertanyaan lain? <CtaButton cta={{ label: "Tanya lewat WhatsApp", to: { kind: "whatsapp" } }} c={c} variant="ghost" /></p></div>
-            <div className="grid gap-3">{(p.items || []).map((f: any, i: number) => (
-              <details key={i} open={!!c.edit || i === 0} className="group rounded-2xl border border-[var(--s-line)] bg-[var(--s-surface)] px-6 py-1 transition-shadow open:shadow-[0_18px_40px_-30px_rgba(0,0,0,.5)]">
-                <summary className="flex cursor-pointer list-none items-center justify-between gap-4 py-4 text-[1.0625rem] font-semibold"><Ed c={c} b={b} k={`items.${i}.q`} ph="Pertanyaan" /><span className="grid size-8 shrink-0 place-items-center rounded-full bg-[var(--s-soft)] transition-transform group-open:rotate-180"><ChevronDown size={16} /></span></summary>
-                <Ed c={c} b={b} k={`items.${i}.a`} as="p" multiline className="block pb-5 leading-relaxed text-[var(--s-muted)]" ph="Jawaban" />
-              </details>
-            ))}</div>
-          </div>
-        </Wrap>
-      );
+    case "hero": return <Hero {...P} />;
+    case "signature": return <Signature {...P} />;
+    case "menu": return <MenuBlock {...P} />;
+    case "about": return <About {...P} />;
+    case "hours": return <Hours {...P} />;
+    case "location": return <Location {...P} />;
+    case "reviews": return <Reviews {...P} />;
+    case "faq": return <Faq {...P} />;
+    case "loyalty": return <Loyalty {...P} />;
     case "virtual":
       return (
-        <Wrap id={b.id} tone="soft">
-          <div className="mb-10"><Head b={b} c={c} serif={serif} textKey="text" ph="Rumah makan virtual" /></div>
-          <Suspense fallback={<div className="grid aspect-[16/9] place-items-center rounded-[28px] bg-[var(--s-surface)] text-[var(--s-muted)]">Memuat ruang 3D…</div>}>
-            <Virtual3D view={c.view} live={!c.edit} />
-          </Suspense>
+        <Wrap id={b.id} tone="tint">
+          <div className="mb-10"><Head b={b} c={c} serif={serif} textKey="text" ph="Kedai virtual" /></div>
+          <div className="rounded-[34px] bg-[var(--s-surface)] p-2 shadow-[0_30px_70px_-40px_rgba(0,0,0,.45)] ring-1 ring-[var(--s-line)] @3xl:p-3">
+            <Suspense fallback={<div className="grid aspect-[16/9] place-items-center rounded-[28px] bg-[var(--s-soft)] text-[var(--s-muted)]">Memuat ruang 3D…</div>}>
+              <Virtual3D view={c.view} live={!c.edit} />
+            </Suspense>
+          </div>
         </Wrap>
       );
     case "text":
       return (
         <Wrap id={b.id}>
-          <div className="max-w-3xl">
-            <Head b={b} c={c} serif={serif} textKey="text" />
-            {p.button?.label && <div className="mt-8"><CtaButton cta={p.button} c={c} /></div>}
+          <div className="mx-auto max-w-3xl text-center">
+            <Head b={b} c={c} serif={serif} textKey="text" center />
+            {b.props.button?.label && <div className="mt-8 flex justify-center"><CtaButton cta={b.props.button} c={c} /></div>}
           </div>
         </Wrap>
       );
   }
-  void page;
   return null;
 }
+type BP = { b: Block; c: LinkCtx; serif: boolean };
+const disp = (serif: boolean) => (serif ? "font-display" : "font-sans font-extrabold tracking-[-0.01em]");
+const pick = (menu: PublicMenu[], ids?: string[]) => (ids || []).map((id) => menu.find((m) => m.id === id)).filter(Boolean) as PublicMenu[];
 
-const EmptyNote = ({ c, children }: { c: LinkCtx; children: ReactNode }) => (c.edit ? <p className="rounded-2xl border border-dashed border-[var(--s-brass)]/60 p-8 text-center text-[var(--s-muted)]">{children}</p> : null);
+/* --- Sambutan: piring besar di atas cakram warna, dengan stiker yang melayang --- */
+function Hero({ b, c, serif }: BP) {
+  const p = b.props, s = c.view.settings, menu = c.view.menu;
+  const fav = menu.find((m) => m.featured) || menu[0];
+  return (
+    <section id={b.id} className="relative overflow-hidden px-5 pt-10 pb-16 @3xl:px-8 @3xl:pt-16 @3xl:pb-24">
+      <div aria-hidden className="pointer-events-none absolute -top-32 -left-24 size-[420px] rounded-full bg-[var(--s-soft)] opacity-90 blur-3xl" />
+      <div aria-hidden className="pointer-events-none absolute top-10 -right-32 size-[380px] rounded-full bg-[var(--s-popSoft)] opacity-80 blur-3xl" />
+      <div className="relative mx-auto grid max-w-6xl items-center gap-12 @3xl:grid-cols-[1.05fr_1fr] @3xl:gap-10">
+        <div className="min-w-0">
+          <Sticker c={c} b={b} k="eyebrow" />
+          <Ed c={c} b={b} k="title" as="h1" multiline className={cx("block text-balance text-[length:calc(2.4rem*var(--s-hs,1))] leading-[1.06] @3xl:text-[length:calc(3.6rem*var(--s-hs,1))]", disp(serif))} ph="Judul utama" />
+          <Ed c={c} b={b} k="text" as="p" multiline className="mt-5 block max-w-[52ch] text-pretty text-[1.0625rem] leading-relaxed text-[var(--s-muted)] @3xl:text-[1.125rem]" ph="Kalimat pembuka" />
+          <div className="mt-8 flex flex-wrap items-center gap-3"><CtaButton cta={p.primary} c={c} /><CtaButton cta={p.secondary} c={c} variant="line" /></div>
+          <div className="mt-8 flex flex-wrap gap-2 text-[0.875rem] font-semibold">
+            <span className="inline-flex items-center gap-2 rounded-full bg-[var(--s-surface)] px-3.5 py-2 ring-1 ring-[var(--s-line)]"><Clock size={15} className="shrink-0 text-[var(--s-accent)]" />{todayHours(s)}</span>
+            {s.city && <span className="inline-flex items-center gap-2 rounded-full bg-[var(--s-surface)] px-3.5 py-2 ring-1 ring-[var(--s-line)]"><MapPin size={15} className="shrink-0 text-[var(--s-pop)]" />{s.city}</span>}
+          </div>
+        </div>
+        <div className="relative mx-auto w-full max-w-[440px] px-4 pb-6 @3xl:px-0">
+          <div className="relative aspect-square rounded-full bg-[radial-gradient(circle_at_30%_25%,var(--s-sunSoft),var(--s-soft)_60%,var(--s-popSoft))] p-[9%] shadow-[0_40px_80px_-46px_rgba(0,0,0,.5)]">
+            <div aria-hidden className="absolute inset-[4%] rounded-full border-2 border-dashed border-[var(--s-accent)]/25" />
+            <div className="relative grid size-full place-items-center overflow-hidden rounded-full bg-[var(--s-surface)] shadow-[inset_0_0_0_10px_var(--s-bg)]">
+              {p.photo ? <img src={p.photo} alt="" className="size-full object-cover" /> : <FoodArt art={p.art || "rice-plate"} size={300} className="size-[86%] drop-shadow-[0_20px_26px_rgba(0,0,0,.22)]" />}
+            </div>
+          </div>
+          {fav && <div className="absolute bottom-0 left-0 flex max-w-[80%] -rotate-3 items-center gap-3 rounded-2xl bg-[var(--s-surface)] px-4 py-3 shadow-[0_18px_40px_-20px_rgba(0,0,0,.5)] ring-1 ring-[var(--s-line)]">
+            <span className="grid size-10 shrink-0 place-items-center rounded-full bg-[var(--s-sun)] text-[#3a2a00]"><Star size={17} className="fill-current" /></span>
+            <span className="min-w-0"><span className="block text-[0.75rem] font-semibold text-[var(--s-muted)]">Favorit tamu</span><span className={cx("block text-[1rem] leading-tight", disp(serif))}>{fav.name}</span></span>
+          </div>}
+          <span className="absolute top-[6%] right-0 rotate-6 rounded-full bg-[var(--s-pop)] px-3.5 py-1.5 text-[0.8rem] font-bold text-white shadow-[0_12px_26px_-12px_var(--s-pop)]">Masak hari ini</span>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+/* --- Menu andalan: kartu berwarna bergiliran dengan nomor stiker --- */
+function Signature({ b, c, serif }: BP) {
+  const p = b.props, menu = c.view.menu;
+  const auto = (menu.filter((m) => m.featured).length ? menu.filter((m) => m.featured) : menu.slice().sort((a, x) => x.price - a.price)).slice(0, p.count || 3);
+  const list = p.mode === "manual" ? pick(menu, p.ids) : auto;
+  return (
+    <Wrap id={b.id}>
+      <div className="mb-10 flex flex-wrap items-end justify-between gap-6"><Head b={b} c={c} serif={serif} /><CtaButton cta={p.cta} c={c} variant="line" /></div>
+      {list.length ? (
+        <div className="grid gap-5 @2xl:grid-cols-2 @5xl:grid-cols-3">
+          {list.map((m, i) => (
+            <article key={m.id} className="group flex flex-col rounded-[30px] bg-[var(--s-surface)] p-3 ring-1 ring-[var(--s-line)] transition-all duration-500 hover:-translate-y-1 hover:shadow-[0_30px_60px_-34px_rgba(0,0,0,.45)]">
+              <div className="relative grid aspect-[5/4] place-items-center rounded-[24px]" style={{ background: trio(i).bg }}>
+                <span className="absolute top-3 left-3 rounded-full bg-[var(--s-surface)] px-3 py-1 text-[0.78rem] font-extrabold" style={{ color: trio(i).fg }}>No. {i + 1}</span>
+                <FoodArt art={m.art} photo={m.photo} size={190} className={cx("transition-transform duration-700 group-hover:scale-105 group-hover:-rotate-3", m.portions <= 0 && "grayscale")} />
+                {m.portions <= 0 && <span className="absolute top-3 right-3 rounded-full bg-[var(--s-ink)] px-3 py-1 text-[0.75rem] font-bold text-[var(--s-bg)]">Habis hari ini</span>}
+                {m.spicy > 0 && <span className="absolute right-3 bottom-3 inline-flex items-center gap-0.5 rounded-full bg-[var(--s-surface)] px-2 py-1 text-[#d0362b]" aria-label={`Pedas ${m.spicy}`}>{Array.from({ length: m.spicy }).map((_, k) => <Flame key={k} size={12} />)}</span>}
+              </div>
+              <div className="flex flex-1 flex-col px-3 pt-4 pb-2">
+                <h3 className={cx("text-[1.3rem] leading-snug", disp(serif))}>{m.name}</h3>
+                <p className="mt-1.5 flex-1 text-[0.9375rem] leading-relaxed text-[var(--s-muted)]">{m.desc}</p>
+                <span className="mt-4 w-fit rounded-full bg-[var(--s-accent)] [background-image:var(--s-grad)] px-3.5 py-1.5 text-[0.9rem] font-bold text-[var(--s-accentInk)] num">{money(m.price)}</span>
+              </div>
+            </article>
+          ))}
+        </div>
+      ) : <EmptyNote c={c}>Pilih hidangan di panel samping.</EmptyNote>}
+    </Wrap>
+  );
+}
+
+/* --- Daftar menu: pil kategori di atas, lalu kartu kategori dengan baris menu --- */
+function MenuBlock({ b, c, serif }: BP) {
+  const p = b.props, menu = c.view.menu;
+  const base = p.mode === "manual" ? pick(menu, p.ids) : menu;
+  const shown = base.filter((m) => p.showSoldOut || m.portions > 0);
+  const cats = [...new Set(shown.map((m) => m.category))];
+  const [cat, setCat] = useState<string>("");
+  const list = cat ? cats.filter((x) => x === cat) : cats;
+  return (
+    <Wrap id={b.id}>
+      {(p.title || p.eyebrow || c.edit) && <div className="mb-10"><Head b={b} c={c} serif={serif} center ph="Judul (opsional)" /></div>}
+      {cats.length > 1 && (
+        <div className="mb-8 flex flex-wrap justify-center gap-2" role="group" aria-label="Saring kategori">
+          {["", ...cats].map((x, i) => (
+            <button key={x || "semua"} type="button" aria-pressed={cat === x} onClick={() => setCat(x)}
+              className={cx("rounded-full px-4 py-2 text-[0.875rem] font-bold transition-colors", cat === x ? "bg-[var(--s-accent)] [background-image:var(--s-grad)] text-[var(--s-accentInk)]" : "bg-[var(--s-surface)] text-[var(--s-ink)] ring-1 ring-[var(--s-line)] hover:ring-[var(--s-accent)]")}>
+              {x ? <span className="inline-flex items-center gap-1.5"><span aria-hidden className="size-2 rounded-full" style={{ background: trio(i - 1).fg }} />{x}</span> : "Semua"}
+            </button>
+          ))}
+        </div>
+      )}
+      <div className="grid gap-6 @4xl:grid-cols-2">
+        {list.map((ct) => { const i = cats.indexOf(ct); return (
+          <div key={ct} className="rounded-[30px] bg-[var(--s-surface)] p-5 ring-1 ring-[var(--s-line)] @3xl:p-7">
+            <h3 className={cx("mb-5 flex items-center gap-3 text-[1.4rem] leading-tight", disp(serif))}>
+              <span className="grid size-9 shrink-0 place-items-center rounded-[12px] font-sans text-[0.85rem] font-extrabold" style={{ background: trio(i).bg, color: trio(i).fg }}>{String(i + 1).padStart(2, "0")}</span>
+              <span className="min-w-0">{ct}</span>
+            </h3>
+            <ul className="grid gap-4">{shown.filter((m) => m.category === ct).map((m) => <MenuRow key={m.id} m={m} />)}</ul>
+          </div>
+        ); })}
+      </div>
+      {!shown.length && <EmptyNote c={c}>Belum ada menu yang ditampilkan.</EmptyNote>}
+      {p.showOrderBar !== false && (
+        <div className="mt-10 flex flex-wrap items-center gap-4 rounded-[30px] bg-[linear-gradient(120deg,var(--s-soft),var(--s-sunSoft))] px-6 py-5">
+          <span className="grid size-12 shrink-0 place-items-center rounded-2xl bg-[var(--s-surface)] text-[var(--s-accent)]"><ReceiptText size={20} /></span>
+          <p className="min-w-[14rem] flex-1 text-[0.98rem] font-semibold">Sudah di kedai? Pindai kode di meja dan pesan langsung dari HP.</p>
+          <CtaButton cta={{ label: "Pesan dari meja", to: { kind: "order" } }} c={c} />
+        </div>
+      )}
+    </Wrap>
+  );
+}
+
+/* --- Cerita usaha: kartu kutipan besar + angka dalam gelembung warna --- */
+function About({ b, c, serif }: BP) {
+  const p = b.props;
+  const stats = [1, 2, 3].filter((k) => p[`stat${k}`] || c.edit);
+  return (
+    <Wrap id={b.id} tone="tint">
+      <div className="grid items-center gap-10 @3xl:grid-cols-[1.3fr_1fr] @3xl:gap-14">
+        <div className="relative rounded-[34px] bg-[var(--s-surface)] p-7 ring-1 ring-[var(--s-line)] @3xl:p-10">
+          <span aria-hidden className="absolute -top-5 left-7 grid size-11 place-items-center rounded-full bg-[var(--s-pop)] text-white shadow-[0_10px_24px_-10px_var(--s-pop)]"><Quote size={18} className="fill-current" /></span>
+          <Head b={b} c={c} serif={serif} />
+          <Ed c={c} b={b} k="text" as="p" multiline className="mt-5 block text-pretty text-[1.0625rem] leading-[1.8] text-[var(--s-muted)]" ph="Cerita usaha" />
+        </div>
+        {!!stats.length && (
+          <dl className="grid gap-4 @md:grid-cols-3 @3xl:grid-cols-1">
+            {stats.map((k, i) => (
+              <div key={k} className="flex items-center gap-4 rounded-[26px] p-4" style={{ background: trio(i).bg }}>
+                <dd className="grid size-20 shrink-0 place-items-center rounded-full bg-[var(--s-surface)] px-1 text-center"><Ed c={c} b={b} k={`stat${k}`} className={cx("block text-[1.35rem] leading-tight", disp(serif))} ph="Angka" /></dd>
+                <dt className="min-w-0 text-[0.95rem] font-bold" style={{ color: trio(i).fg }}><Ed c={c} b={b} k={`stat${k}Label`} className="block" ph="Keterangan" /></dt>
+              </div>
+            ))}
+          </dl>
+        )}
+      </div>
+    </Wrap>
+  );
+}
+
+/* --- Jam buka: kartu status + ubin per hari --- */
+function Hours({ b, c, serif }: BP) {
+  const p = b.props, s = c.view.settings;
+  const idx = (new Date().getDay() + 6) % 7;
+  const manual = p.mode === "manual" && p.rows?.length;
+  const rows: { day: string; open: string; close: string; closed?: boolean }[] = manual ? p.rows : s.hours;
+  return (
+    <Wrap id={b.id}>
+      <div className="grid items-start gap-10 @4xl:grid-cols-[minmax(0,0.9fr)_minmax(0,1.4fr)]">
+        <div>
+          <Head b={b} c={c} serif={serif} ph="Jam buka" />
+          <p className="mt-6 inline-flex items-center gap-2.5 rounded-full bg-[var(--s-soft)] px-4 py-2 text-[0.9rem] font-bold text-[var(--s-accent)]"><span className="relative flex size-2.5"><span className="absolute inline-flex size-full animate-ping rounded-full bg-current opacity-50" /><span className="relative inline-flex size-2.5 rounded-full bg-current" /></span>{todayHours(s)}</p>
+          {(p.note || c.edit) && <Ed c={c} b={b} k="note" as="p" multiline className="mt-4 block max-w-sm text-[0.9375rem] text-[var(--s-muted)]" ph="Catatan (mis. tutup saat Idulfitri)" />}
+        </div>
+        <ul className="grid grid-cols-2 gap-3 @xl:grid-cols-4">
+          {rows.map((h, i) => { const today = i === idx && !manual; return (
+            <li key={h.day + i} className={cx("rounded-[22px] p-4", today ? "bg-[var(--s-accent)] [background-image:var(--s-grad)] text-[var(--s-accentInk)] shadow-[0_18px_40px_-22px_var(--s-accent)]" : "bg-[var(--s-surface)] ring-1 ring-[var(--s-line)]")}>
+              <span className="block text-[0.95rem] font-extrabold">{h.day}</span>
+              {today && <span className="mt-0.5 block text-[0.72rem] font-bold uppercase opacity-90">Hari ini</span>}
+              <span className={cx("mt-2 block text-[0.9rem] num", !today && h.closed && "text-[var(--s-muted)]")}>{h.closed ? "Tutup" : `${h.open}–${h.close}`}</span>
+            </li>
+          ); })}
+        </ul>
+      </div>
+    </Wrap>
+  );
+}
+
+/* --- Lokasi & kontak: tiket alamat + tombol kontak berwarna khas tiap platform --- */
+function Location({ b, c, serif }: BP) {
+  const p = b.props, s = c.view.settings;
+  const items: ContactItem[] = (p.items?.length ? p.items : defaultContacts()).filter((it: ContactItem) => it.platform !== "lokasi");
+  const textOf = (it: ContactItem) => it.text || (it.platform === "whatsapp" ? s.whatsapp : it.platform === "telepon" ? s.phone : PLATFORMS[it.platform].label);
+  const addr = (p.items || []).find((it: ContactItem) => it.platform === "lokasi")?.text || `${s.address}, ${s.city}`;
+  return (
+    <Wrap id={b.id} tone="tint">
+      <div className="mb-10"><Head b={b} c={c} serif={serif} ph="Lokasi & kontak" /></div>
+      <div className="grid gap-5 @3xl:grid-cols-[1.15fr_1fr]">
+        <div className="relative rounded-[34px] border-2 border-dashed border-[var(--s-accent)]/35 bg-[var(--s-surface)] p-7 @3xl:p-9">
+          <span className="grid size-14 place-items-center rounded-[18px] bg-[var(--s-pop)] text-white shadow-[0_14px_30px_-14px_var(--s-pop)]"><MapPin size={24} /></span>
+          <p className="mt-6 text-[0.8rem] font-extrabold tracking-[0.08em] text-[var(--s-popInk)] uppercase">Alamat</p>
+          <p className={cx("mt-2 max-w-md text-balance text-[1.45rem] leading-snug @3xl:text-[1.75rem]", disp(serif))}>{addr}</p>
+          {(p.note || c.edit) && <Ed c={c} b={b} k="note" as="p" multiline className="mt-3 block max-w-md text-[0.9375rem] leading-relaxed text-[var(--s-muted)]" ph="Petunjuk arah, patokan, info parkir" />}
+          <div className="mt-6 flex flex-wrap gap-2 text-[0.85rem] font-semibold">
+            <span className="inline-flex items-center gap-2 rounded-full bg-[var(--s-soft)] px-3 py-1.5 text-[var(--s-accent)]"><Clock size={14} />{todayHours(s)}</span>
+            {s.phone && <span className="inline-flex items-center gap-2 rounded-full bg-[var(--s-sunSoft)] px-3 py-1.5 text-[var(--s-brassInk)]"><Phone size={14} />{s.phone}</span>}
+          </div>
+          <Go to={{ kind: "maps" }} c={c} className="mt-7 inline-flex min-h-12 items-center gap-2 rounded-full bg-[var(--s-accent)] [background-image:var(--s-grad)] px-6 text-[0.92rem] font-bold text-[var(--s-accentInk)] transition-transform hover:-translate-y-0.5"><Navigation size={16} />Petunjuk arah</Go>
+        </div>
+        <ul className="grid content-start gap-3 @xl:grid-cols-2 @3xl:grid-cols-1">
+          {items.map((it, i) => (
+            <li key={i}>
+              <Go to={contactTarget(it)} c={c} label={`${PLATFORMS[it.platform]?.label}: ${textOf(it)}`} className="group flex h-full w-full items-center gap-4 rounded-[24px] bg-[var(--s-surface)] p-3.5 ring-1 ring-[var(--s-line)] transition-all duration-300 hover:-translate-y-0.5 hover:shadow-[0_18px_40px_-26px_rgba(0,0,0,.45)]">
+                <span className="grid size-12 shrink-0 place-items-center rounded-full text-white transition-transform group-hover:scale-105" style={{ background: PLATFORMS[it.platform]?.color }}><PlatformIcon p={it.platform} size={20} /></span>
+                <span className="min-w-0 flex-1"><span className="block text-[0.78rem] font-bold text-[var(--s-muted)]">{PLATFORMS[it.platform]?.label}</span><span className="block text-[1rem] font-bold break-words">{textOf(it)}</span></span>
+                <ArrowRight size={16} className="shrink-0 text-[var(--s-muted)] transition-transform group-hover:translate-x-1" />
+              </Go>
+            </li>
+          ))}
+        </ul>
+      </div>
+    </Wrap>
+  );
+}
+
+/* --- Ulasan: catatan tempel berwarna yang sedikit miring --- */
+function Reviews({ b, c, serif }: BP) {
+  const items = b.props.items || [];
+  return (
+    <Wrap id={b.id}>
+      <Head b={b} c={c} serif={serif} center ph="Kata tamu" />
+      <div className="mt-12 grid gap-6 @3xl:grid-cols-3">{items.map((r: any, i: number) => (
+        <figure key={i} className={cx("flex flex-col rounded-[28px] p-7 transition-transform duration-500 hover:rotate-0", i % 3 === 0 ? "@3xl:-rotate-1" : i % 3 === 1 ? "@3xl:rotate-1 @3xl:translate-y-3" : "@3xl:-rotate-[0.6deg]")} style={{ background: trio(i).bg }}>
+          <div className="flex gap-0.5 text-[var(--s-sun)]" aria-label={`${r.rating || 5} dari 5 bintang`}>{Array.from({ length: 5 }).map((_, k) => <Star key={k} size={16} className={k < (r.rating || 5) ? "fill-current" : "opacity-30"} />)}</div>
+          <blockquote className={cx("mt-4 flex-1 text-pretty text-[1.0625rem] leading-relaxed", serif && "font-display text-[1.15rem]")}>“<Ed c={c} b={b} k={`items.${i}.text`} multiline ph="Isi ulasan" />”</blockquote>
+          <figcaption className="mt-6 flex items-center gap-3">
+            <span className="grid size-10 shrink-0 place-items-center rounded-full bg-[var(--s-surface)] text-[0.9rem] font-extrabold" style={{ color: trio(i).fg }}>{(r.name || "?").trim().charAt(0).toUpperCase()}</span>
+            <Ed c={c} b={b} k={`items.${i}.name`} className="min-w-0 text-[0.9rem] font-bold" ph="Nama tamu" />
+          </figcaption>
+        </figure>
+      ))}</div>
+    </Wrap>
+  );
+}
+
+/* --- Tanya jawab: akordeon dengan nomor berwarna --- */
+function Faq({ b, c, serif }: BP) {
+  const items = b.props.items || [];
+  return (
+    <Wrap id={b.id}>
+      <div className="grid gap-10 @3xl:grid-cols-[1fr_1.5fr]">
+        <div><Head b={b} c={c} serif={serif} ph="Tanya jawab" /><p className="mt-5 text-[0.9375rem] text-[var(--s-muted)]">Pertanyaan lain? <CtaButton cta={{ label: "Tanya lewat WhatsApp", to: { kind: "whatsapp" } }} c={c} variant="ghost" /></p></div>
+        <div className="grid gap-3">{items.map((f: any, i: number) => (
+          <details key={i} open={!!c.edit || i === 0} className="group rounded-[24px] bg-[var(--s-surface)] px-5 py-1 ring-1 ring-[var(--s-line)] transition-shadow open:shadow-[0_18px_40px_-30px_rgba(0,0,0,.5)]">
+            <summary className="flex cursor-pointer list-none items-center gap-4 py-4 text-[1.0625rem] font-bold">
+              <span className="grid size-9 shrink-0 place-items-center rounded-full text-[0.85rem] font-extrabold" style={{ background: trio(i).bg, color: trio(i).fg }}>{i + 1}</span>
+              <Ed c={c} b={b} k={`items.${i}.q`} className="min-w-0 flex-1" ph="Pertanyaan" />
+              <span className="grid size-8 shrink-0 place-items-center rounded-full bg-[var(--s-bg)] transition-transform group-open:rotate-180"><ChevronDown size={16} /></span>
+            </summary>
+            <Ed c={c} b={b} k={`items.${i}.a`} as="p" multiline className="block pb-5 pl-[52px] leading-relaxed text-[var(--s-muted)]" ph="Jawaban" />
+          </details>
+        ))}</div>
+      </div>
+    </Wrap>
+  );
+}
+
+/* --- Pelanggan setia: cara kerja, tingkat member, promo, dan hadiah tukar poin --- */
+function Loyalty({ b, c, serif }: BP) {
+  const p = b.props, L = c.view.loyalty;
+  if (!L?.config.enabled) return c.edit ? <Wrap id={b.id}><EmptyNote c={c}>Program member sedang dimatikan di bagian Pelanggan setia, jadi bagian ini disembunyikan dari tamu.</EmptyNote></Wrap> : null;
+  const per = L.config.earnPer;
+  const steps = [
+    { icon: UserPlus, t: "Daftar sekali", d: "Buat akun dengan email atau nomor HP." },
+    { icon: ReceiptText, t: "Makan & bayar", d: `Setiap ${money(per)} belanja jadi 1 poin, masuk otomatis setelah lunas.` },
+    { icon: Gift, t: "Tukar poin", d: "Poin berubah jadi voucher potongan untuk kunjungan berikutnya." },
+  ];
+  const href = p.cta?.to?.kind && p.cta.to.kind !== "none" ? undefined : `/tamu/${c.view.id}/member`;
+  return (
+    <Wrap id={b.id} tone="tint">
+      <div className="mb-10 flex flex-wrap items-end justify-between gap-6"><Head b={b} c={c} serif={serif} textKey="text" ph="Program member" /><CtaButton cta={p.cta} c={c} href={href} /></div>
+      <ol className="grid gap-4 @3xl:grid-cols-3">
+        {steps.map((s, i) => (
+          <li key={s.t} className="flex gap-4 rounded-[26px] bg-[var(--s-surface)] p-5 ring-1 ring-[var(--s-line)]">
+            <span className="relative grid size-12 shrink-0 place-items-center rounded-[16px]" style={{ background: trio(i).bg, color: trio(i).fg }}><s.icon size={21} /><span className="absolute -top-1.5 -right-1.5 grid size-5 place-items-center rounded-full bg-[var(--s-ink)] text-[0.68rem] font-extrabold text-[var(--s-bg)]">{i + 1}</span></span>
+            <span className="min-w-0"><span className="block font-extrabold">{s.t}</span><span className="mt-1 block text-[0.9rem] leading-snug text-[var(--s-muted)]">{s.d}</span></span>
+          </li>
+        ))}
+      </ol>
+      {p.showTiers !== false && (
+        <div className="mt-6 grid gap-4 @3xl:grid-cols-3">
+          {L.config.tiers.map((t, i) => (
+            <div key={t.id} className={cx("relative rounded-[28px] p-6", i === 2 ? "bg-[var(--s-accent)] [background-image:var(--s-grad)] text-[var(--s-accentInk)]" : "")} style={i === 2 ? undefined : { background: trio(i === 0 ? 2 : 1).bg }}>
+              <span className={cx("inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[0.75rem] font-extrabold", i === 2 ? "bg-white/20" : "bg-[var(--s-surface)]")}><HeartHandshake size={13} />Tingkat {i + 1}</span>
+              <p className={cx("mt-3 text-[1.6rem] leading-tight", disp(serif))}>{t.name}</p>
+              <p className={cx("mt-1 text-[0.875rem] font-semibold", i === 2 ? "opacity-90" : "text-[var(--s-muted)]")}>{t.minSpend ? `Total belanja mulai ${money(t.minSpend)}` : "Langsung saat mendaftar"}</p>
+              <p className="mt-4 text-[0.95rem] leading-snug">{t.perk}</p>
+              {t.bonusPct > 0 && <p className={cx("mt-4 w-fit rounded-full px-3 py-1 text-[0.8rem] font-extrabold", i === 2 ? "bg-white/20" : "bg-[var(--s-surface)]")}>+{t.bonusPct}% bonus poin</p>}
+            </div>
+          ))}
+        </div>
+      )}
+      {((p.showPromos !== false && !!L.promos.length) || (p.showRewards !== false && !!L.rewards.length)) && (
+        <div className="mt-6 grid gap-4 @3xl:grid-cols-2">
+          {p.showPromos !== false && !!L.promos.length && (
+            <div className="rounded-[28px] bg-[var(--s-surface)] p-6 ring-1 ring-[var(--s-line)]">
+              <p className="flex items-center gap-2 font-extrabold"><CalendarClock size={18} className="text-[var(--s-pop)]" />Promo terjadwal</p>
+              <ul className="mt-4 grid gap-3">{L.promos.slice(0, 4).map((x) => (
+                <li key={x.id} className="flex items-start gap-3 rounded-[18px] bg-[var(--s-popSoft)] p-3.5">
+                  <span className="shrink-0 rounded-full bg-[var(--s-pop)] px-2.5 py-1 text-[0.78rem] font-extrabold text-white">{x.kind === "percent" ? `${x.value}%` : "Hemat"}</span>
+                  <span className="min-w-0"><span className="block font-bold">{x.name} · {promoValueText(x)}</span><span className="block text-[0.85rem] text-[var(--s-muted)]">{promoWhen(x)}{x.minSpend ? ` · min. ${money(x.minSpend)}` : ""}{x.tiers.length ? ` · khusus ${x.tiers.map((id) => L.config.tiers.find((t) => t.id === id)?.name).join(", ")}` : ""}</span></span>
+                </li>
+              ))}</ul>
+            </div>
+          )}
+          {p.showRewards !== false && !!L.rewards.length && (
+            <div className="rounded-[28px] bg-[var(--s-surface)] p-6 ring-1 ring-[var(--s-line)]">
+              <p className="flex items-center gap-2 font-extrabold"><Sparkles size={18} className="text-[var(--s-brass)]" />Tukar poin jadi potongan</p>
+              <ul className="mt-4 grid gap-3">{L.rewards.slice(0, 4).map((r) => (
+                <li key={r.id} className="flex items-center gap-3 rounded-[18px] bg-[var(--s-sunSoft)] p-3.5">
+                  <span className="grid size-12 shrink-0 place-items-center rounded-full bg-[var(--s-surface)] text-center text-[0.78rem] leading-tight font-extrabold text-[var(--s-brassInk)]">{r.cost}<br />poin</span>
+                  <span className="min-w-0"><span className="block font-bold">{r.name}</span><span className="block text-[0.85rem] text-[var(--s-muted)]">Tukar {r.cost} poin{r.minSpend ? ` · berlaku untuk belanja min. ${money(r.minSpend)}` : ""}</span></span>
+                </li>
+              ))}</ul>
+            </div>
+          )}
+        </div>
+      )}
+    </Wrap>
+  );
+}
+
+const EmptyNote = ({ c, children }: { c: LinkCtx; children: ReactNode }) => (c.edit ? <p className="rounded-[24px] border-2 border-dashed border-[var(--s-sun)] p-8 text-center text-[var(--s-muted)]">{children}</p> : null);
 
 function MenuRow({ m }: { m: PublicMenu }) {
   const out = m.portions <= 0;
   return (
-    <li className={cx("group flex gap-4", out && "opacity-60")}>
-      <span className="grid size-16 shrink-0 place-items-center overflow-hidden rounded-2xl bg-[var(--s-soft)]"><FoodArt art={m.art} photo={m.photo} size={56} className={cx("transition-transform duration-500 group-hover:scale-110", out && "grayscale")} /></span>
+    <li className={cx("group flex items-start gap-4", out && "opacity-60")}>
+      <span className="grid size-16 shrink-0 place-items-center rounded-full bg-[var(--s-bg)] ring-1 ring-[var(--s-line)]"><FoodArt art={m.art} photo={m.photo} size={54} className={cx("transition-transform duration-500 group-hover:scale-110", out && "grayscale")} /></span>
       <div className="min-w-0 flex-1">
-        <div className="flex items-baseline gap-2"><span className={cx("min-w-0 font-semibold", out && "line-through")}>{m.name}</span>{m.featured && <Star size={12} className="shrink-0 fill-[var(--s-brass)] text-[var(--s-brass)]" aria-label="Andalan" />}<span className="mb-1 flex-1 self-end border-b border-dotted border-[var(--s-muted)]/40" /><span className="shrink-0 font-semibold text-[var(--s-accent)] num">{out ? "Habis" : money(m.price)}</span></div>
+        <div className="flex flex-wrap items-start justify-between gap-x-3 gap-y-1">
+          <span className={cx("min-w-0 font-bold", out && "line-through")}>{m.name}{m.featured && <Star size={12} className="ml-1.5 inline fill-[var(--s-sun)] align-[-1px] text-[var(--s-sun)]" aria-label="Andalan" />}</span>
+          <span className={cx("shrink-0 rounded-full px-2.5 py-0.5 text-[0.875rem] font-bold num", out ? "bg-[var(--s-line)] text-[var(--s-muted)]" : "bg-[var(--s-soft)] text-[var(--s-accent)]")}>{out ? "Habis" : money(m.price)}</span>
+        </div>
         <p className="mt-1 text-[0.875rem] leading-snug text-[var(--s-muted)]">{m.desc}</p>
       </div>
     </li>
@@ -452,70 +564,47 @@ export function todayHours(s: PublicView["settings"]) {
 
 const Virtual3D = lazy(() => import("./Virtual3D"));
 
-export type FacItem = { t: string; icon?: string };
-export const facItem = (x: any): FacItem => (typeof x === "string" ? { t: x } : { t: x?.t || "", icon: x?.icon });
-/** Ikon fasilitas yang bisa dipilih pemilik. */
-export const FAC_ICONS: Record<string, { label: string; icon: typeof Check }> = {
-  toilet: { label: "Toilet", icon: Droplets }, parkir: { label: "Parkir mobil", icon: Car }, motor: { label: "Parkir motor", icon: Bike }, ac: { label: "Ber-AC", icon: Wind },
-  wifi: { label: "Wi-Fi", icon: Wifi }, anak: { label: "Ramah anak", icon: Baby }, mushola: { label: "Mushola", icon: Moon }, lift: { label: "Lift", icon: ArrowUpDown },
-  keluarga: { label: "Ruang keluarga", icon: Users }, sofa: { label: "Lounge", icon: Sofa }, kopi: { label: "Kopi", icon: Coffee }, musik: { label: "Musik", icon: Music },
-  rokok: { label: "Area merokok", icon: Cigarette }, kartu: { label: "Kartu & QRIS", icon: CreditCard }, hewan: { label: "Ramah hewan", icon: PawPrint }, difabel: { label: "Akses difabel", icon: Accessibility },
-  tv: { label: "TV & nobar", icon: Tv }, privat: { label: "Ruang privat", icon: DoorOpen }, colokan: { label: "Colokan", icon: Plug }, catering: { label: "Katering", icon: Utensils },
-  ultah: { label: "Pesta ulang tahun", icon: Cake }, hadiah: { label: "Voucher", icon: Gift }, taman: { label: "Taman", icon: TreePine }, akuarium: { label: "Akuarium", icon: Fish },
-  halal: { label: "Halal", icon: ShieldCheck }, lain: { label: "Centang", icon: Check },
-};
-
-function facIcon(t: string) {
-  const s = t.toLowerCase();
-  if (s.includes("mushola") || s.includes("salat")) return Moon;
-  if (s.includes("toilet") || s.includes("wastafel") || s.includes("cuci")) return Droplets;
-  if (s.includes("lift")) return ArrowUpDown;
-  if (s.includes("parkir")) return Car;
-  if (s.includes("ac")) return Wind;
-  if (s.includes("wifi")) return Wifi;
-  if (s.includes("anak") || s.includes("bayi")) return Baby;
-  if (s.includes("rombongan") || s.includes("keluarga")) return Users;
-  return Check;
-}
-
 /* ===== Halaman lengkap: navigasi, blok, kaki ===== */
 export function SiteLogo({ view, size = 40 }: { view: PublicView; size?: number }) {
-  if (view.site.logo) return <img src={view.site.logo} alt="" width={size} height={size} className="shrink-0 rounded-full object-cover ring-2 ring-[var(--s-brass)]/40 ring-offset-2 ring-offset-[var(--s-bg)]" style={{ width: size, height: size }} />;
-  return <span className="grid shrink-0 place-items-center rounded-full bg-[var(--s-accent)] [background-image:var(--s-grad)] font-display font-semibold text-[var(--s-accentInk)] ring-2 ring-[var(--s-brass)]/40 ring-offset-2 ring-offset-[var(--s-bg)]" style={{ width: size, height: size, fontSize: size * 0.46 }}>{(view.settings.name || "?").trim().charAt(0).toUpperCase()}</span>;
+  if (view.site.logo) return <img src={view.site.logo} alt="" width={size} height={size} className="shrink-0 rounded-[30%] object-cover ring-2 ring-[var(--s-surface)]" style={{ width: size, height: size }} />;
+  return <span className="grid shrink-0 place-items-center rounded-[30%] bg-[var(--s-accent)] [background-image:var(--s-grad)] font-display text-[var(--s-accentInk)]" style={{ width: size, height: size, fontSize: size * 0.48 }}>{(view.settings.name || "?").trim().charAt(0).toUpperCase()}</span>;
 }
 
 export function SitePageView({ view, page, c, mobileNav, setMobileNav, wrap, wrapHeader }: { view: PublicView; page: SitePage; c: LinkCtx; mobileNav: boolean; setMobileNav: (v: boolean) => void; wrap?: (b: Block, node: ReactNode) => ReactNode; wrapHeader?: (node: ReactNode) => ReactNode }) {
-  const t = THEMES[view.site.theme] ? view.site.theme : "maison";
+  const t = themeOf(view.site.theme);
   const serif = THEMES[t].serif;
   const nav = view.site.pages.filter((p) => p.inNav);
-  const link = (p: SitePage) => {
+  const link = (p: SitePage, foot?: boolean) => {
     const href = `${c.base}${p.slug ? "/" + p.slug : ""}`;
-    const cls = cx("relative text-[0.9375rem] font-medium transition-colors hover:text-[var(--s-accent)]", p.id === page.id && "text-[var(--s-accent)] after:absolute after:-bottom-2 after:left-1/2 after:size-1.5 after:-translate-x-1/2 after:rotate-45 after:bg-[var(--s-brass)]");
-    return c.onNav ? <button key={p.id} type="button" className={cls} onClick={() => { c.onNav!(p.id); setMobileNav(false); }}>{p.title}</button> : <a key={p.id} href={href} className={cls}>{p.title}</a>;
+    const on = p.id === page.id;
+    const cls = foot ? "font-semibold hover:text-[var(--s-accent)]" : cx("rounded-full px-3.5 py-2 text-[0.92rem] font-bold whitespace-nowrap transition-colors", on ? "bg-[var(--s-soft)] text-[var(--s-accent)]" : "hover:bg-[var(--s-ink)]/[.04]");
+    return c.onNav ? <button key={p.id} type="button" aria-current={on ? "page" : undefined} className={cx(cls, "text-left")} onClick={() => { c.onNav!(p.id); setMobileNav(false); }}>{p.title}</button> : <a key={p.id} href={href} aria-current={on ? "page" : undefined} className={cls}>{p.title}</a>;
   };
   const contacts: ContactItem[] = view.site.pages.flatMap((p) => p.blocks).find((b) => b.type === "location" && !b.hidden)?.props.items || [];
   return (
     <div style={{ ...themeStyle(t), ...fontStyle(view.site) }} className="site-root @container min-h-full bg-[var(--s-bg)] font-sans text-[var(--s-ink)]">
-      {(wrapHeader || ((n: ReactNode) => n))(<header className="sticky top-0 z-20 border-b border-[var(--s-line)] bg-[var(--s-bg)]/90 backdrop-blur-lg">
-        <div className="mx-auto grid h-[72px] max-w-6xl grid-cols-[1fr_auto] items-center gap-6 px-5 @3xl:grid-cols-[1fr_auto_1fr] @3xl:px-8">
-          <span className="flex min-w-0 items-center gap-3"><SiteLogo view={view} /><span className={cx("truncate text-[1.2rem]", serif ? "font-display font-semibold" : "font-semibold")}>{view.settings.name}</span></span>
-          <nav aria-label="Menu website" className="hidden items-center gap-8 @3xl:flex">{nav.map(link)}</nav>
-          <span className="flex items-center justify-end gap-2"><span className="hidden @lg:block"><CtaButton cta={view.site.navCta} c={c} className="h-10 px-5 text-[0.875rem]" /></span>
+      {(wrapHeader || ((n: ReactNode) => n))(<header className="sticky top-0 z-20 bg-[var(--s-bg)]/88 backdrop-blur-xl">
+        <div className="mx-auto flex h-[72px] max-w-6xl items-center gap-4 px-5 @3xl:px-8">
+          <span className="flex min-w-0 flex-1 items-center gap-3"><SiteLogo view={view} /><span className={cx("min-w-0 truncate text-[1.2rem]", disp(serif))} title={view.settings.name}>{view.settings.name}</span></span>
+          <nav aria-label="Menu website" className="hidden items-center gap-1 rounded-full bg-[var(--s-surface)] p-1 ring-1 ring-[var(--s-line)] @4xl:flex">{nav.map((p) => link(p))}</nav>
+          <span className="flex flex-1 items-center justify-end gap-2"><span className="hidden @2xl:block"><CtaButton cta={view.site.navCta} c={c} className="min-h-10 px-5 py-2 text-[0.875rem]" /></span>
             <SiteAccount wsId={view.id} restoName={view.settings.name} preview={!!c.edit} />
-            <button type="button" className="grid size-10 place-items-center rounded-full border border-[var(--s-line)] @3xl:hidden" aria-label="Buka menu halaman" aria-expanded={mobileNav} onClick={() => setMobileNav(!mobileNav)}><span className="grid gap-1.5"><span className="h-0.5 w-4 bg-current" /><span className="h-0.5 w-4 bg-current" /></span></button></span>
+            <button type="button" className="grid size-10 shrink-0 place-items-center rounded-full bg-[var(--s-surface)] ring-1 ring-[var(--s-line)] @4xl:hidden" aria-label="Buka menu halaman" aria-expanded={mobileNav} onClick={() => setMobileNav(!mobileNav)}><span className="grid gap-1.5"><span className="h-0.5 w-4 rounded bg-current" /><span className="h-0.5 w-4 rounded bg-current" /></span></button></span>
         </div>
-        {mobileNav && <nav className="grid gap-4 border-t border-[var(--s-line)] px-5 py-5 @3xl:hidden">{nav.map(link)}<CtaButton cta={view.site.navCta} c={c} className="w-full" /></nav>}
+        {mobileNav && <nav className="mx-4 mb-3 grid gap-1 rounded-[24px] bg-[var(--s-surface)] p-3 ring-1 ring-[var(--s-line)] @4xl:hidden">{nav.map((p) => link(p))}<div className="mt-2"><CtaButton cta={view.site.navCta} c={c} className="w-full" /></div></nav>}
       </header>)}
       <main>{page.blocks.filter((b) => !b.hidden).map((b) => { const n = <BlockView key={b.id} b={b} c={c} theme={t} page={page} />; return wrap ? wrap(b, n) : n; })}</main>
-      <footer className="bg-[var(--s-ink)] px-5 pt-16 pb-10 text-[var(--s-bg)] @3xl:px-8">
-        <div className="mx-auto grid max-w-6xl gap-10 text-[0.9rem] @3xl:grid-cols-[1.4fr_1fr_1fr]">
-          <div><p className={cx("flex items-center gap-3 text-[1.5rem]", serif ? "font-display" : "font-semibold")}><SiteLogo view={view} size={44} />{view.settings.name}</p><p className="mt-2 max-w-sm opacity-70">{view.settings.tagline}</p>
-            {!!contacts.length && <div className="mt-6 flex flex-wrap gap-2">{contacts.map((it, i) => <Go key={i} to={contactTarget(it)} c={c} label={PLATFORMS[it.platform]?.label} className="grid size-10 place-items-center rounded-full border border-current/20 opacity-80 transition hover:border-[var(--s-brass)] hover:text-[var(--s-brass)] hover:opacity-100"><PlatformIcon p={it.platform} size={17} /></Go>)}</div>}
+      <footer className="px-3 pb-3 @3xl:px-5 @3xl:pb-5">
+        <div className="rounded-[36px] bg-[linear-gradient(140deg,var(--s-soft)_0%,var(--s-popSoft)_55%,var(--s-sunSoft)_100%)] px-6 pt-12 pb-8 @3xl:px-10">
+          <div className="mx-auto grid max-w-6xl gap-10 text-[0.92rem] @3xl:grid-cols-[1.4fr_1fr_1fr]">
+            <div className="min-w-0"><p className={cx("flex items-center gap-3 text-[1.5rem]", disp(serif))}><SiteLogo view={view} size={46} /><span className="min-w-0 break-words">{view.settings.name}</span></p><p className="mt-3 max-w-sm text-[var(--s-muted)]">{view.settings.tagline}</p>
+              {!!contacts.length && <div className="mt-6 flex flex-wrap gap-2">{contacts.map((it, i) => <Go key={i} to={contactTarget(it)} c={c} label={PLATFORMS[it.platform]?.label} className="grid size-10 place-items-center rounded-full text-white transition-transform hover:-translate-y-0.5"><span className="grid size-10 place-items-center rounded-full" style={{ background: PLATFORMS[it.platform]?.color }}><PlatformIcon p={it.platform} size={17} /></span></Go>)}</div>}
+            </div>
+            <div><p className="mb-3 text-[0.8rem] font-extrabold text-[var(--s-popInk)]">Kunjungi</p><p className="text-[var(--s-muted)]">{view.settings.address}{view.settings.city ? `, ${view.settings.city}` : ""}</p><p className="mt-1 text-[var(--s-muted)]">{view.settings.phone}</p><p className="mt-1 font-semibold text-[var(--s-accent)]">{todayHours(view.settings)}</p></div>
+            <div><p className="mb-3 text-[0.8rem] font-extrabold text-[var(--s-popInk)]">Halaman</p><div className="flex flex-col items-start gap-2">{nav.map((p) => link(p, true))}</div></div>
           </div>
-          <div className="opacity-75"><p className="mb-3 text-[0.6875rem] font-semibold tracking-[0.18em] uppercase opacity-70">Kunjungi</p><p>{view.settings.address}, {view.settings.city}</p><p className="mt-1">{view.settings.phone}</p><p className="mt-1">{todayHours(view.settings)}</p></div>
-          <div><p className="mb-3 text-[0.6875rem] font-semibold tracking-[0.18em] uppercase opacity-50">Halaman</p><div className="flex flex-col items-start gap-2 opacity-80">{nav.map(link)}</div></div>
+          <p className="mx-auto mt-10 max-w-6xl border-t border-[var(--s-ink)]/10 pt-5 text-[0.8rem] text-[var(--s-muted)]">© {new Date().getFullYear()} {view.settings.name} · Website dibuat dengan <a href="/" className="font-bold underline underline-offset-2">Ordelia</a></p>
         </div>
-        <p className="mx-auto mt-12 max-w-6xl border-t border-current/15 pt-6 text-[0.75rem] opacity-60">© {new Date().getFullYear()} {view.settings.name} · Website dibuat dengan <a href="/" className="underline underline-offset-2">Ordelia</a></p>
       </footer>
     </div>
   );

@@ -131,7 +131,7 @@ export default function Cashier() {
 
   const total = todays.reduce((a, b) => a + b.payment!.total, 0);
   const perkSum = todays.reduce((a, b) => a + (b.payment?.perk || 0), 0);
-  const METHOD_TONE: Record<PayMethod, string> = { cash: "#5f9e45", qris: "#4a7fd6", debit: "#ef8a3c", transfer: "#a35bc4" };
+  const METHOD_TONE: Record<PayMethod, string> = { cash: "#1fa463", qris: "#4a7fd6", debit: "#ef8a3c", transfer: "#a35bc4" };
   const TABS = [["tagih", "Minta bayar", HandCoins], ["makan", "Masih makan", Utensils], ["bungkus", "Bawa pulang", ShoppingBag], ["lunas", "Lunas", DoorOpen]] as const;
 
   const List = (

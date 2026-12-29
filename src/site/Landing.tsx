@@ -28,7 +28,7 @@ export default function Landing() {
             <p className="mt-6 max-w-xl text-[1.0625rem] leading-[1.7] text-ink-2">Tamu memesan dari HP di meja. Dapur memasak sesuai antrean dan stok bahan terpotong otomatis. Kasir menutup tagihan, keuangan tercatat sendiri. Pemilik melihat semuanya dari denah 3D gedungnya.</p>
             <div className="mt-9 flex flex-wrap gap-3">
               <Link to="/coba" className="btn-shine ring-gold group inline-flex h-[52px] items-center gap-2 rounded-full bg-forest px-6 text-[1rem] font-semibold text-[#ffffff] hover:brightness-110"><Crown size={18} className="text-[#e9c987]" />Coba sebagai pemilik<ArrowRight size={17} className="transition-transform group-hover:translate-x-1" /></Link>
-              <Link to="/coba/staf" className="lift inline-flex h-[52px] items-center gap-2 rounded-full border border-[#dcc6aa] bg-[#fbfcf6] px-6 text-[1rem] font-semibold text-[#2c4a24]"><UserCog size={18} />Coba sebagai karyawan</Link>
+              <Link to="/coba/staf" className="lift inline-flex h-[52px] items-center gap-2 rounded-full border border-[#dcc6aa] bg-[#fbfcf6] px-6 text-[1rem] font-semibold text-[#0f5a3c]"><UserCog size={18} />Coba sebagai karyawan</Link>
             </div>
             <p className="mt-5 text-[0.875rem] text-ink-3">Mode coba memakai data contoh dan tidak mengubah apa pun. Siap memakai sungguhan? <Link to="/masuk?daftar=1" className="font-semibold text-forest underline decoration-[#f2b84b] decoration-2 underline-offset-4">Daftarkan rumah makan</Link>.</p>
           </div>
@@ -70,7 +70,7 @@ export default function Landing() {
                 <span className={cx("grid size-11 place-items-center rounded-xl text-white", m.tile)}><m.icon size={20} /></span>
                 <h3 className="mt-5 font-display text-[1.6rem] leading-tight font-medium">{m.t}</h3>
                 <p className="mt-2 text-[0.9375rem] leading-relaxed text-ink-2">{m.d}</p>
-                <span className="mt-auto inline-flex items-center gap-1.5 pt-6 text-[0.875rem] font-semibold text-[#2c4a24]">Pelajari<ArrowRight size={15} className="transition-transform group-hover:translate-x-1" /></span>
+                <span className="mt-auto inline-flex items-center gap-1.5 pt-6 text-[0.875rem] font-semibold text-[#0f5a3c]">Pelajari<ArrowRight size={15} className="transition-transform group-hover:translate-x-1" /></span>
               </div>
               <Showcase kind={m.model} className={cx("pointer-events-none absolute", m.wide ? "top-0 right-0 bottom-0 w-[52%]" : "-top-3 -right-3 size-36")} />
             </Link>
@@ -170,11 +170,11 @@ function Preview() {
       <div className="flex flex-wrap items-center justify-between gap-2 pb-3">
         <div role="radiogroup" aria-label="Lihat sebagai" className="inline-flex rounded-full border border-[#d6dec6] bg-[#fbfcf6] p-1">
           {([["owner", "Pemilik"], ["guest", "Pelanggan"]] as const).map(([v, l]) => (
-            <button key={v} type="button" role="radio" aria-checked={viewer === v} onClick={() => { setViewer(v); setSpot(null); }} className={cx("h-9 whitespace-nowrap rounded-full px-3.5 text-[0.875rem] font-semibold transition-all sm:px-4", viewer === v ? "bg-forest text-[#ffffff] shadow-[0_6px_14px_-8px_rgba(79,143,58,.8)]" : "text-ink-2 hover:text-[#2c4a24]")}><span className="hidden sm:inline">Lihat sebagai </span>{l}</button>
+            <button key={v} type="button" role="radio" aria-checked={viewer === v} onClick={() => { setViewer(v); setSpot(null); }} className={cx("h-9 whitespace-nowrap rounded-full px-3.5 text-[0.875rem] font-semibold transition-all sm:px-4", viewer === v ? "bg-forest text-[#ffffff] shadow-[0_6px_14px_-8px_rgba(79,143,58,.8)]" : "text-ink-2 hover:text-[#0f5a3c]")}><span className="hidden sm:inline">Lihat sebagai </span>{l}</button>
           ))}
         </div>
         <div role="radiogroup" aria-label="Lantai" className="inline-flex rounded-full border border-[#d6dec6] bg-[#fbfcf6] p-1">
-          {ws.floors.map((f, i) => <button key={f.id} type="button" role="radio" aria-checked={floorIx === i} onClick={() => { setFloorIx(i); setSpot(null); }} className={cx("h-9 rounded-full px-3.5 text-[0.875rem] font-semibold transition-all", floorIx === i ? "bg-forest text-[#ffffff]" : "text-ink-2 hover:text-[#2c4a24]")}>Lt {f.level}</button>)}
+          {ws.floors.map((f, i) => <button key={f.id} type="button" role="radio" aria-checked={floorIx === i} onClick={() => { setFloorIx(i); setSpot(null); }} className={cx("h-9 rounded-full px-3.5 text-[0.875rem] font-semibold transition-all", floorIx === i ? "bg-forest text-[#ffffff]" : "text-ink-2 hover:text-[#0f5a3c]")}>Lt {f.level}</button>)}
         </div>
       </div>
       <div ref={box} className="relative aspect-[4/3] overflow-hidden rounded-[22px] border-gold-grad bg-[#231c17] p-0 shadow-[0_40px_80px_-40px_rgba(44,74,36,.7)]">

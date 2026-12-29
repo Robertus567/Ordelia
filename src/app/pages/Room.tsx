@@ -271,7 +271,7 @@ function FocusCard({ spot, role, badges, night, onBack, onOpen, onPick, onShop, 
   const tone = item ? TONE[item.area as Area] : null;
   return (
     <section aria-label={`Fokus: ${spot.label}`} className="absolute bottom-4 left-4 z-20 w-[min(400px,calc(100%-32px))] overflow-hidden rounded-3xl border border-[#f2b84b]/40 bg-[linear-gradient(150deg,#2a1320f5,#160b11f7)] text-[#fbfdf6] shadow-[0_30px_80px_-30px_rgba(0,0,0,.9)] backdrop-blur-xl anim-rise max-md:bottom-3 max-md:left-3 max-md:w-[calc(100%-24px)]">
-      <div className="h-1 w-full bg-[linear-gradient(90deg,#fff1c9,#d9a12e,#4f8f3a)]" />
+      <div className="h-1 w-full bg-[linear-gradient(90deg,#fff1c9,#d9a12e,#12804f)]" />
       <div className="p-5">
         <div className="flex items-start gap-3">
           {item && <span className="mt-0.5 shrink-0"><IconTile area={item.area} icon={item.icon} active size={44} /></span>}

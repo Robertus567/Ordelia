@@ -38,11 +38,11 @@ export default function Faq() {
       <div className="mx-auto grid max-w-6xl gap-12 px-5">
         {QA.map(([group, items]) => (
           <section key={group} className="grid gap-4 md:grid-cols-[220px_1fr] md:gap-12">
-            <h2 className="font-display text-[1.6rem] italic text-[#2c4a24]">{group}</h2>
+            <h2 className="font-display text-[1.6rem] italic text-[#0f5a3c]">{group}</h2>
             <div className="grid gap-3">
               {items.map(([q, a]) => (
                 <details key={q} className="group rounded-2xl border border-[#eadbc8] bg-[#fbfcf6] px-5 py-4 transition-shadow open:shadow-[0_18px_40px_-28px_rgba(44,74,36,.5)] hover:border-[#f2b84b]">
-                  <summary className="flex cursor-pointer list-none items-center justify-between gap-4 text-[1.0625rem] font-semibold">{q}<span className="grid size-8 shrink-0 place-items-center rounded-full bg-[#eef1e2] text-[#2c4a24] transition-transform duration-300 group-open:rotate-180 group-open:bg-forest group-open:text-[#ffffff]"><ChevronDown size={16} /></span></summary>
+                  <summary className="flex cursor-pointer list-none items-center justify-between gap-4 text-[1.0625rem] font-semibold">{q}<span className="grid size-8 shrink-0 place-items-center rounded-full bg-[#eef1e2] text-[#0f5a3c] transition-transform duration-300 group-open:rotate-180 group-open:bg-forest group-open:text-[#ffffff]"><ChevronDown size={16} /></span></summary>
                   <p className="mt-3 max-w-2xl leading-relaxed text-ink-2">{a}</p>
                 </details>
               ))}

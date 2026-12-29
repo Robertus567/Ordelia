@@ -36,7 +36,7 @@ export function CustomerAuthForm({ wsId, restoName, reason, onDone, initial = "m
   return (
     <div>
       <div role="tablist" aria-label="Masuk atau daftar" className="relative grid h-11 grid-cols-2 rounded-full border border-line bg-paper-2 p-1">
-        <span aria-hidden className="absolute inset-y-1 left-1 w-[calc(50%-0.25rem)] rounded-full bg-[linear-gradient(135deg,#447f33,#5a9a40)] shadow-[0_8px_18px_-8px_rgba(79,143,58,.7)] transition-transform duration-300" style={{ transform: `translateX(${mode === "daftar" ? 100 : 0}%)` }} />
+        <span aria-hidden className="absolute inset-y-1 left-1 w-[calc(50%-0.25rem)] rounded-full bg-[linear-gradient(135deg,#447f33,#1fa463)] shadow-[0_8px_18px_-8px_rgba(79,143,58,.7)] transition-transform duration-300" style={{ transform: `translateX(${mode === "daftar" ? 100 : 0}%)` }} />
         {(["masuk", "daftar"] as const).map((m) => (
           <button key={m} type="button" role="tab" aria-selected={mode === m} onClick={() => { setMode(m); setErr({}); }}
             className={cx("relative z-10 inline-flex items-center justify-center gap-1.5 rounded-full text-[0.9375rem] font-semibold transition-colors", mode === m ? "text-[#ffffff]" : "text-ink-2 hover:text-ink")}>

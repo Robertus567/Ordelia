@@ -1,11 +1,13 @@
-import type { MenuItem, WorkspaceState } from "./types.js";
+import type { LoyaltyConfig, MenuItem, Promo, Reward, WorkspaceState } from "./types.js";
 import { availabilityAll } from "./logic.js";
 
 /** Data yang boleh dilihat publik: tanpa resep, stok, keuangan, atau data staf. */
 export type PublicMenu = MenuItem & { portions: number };
 /** Kondisi ruang makan langsung untuk widget restoran virtual 3D: hanya meja, jumlah tamu, dan status makan (tanpa nama/harga). */
 export interface PublicLive { tables: WorkspaceState["tables"]; bills: WorkspaceState["bills"]; orders: WorkspaceState["orders"]; bookings?: NonNullable<WorkspaceState["bookings"]>; at: number }
-export interface PublicView { id: string; settings: WorkspaceState["settings"]; site: WorkspaceState["site"]; menu: PublicMenu[]; floors: WorkspaceState["floors"]; live?: PublicLive }
+/** Ringkasan program member yang boleh dilihat publik: aturan, tingkat, hadiah, dan promo aktif (tanpa data member). */
+export interface PublicLoyalty { config: LoyaltyConfig; rewards: Reward[]; promos: Promo[] }
+export interface PublicView { id: string; settings: WorkspaceState["settings"]; site: WorkspaceState["site"]; menu: PublicMenu[]; floors: WorkspaceState["floors"]; live?: PublicLive; loyalty?: PublicLoyalty }
 
 export function publicLive(s: WorkspaceState, now = Date.now()): PublicLive {
   const bills = s.bills
@@ -32,6 +34,7 @@ export function publicView(s: WorkspaceState): PublicView {
     menu: s.menu.filter((m) => m.active).map((m) => ({ ...m, recipe: [], steps: undefined, video: undefined, portions: Math.min(avail[m.id]?.portions ?? 0, 99) })),
     floors: s.floors,
     live: publicLive(s),
+    loyalty: s.loyalty ? { config: s.loyalty.config, rewards: s.loyalty.rewards.filter((r) => r.active), promos: s.loyalty.promos.filter((p) => p.active !== false && (!p.end || p.end > Date.now())) } : undefined,
   };
 }
 

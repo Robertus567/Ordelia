@@ -86,7 +86,7 @@ export default function Shopping() {
         </div>
       </div>
       {count > 0 && (
-        <button type="button" onClick={() => setCartOpen(true)} className="sticky bottom-3 z-20 mt-4 flex w-full items-center gap-3 rounded-2xl bg-[linear-gradient(135deg,#2c4a24,#4f8f3a)] px-4 py-3 text-left text-white shadow-[0_18px_40px_-16px_rgba(44,74,36,.8)] @4xl:hidden">
+        <button type="button" onClick={() => setCartOpen(true)} className="sticky bottom-3 z-20 mt-4 flex w-full items-center gap-3 rounded-2xl bg-[linear-gradient(135deg,#0f5a3c,#12804f)] px-4 py-3 text-left text-white shadow-[0_18px_40px_-16px_rgba(44,74,36,.8)] @4xl:hidden">
           <span className="grid size-10 place-items-center rounded-xl bg-white/15"><ShoppingCart size={19} /></span>
           <span className="min-w-0 flex-1"><span className="block font-semibold">Keranjang · {count} kemasan</span><span className="text-[0.8125rem] text-white/75 num">{money(cartTotal(ws, lines))}</span></span>
           <span className="inline-flex items-center gap-1 font-semibold">Bayar<ChevronRight size={16} /></span>

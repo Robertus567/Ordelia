@@ -6,12 +6,12 @@ const STEPS = ["Mengocok matcha", "Menata meja", "Menghangatkan dapur", "Hampir 
 /** Layar muat Ordelia: sebuah cangkir yang terisi pelan mengikuti progres, uap tipis naik dari permukaannya,
  *  dan langkah persiapan yang berganti dengan lembut. Tanpa cincin berputar: cukup satu gerak yang tenang.
  *  `tone` mengikuti mode terang/gelap; website restoran memberi warna temanya sendiri lewat accent/bg/gold. */
-export function LuxLoader({ title = "Ordelia", sub, steps = STEPS, mark, accent = "#4f8f3a", bg, gold = "#9ccf6a", tone }: {
+export function LuxLoader({ title = "Ordelia", sub, steps = STEPS, mark, accent = "#12804f", bg, gold = "#5fd38a", tone }: {
   title?: string; sub?: string; steps?: string[]; mark?: ReactNode; accent?: string; bg?: string; gold?: string; tone?: "light" | "dark";
 }) {
   const dark = (tone ?? (typeof document !== "undefined" && document.documentElement.classList.contains("dark") ? "dark" : "light")) === "dark";
   const base = bg ?? (dark ? "#11150f" : "#f6f7ee");
-  const ink = dark ? "#eef3e6" : "#2c4a24";
+  const ink = dark ? "#eef3e6" : "#0f5a3c";
   const soft = dark ? "#9aa58d" : "#717c6a";
   const cup = dark ? "#eef1e2" : "#ffffff";
   const rim = dark ? "#46523c" : "#cfd8bd";
@@ -58,7 +58,7 @@ export function LuxLoader({ title = "Ordelia", sub, steps = STEPS, mark, accent 
             <g clipPath="url(#calm-cup)">
               <rect x="20" y={top} width="120" height="90" fill={gold} style={{ transition: "y .3s ease-out" }} />
               <path className="calm-wave" d={`M0 ${top}q10 -3 20 0t20 0t20 0t20 0t20 0t20 0t20 0t20 0t20 0v8H0z`} fill={gold} style={{ filter: "brightness(1.12)" }} />
-              <rect x="20" y={top + 10} width="120" height="90" fill={dark ? "#2c4a24" : "#3d5a30"} opacity=".22" />
+              <rect x="20" y={top + 10} width="120" height="90" fill={dark ? "#0f5a3c" : "#3d5a30"} opacity=".22" />
             </g>
             <ellipse cx="76" cy="24" rx="46" ry="3.2" fill="none" stroke={rim} />
           </svg>
@@ -74,7 +74,7 @@ export function LuxLoader({ title = "Ordelia", sub, steps = STEPS, mark, accent 
             : <p key={i} className="calm-step text-[0.875rem]" style={{ color: soft }}>{steps[i]}…</p>}
         </div>
         <span aria-hidden className="calm-rise mt-5 flex gap-1.5 [animation-delay:.25s]">
-          {[0, 1, 2].map((k) => <span key={k} className="calm-dot size-1.5 rounded-full" style={{ background: ["#4f8f3a", "#e4566e", "#f2b84b"][k], animationDelay: `${k * 0.18}s` }} />)}
+          {[0, 1, 2].map((k) => <span key={k} className="calm-dot size-1.5 rounded-full" style={{ background: ["#12804f", "#e4566e", "#f2b84b"][k], animationDelay: `${k * 0.18}s` }} />)}
         </span>
       </div>
     </div>

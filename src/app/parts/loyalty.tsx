@@ -11,7 +11,7 @@ import { cx, money, uid, dateShort } from "../../lib/format";
 export const TIER_TONE: Record<TierId, { bg: string; ink: string; ring: string }> = {
   kenalan: { bg: "#eef1e2", ink: "#3d5a30", ring: "#cfd8bd" },
   langganan: { bg: "#fff1c9", ink: "#8f600c", ring: "#f3d98f" },
-  sahabat: { bg: "#e6f2d6", ink: "#3d7a2c", ring: "#bcd9a0" },
+  sahabat: { bg: "#dcf5e3", ink: "#3d7a2c", ring: "#bcd9a0" },
 };
 
 export function TierBadge({ ws, tier, className }: { ws: WorkspaceState; tier: TierId; className?: string }) {
