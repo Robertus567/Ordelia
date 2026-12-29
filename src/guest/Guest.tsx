@@ -2,7 +2,7 @@ import { lazy, Suspense, useEffect, useMemo, useRef, useState, type ReactNode } 
 import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import {
   Bell, Box, Map as MapIcon, Sparkles, Send, Clock, CheckCircle2, ChefHat, UtensilsCrossed, Receipt, X, MapPin, Armchair, ShoppingBag,
-  CalendarCheck2, ArrowLeft, ArrowRight, QrCode, CreditCard, Banknote, LogOut, Check, CalendarDays, Users, DoorOpen, Lock,
+  CalendarCheck2, ArrowLeft, ArrowRight, QrCode, CreditCard, Banknote, LogOut, Check, CalendarDays, Users, DoorOpen, Lock, HeartHandshake,
 } from "lucide-react";
 import { LangToggle } from "../ui/lang";
 import { ThemeToggle } from "../ui/theme";
@@ -24,6 +24,8 @@ import { cx, money, time, uid } from "../lib/format";
 import { toast } from "../store/toast";
 import { Loading, Centered } from "../app/Shell";
 import { CustomerAuthForm } from "./CustomerAuth";
+import { MemberPage, GuestPerks } from "./Member";
+import { loyaltyOf, memberOf, nextTier } from "../domain/loyalty";
 
 const World = lazy(() => import("../world/World").then((m) => ({ default: m.World })));
 type Mode = "dinein" | "booking" | "takeaway";
@@ -52,6 +54,8 @@ function RestoMark({ ws, size = 38 }: { ws: WorkspaceState; size?: number }) {
 
 function GuestApp({ ws }: { ws: WorkspaceState }) {
   const customer = useWs((s) => s.customer);
+  const sub = (useParams()["*"] || "").split("/")[0];
+  const base = `/tamu/${ws.id}`;
   const guestBill = useWs((s) => s.guestBill);
   const setGuest = useWs((s) => s.setGuest);
   const [params, setParams] = useSearchParams();
@@ -76,14 +80,14 @@ function GuestApp({ ws }: { ws: WorkspaceState }) {
   useEffect(() => { document.title = `${ws.settings.name} · Pesan & booking`; }, [ws.settings.name]);
   useEffect(() => { if (active && active.id !== guestBill) setGuest(active.id); }, [active?.id]);
 
-  const sub = active ? `${active.type === "takeaway" ? "Bawa pulang" : tableLabel(ws, active.tableId)} · ${active.no}` : ws.settings.tagline;
+  const subtitle = active ? `${active.type === "takeaway" ? "Bawa pulang" : tableLabel(ws, active.tableId)} · ${active.no}` : ws.settings.tagline;
   return (
     <div className="flex min-h-dvh flex-col bg-paper">
       <header className="sticky top-0 z-30 border-b border-line bg-paper/90 backdrop-blur-xl pt-safe">
         <div className="mx-auto flex h-16 max-w-6xl items-center gap-3 px-4 md:px-6">
           <button type="button" onClick={() => setMode(null)} className="flex min-w-0 flex-1 items-center gap-3 text-left" aria-label={`${ws.settings.name}, halaman utama tamu`}>
             <RestoMark ws={ws} />
-            <span className="min-w-0"><span className="block truncate font-display text-[1.15rem] leading-tight font-semibold">{ws.settings.name}</span><span className="line-clamp-2 text-[0.78rem] leading-snug text-ink-3">{sub}</span></span>
+            <span className="min-w-0"><span className="block truncate font-display text-[1.15rem] leading-tight font-semibold">{ws.settings.name}</span><span className="line-clamp-2 text-[0.78rem] leading-snug text-ink-3">{subtitle}</span></span>
           </button>
           <span className="hidden sm:contents"><LangToggle /></span>
           <ThemeToggle />
@@ -95,11 +99,12 @@ function GuestApp({ ws }: { ws: WorkspaceState }) {
               <NoticePanel open={bell} onClose={() => setBell(false)} viewer={viewer} asGuest />
             </div>
           )}
-          {customer && <AccountChip ws={ws} customer={customer} />}
+          {customer && <AccountChip ws={ws} customer={customer} base={base} />}
         </div>
       </header>
       <main className="mx-auto w-full max-w-6xl flex-1 px-4 pt-5 pb-32 md:px-6 md:pt-8">
         {!customer ? <AuthGate ws={ws} mode={mode} />
+          : sub === "member" ? <MemberPage ws={ws} customer={customer} base={base} />
           : active ? <Active ws={ws} bill={active} />
           : showPaid ? <Paid ws={ws} bill={showPaid} onNew={() => setGuest(null)} />
           : mode ? <Flow key={mode} ws={ws} mode={mode} customer={customer} onBack={() => setMode(null)} onDone={(m) => { if (m === "booking") setMode(null); }} />
@@ -115,7 +120,7 @@ function GuestApp({ ws }: { ws: WorkspaceState }) {
   );
 }
 
-function AccountChip({ ws, customer }: { ws: WorkspaceState; customer: CustomerProfile }) {
+function AccountChip({ ws, customer, base }: { ws: WorkspaceState; customer: CustomerProfile; base: string }) {
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -131,6 +136,7 @@ function AccountChip({ ws, customer }: { ws: WorkspaceState; customer: CustomerP
       {open && (
         <div role="menu" className="anim-rise absolute top-12 right-0 z-40 w-64 rounded-2xl border border-line bg-card p-1.5 shadow-[var(--shadow-3)]">
           <div className="px-3 py-2.5"><p className="truncate font-semibold">{customer.name}</p><p className="truncate text-[0.8125rem] text-ink-3">{customer.email}</p></div>
+          {loyaltyOf(ws).config.enabled && <Link role="menuitem" to={`${base}/member`} onClick={() => setOpen(false)} className="flex items-center gap-2.5 rounded-xl px-3 py-2.5 text-[0.9rem] font-medium hover:bg-paper-2"><HeartHandshake size={16} className="text-[#c4475c]" />Kartu member & poin</Link>}
           <a role="menuitem" href={`/s/${ws.settings.slug}-${ws.id}`} className="flex items-center gap-2.5 rounded-xl px-3 py-2.5 text-[0.9rem] font-medium hover:bg-paper-2"><DoorOpen size={16} className="text-forest" />Website {ws.settings.name}</a>
           <button role="menuitem" type="button" onClick={() => { customerLogout(ws.id); setOpen(false); }} className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2.5 text-left text-[0.9rem] font-medium hover:bg-paper-2"><LogOut size={16} className="text-ink-3" />Keluar</button>
         </div>
@@ -199,6 +205,8 @@ function Home({ ws, customer, onPick }: { ws: WorkspaceState; customer: Customer
           </button>
         ))}
       </div>
+
+      <MemberTeaser ws={ws} customer={customer} />
 
       <section className="mt-10" aria-labelledby="bk-h">
         <div className="mb-3 flex items-end justify-between gap-3">
@@ -634,7 +642,10 @@ function Active({ ws, bill }: { ws: WorkspaceState; bill: Bill }) {
       )}
       <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
         <Segmented label="Bagian" value={tab} onChange={setTab} options={[{ value: "menu", label: "Pesan lagi" }, { value: "status", label: "Pesananku", count: active || undefined }, { value: "tanya", label: <span className="inline-flex items-center gap-1"><Sparkles size={14} />Tanya menu</span> }]} />
-        {bill.bookingId && <Badge tone="info">Tamu booking</Badge>}
+        <span className="flex flex-wrap items-center gap-2">
+          {bill.bookingId && <Badge tone="info">Tamu booking</Badge>}
+          <MemberChip ws={ws} bill={bill} />
+        </span>
       </div>
       {tab === "menu" && (bill.status === "requested" ? <Empty title="Tagihan sedang diproses" desc="Pesanan baru tidak bisa ditambahkan setelah minta tagihan. Hubungi pelayan bila masih ingin memesan." />
         : <MenuPicker ws={ws} guest onSubmit={(l, n) => { setPending({ lines: l, note: n }); return true; }} submitLabel="Lanjut ke pembayaran" addRequest={add} />)}
@@ -707,7 +718,7 @@ function Status({ ws, bill, onMenu }: { ws: WorkspaceState; bill: Bill; onMenu: 
           </section>
         ))}
       </div>
-      <aside className="card h-fit p-4"><h2 className="mb-3 font-sans text-[1rem] font-semibold tracking-normal">Rincian tagihan</h2><BillLines ws={ws} bill={bill} guest /></aside>
+      <aside className="card h-fit p-4"><h2 className="mb-3 font-sans text-[1rem] font-semibold tracking-normal">Rincian tagihan</h2><BillLines ws={ws} bill={bill} guest /><GuestPerks ws={ws} bill={bill} /></aside>
     </div>
   );
 }
@@ -773,5 +784,36 @@ function Paid({ ws, bill, onNew }: { ws: WorkspaceState; bill: Bill; onNew: () =
         <Link to={`/s/${ws.settings.slug}-${ws.id}`} className="text-[0.875rem] font-semibold text-forest hover:underline">Lihat website {ws.settings.name}</Link>
       </div>
     </div>
+  );
+}
+
+/** Ringkasan member di halaman utama tamu: poin & sisa ke tingkat berikutnya. */
+function MemberTeaser({ ws, customer }: { ws: WorkspaceState; customer: CustomerProfile }) {
+  const L = loyaltyOf(ws);
+  const m = memberOf(ws, customer.id);
+  if (!L.config.enabled || !m) return null;
+  const nx = nextTier(L.config, m);
+  const tier = L.config.tiers.find((t) => t.id === m.tier)!;
+  const can = L.rewards.filter((r) => r.active && r.cost <= m.points).length;
+  return (
+    <Link to={`/tamu/${ws.id}/member`} className="group mt-6 flex items-center gap-4 rounded-[24px] bg-[linear-gradient(120deg,#fde3e8,#fff3c4_55%,#dcf5e3)] p-4 ring-1 ring-[#f6d3d6] transition hover:-translate-y-0.5 hover:shadow-[0_18px_36px_-24px_rgba(196,71,92,.55)] md:p-5 dark:bg-[linear-gradient(120deg,#3d2229,#3a3016_55%,#1c3a2a)] dark:ring-[#4a2a30]">
+      <span className="grid size-14 shrink-0 place-items-center rounded-2xl bg-white/85 text-[#c4475c] dark:bg-card"><HeartHandshake size={26} /></span>
+      <span className="min-w-0 flex-1">
+        <span className="block text-[0.8125rem] font-semibold text-[#c4475c]">Member {tier.name}</span>
+        <span className="block font-display text-[1.35rem] leading-tight"><span className="num">{m.points}</span> poin</span>
+        <span className="block text-[0.8125rem] text-ink-2">{can ? `${can} hadiah sudah bisa ditukar` : nx ? `${money(nx.left)} lagi untuk jadi ${nx.tier.name}` : "Tingkat tertinggi"}</span>
+      </span>
+      <ArrowRight size={20} className="shrink-0 text-ink-3 transition group-hover:translate-x-0.5 group-hover:text-forest" />
+    </Link>
+  );
+}
+
+function MemberChip({ ws, bill }: { ws: WorkspaceState; bill: Bill }) {
+  const m = memberOf(ws, bill.customerId);
+  if (!loyaltyOf(ws).config.enabled || !m) return null;
+  return (
+    <Link to={`/tamu/${ws.id}/member`} className="inline-flex h-9 items-center gap-1.5 rounded-full bg-[linear-gradient(120deg,#fde3e8,#fff3c4)] px-3.5 text-[0.8125rem] font-semibold text-[#a3374b] ring-1 ring-[#f6d3d6] transition hover:-translate-y-px dark:bg-[linear-gradient(120deg,#3d2229,#3a3016)] dark:text-[#f2a7b4] dark:ring-[#4a2a30]">
+      <HeartHandshake size={15} /><span className="num">{m.points}</span> poin
+    </Link>
   );
 }

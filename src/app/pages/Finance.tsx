@@ -34,6 +34,18 @@ export default function Finance() {
   const costed = sales - manual;
   const gross = costed - hpp;
   const cash = inSum - outSum;
+  // potongan program pelanggan setia (voucher tukar poin & promo) pada tagihan lunas di periode ini
+  const perkSum = useMemo(() => {
+    let v = 0, p = 0, n = 0;
+    for (const b of ws.bills) {
+      if (b.status !== "paid" || !b.perks?.length) continue;
+      const at = b.payment?.paidAt || 0;
+      if (at < from || at >= today + DAY) continue;
+      n++;
+      for (const x of b.perks) if (x.kind === "voucher") v += x.amount; else p += x.amount;
+    }
+    return { v, p, n };
+  }, [ws.bills, from, today]);
   const byCat = useMemo(() => {
     const m = new Map<string, number>();
     entries.filter((e) => e.type === "out").forEach((e) => m.set(e.category, (m.get(e.category) || 0) + e.amount));
@@ -98,6 +110,11 @@ export default function Finance() {
               ))}
             </ul>
           )}
+          <h3 className="mt-6 mb-2 font-sans text-[0.875rem] font-semibold tracking-normal">Potongan pelanggan setia</h3>
+          <div className="rounded-[14px] bg-[linear-gradient(120deg,#fde3e8,#fff3c4)] px-3.5 py-3 text-[0.8125rem] dark:bg-[linear-gradient(120deg,#3d2229,#3a3016)]">
+            <div className="flex items-baseline justify-between gap-3"><span className="text-ink-2">{perkSum.n} tagihan memakai potongan</span><b className="font-display text-[1.15rem] num">{money(perkSum.v + perkSum.p)}</b></div>
+            <p className="mt-1 text-ink-3">Voucher tukar poin {money(perkSum.v)} · promo {money(perkSum.p)}. Sudah dipotong dari uang masuk.</p>
+          </div>
           <h3 className="mt-6 mb-2 font-sans text-[0.875rem] font-semibold tracking-normal">Pemasukan per metode</h3>
           <dl className="grid grid-cols-2 gap-2 text-[0.8125rem]">
             {(["cash", "qris", "debit", "transfer"] as PayMethod[]).map((m) => <div key={m} className="rounded-md bg-paper px-3 py-2"><dt className="text-ink-3">{PAY_LABEL[m]}</dt><dd className="num font-semibold">{money(byMethod[m] || 0)}</dd></div>)}

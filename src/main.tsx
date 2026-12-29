@@ -28,6 +28,7 @@ const Menu = lazy(() => import("./app/pages/Menu"));
 const Stock = lazy(() => import("./app/pages/Stock"));
 
 const Finance = lazy(() => import("./app/pages/Finance"));
+const Loyalty = lazy(() => import("./app/pages/Loyalty"));
 const Team = lazy(() => import("./app/pages/Team"));
 const SettingsPage = lazy(() => import("./app/pages/Settings"));
 const Notifications = lazy(() => import("./app/pages/Notifications"));
@@ -84,6 +85,7 @@ createRoot(document.getElementById("root")!).render(
               <Route path="persediaan" element={P(Stock, "persediaan")} />
               <Route path="belanja" element={<Navigate to="/app/persediaan?tab=belanja" replace />} />
               <Route path="keuangan" element={P(Finance, "keuangan")} />
+              <Route path="loyalitas" element={P(Loyalty, "loyalitas")} />
               <Route path="tim" element={P(Team, "tim")} />
               <Route path="pengaturan" element={P(SettingsPage, "pengaturan")} />
               <Route path="notifikasi" element={P(Notifications, "notifikasi")} />

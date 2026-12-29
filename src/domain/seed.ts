@@ -7,7 +7,7 @@ const H = 3600000, M = 60000, D = 86400000;
 export const DEMO_NAME = "Le Calme";
 export const DEMO_DOMAIN = "lecalme.id";
 /** Versi data contoh. Naikkan bila isi contoh berubah, supaya demo lama di perangkat diganti yang baru. */
-export const SEED_REV = 1;
+export const SEED_REV = 2;
 /** Awal hari dalam WIB (UTC+7), dalam milidetik UTC: sama di server (UTC) maupun di HP. */
 const wibDayStart = (t: number) => t - ((t + 7 * 3_600_000) % 86_400_000);
 
@@ -356,7 +356,11 @@ export function seedDemo(id: string, now = Date.now()): WorkspaceState {
         for (let g = 0; g < guests; g++) { add(MAINS[(k * 3 + g * 7) % MAINS.length], 1); add(DRINKS[(k + g * 3) % DRINKS.length], 1); }
         if (k % 2 === 0) add(SIDES[(k * 5) % SIDES.length], 1);
         const subtotal = lines.reduce((a, [mid, q]) => a + price(mid) * q, 0);
-        const tax = Math.round(subtotal * 0.1), total = subtotal + tax;
+        // sebagian tamu memesan dari akun member; member Langganan/Sahabat kadang memakai promo "Hari Sahabat"
+        const takeaway0 = k % 6 === 0;
+        const cust = !takeaway0 && k % 3 === 1 ? DEMO_MEMBERS[k % DEMO_MEMBERS.length] : null;
+        const perkAmt = cust && cust[4] >= 500000 && k % 2 === 1 ? Math.min(40000, Math.floor(subtotal * 0.1)) : 0;
+        const tax = Math.round((subtotal - perkAmt) * 0.1), total = subtotal - perkAmt + tax;
         if (got + total > budget) { k--; continue; }
         const method = METHODS[k % METHODS.length];
         const takeaway = k % 6 === 0;
@@ -364,8 +368,9 @@ export function seedDemo(id: string, now = Date.now()): WorkspaceState {
         const id = `b-h${k}`, oid = `o-h${k}`, no = `T-${String(++billNo).padStart(4, "0")}`;
         const tableId = takeaway ? null : TABLES[k % TABLES.length];
         const received = method === "cash" ? Math.ceil(total / 10_000) * 10_000 : total;
-        bills.push({ id, no, type: takeaway ? "takeaway" : "dinein", tableId, guestName: takeaway ? `Bungkus · ${NAMES[k % NAMES.length]}` : NAMES[k % NAMES.length], guests, status: "paid", openedAt: opened, openedBy: takeaway ? "s-cashier" : "s-waiter",
-          payment: { method, subtotal, discount: 0, service: 0, tax, total, received, change: received - total, paidAt, cashierId: "s-cashier" }, ...(takeaway ? {} : { leftAt: paidAt + 6 * M, leftBy: "s-waiter" }) });
+        bills.push({ id, no, type: takeaway ? "takeaway" : "dinein", tableId, guestName: takeaway ? `Bungkus · ${NAMES[k % NAMES.length]}` : cust ? cust[1] : NAMES[k % NAMES.length], guests, status: "paid", openedAt: opened, openedBy: takeaway ? "s-cashier" : "s-waiter",
+          payment: { method, subtotal, discount: 0, ...(perkAmt ? { perk: perkAmt } : {}), service: 0, tax, total, received, change: received - total, paidAt, cashierId: "s-cashier" }, ...(takeaway ? {} : { leftAt: paidAt + 6 * M, leftBy: "s-waiter" }),
+          ...(cust ? { customerId: cust[0] } : {}), ...(perkAmt ? { perks: [{ kind: "promo" as const, id: "pr-sahabat", name: "Hari Sahabat", amount: perkAmt, at: paidAt - 2 * M }] } : {}) });
         orders.push({ id: oid, no: `P-${++orderNo}`, billId: id, source: k % 3 === 0 ? "guest" : "staff", createdBy: k % 3 === 0 ? "guest" : takeaway ? "s-cashier" : "s-waiter", status: "confirmed", createdAt: opened + 2 * M, confirmedAt: opened + 2 * M, note: "",
           items: lines.map(([mid, q], j) => mkItem(oid, j, mid, q, "served", opened + 2 * M, { chefId: j % 2 ? "s-chef2" : "s-chef", ...(takeaway ? {} : { waiterId: "s-waiter" }) })) });
         finance.push({ id: `f-h${k}`, type: "in", category: "Penjualan", amount: total, method, note: `${no} · ${takeaway ? "Bungkus" : tableId!.replace("t-", "Meja ")}`, ref: id, at: paidAt, by: "s-cashier", auto: true });
