@@ -16,6 +16,7 @@ import { cx } from "../lib/format";
 import { NoticePanel, useMyNotices, useNoticeToasts } from "./notices";
 import { Button, Skeleton } from "../ui/kit";
 import { kitchenTickets, readyToServe } from "../domain/logic";
+import { WelcomeIntro, useWelcomeTrigger } from "./Welcome";
 
 /* Gerbang: memuat rumah makan & memastikan perangkat tahu siapa penggunanya */
 export function AppGate() {
@@ -148,6 +149,7 @@ export function Shell() {
   const viewer = { role: me.role, reader: me.id };
   const { unread } = useMyNotices(viewer);
   useNoticeToasts(viewer);
+  useWelcomeTrigger();
   const badges = useBadges();
   const items = NAV.filter((n) => can(me.role, n.area));
   const tabs = MOBILE_TABS[me.role].map((a) => items.find((i) => i.area === a)!).filter(Boolean);
@@ -302,6 +304,8 @@ export function Shell() {
           </main>
         )}
       </div>
+
+      <WelcomeIntro is3d={view3d && !panel} />
 
       {/* Tab bawah HP/tablet: pil putih yang melayang; tab aktif selebar labelnya */}
       <nav aria-label="Menu cepat" className="fixed inset-x-3 bottom-3 z-40 mb-[env(safe-area-inset-bottom)] lg:hidden">

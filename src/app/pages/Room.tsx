@@ -22,6 +22,7 @@ import { hasWebGL, isMobile } from "../../world/env";
 import { Joystick } from "../../world/Joystick";
 import { MarketHud } from "../../world/MarketHud";
 import { useMedia } from "../useNow";
+import { useIntro } from "../intro";
 
 const World = lazy(() => import("../../world/World").then((m) => ({ default: m.World })));
 
@@ -45,6 +46,8 @@ export default function Room({ panel = false }: { panel?: boolean }) {
   const nav = useNavigate();
   const [params, setParams] = useSearchParams();
   const badges = useBadges();
+  const introOn = useIntro((s) => s.on);
+  const introKey = useIntro((s) => s.key);
   const mobile = useMemo(isMobile, []);
   const gl = useMemo(hasWebGL, []);
   // sebagian peramban HP (atau mode "situs desktop") melaporkan pointer: fine, jadi cek juga kemampuan sentuh
@@ -154,7 +157,7 @@ export default function Room({ panel = false }: { panel?: boolean }) {
           <World className="!absolute inset-0" ws={ws} viewer={me.role} floorId={floor.id} scene={scene} walk={walk} quality={mobile ? "low" : "high"}
             focus={focus} trip={trip} onTripDone={arrive}
             onSpot={openSpot} onTable={openTable} onNear={setNear} paused={panel} badges={{ ...badges, belanja: undefined }} walkInput={joy}
-            cart={cart} marketFocus={mFocus} labels={!focus && !panel}
+            cart={cart} marketFocus={mFocus} labels={!focus && !panel && !introOn} intro={introOn ? introKey : undefined}
             onPickProduct={(i) => { addCart(i.id); setMFocus({ kind: "product", id: i.id }); toast({ tone: "good", title: `${i.name} masuk keranjang`, body: `+1 ${i.pack.label}` }); }} liftOpen={lift || focus?.area === "lift"} />
         </Suspense>
       ) : (

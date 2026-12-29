@@ -1,6 +1,7 @@
 import { Suspense, useEffect, useMemo, useRef, useState, type MutableRefObject } from "react";
 import * as THREE from "three";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
+import { useIntro } from "../app/intro";
 import { OrbitControls, PerformanceMonitor } from "@react-three/drei";
 import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
 import type { WorkspaceState, Ingredient } from "../domain/types";
@@ -49,6 +50,8 @@ export interface WorldProps {
   onPickProduct?: (i: Ingredient) => void;
   marketFocus?: MarketFocus;
   autoRotate?: boolean;
+  /** intro sambutan: tiap nilai baru membuat kamera terbang memutar dari langit lalu turun ke denah */
+  intro?: number;
   /** denah di dalam halaman yang digulir: roda mouse hanya memperbesar dengan Ctrl/⌘ atau setelah denah diklik */
   gentleWheel?: boolean;
   /** tamu boleh mengetuk meja terisi juga (widget website: hanya melihat info) */
@@ -336,9 +339,32 @@ function Rig(p: WorldProps & { plan: FloorPlan }) {
     return fitPose(box, size.width / Math.max(1, size.height), cam.fov);
   };
 
+  const introDone = useRef(0);
   useEffect(() => {
     if (walk !== "off" || scene === "trip" || fly.current) return;
     const g = goal();
+    // intro: mulai tinggi & jauh di sisi seberang, berputar ±200° sambil turun ke pose denah
+    if (p.intro && introDone.current !== p.intro && scene === "inside" && !p.focus) {
+      introDone.current = p.intro;
+      const rel = g.pos.clone().sub(g.target);
+      const r1 = Math.hypot(rel.x, rel.z), a1 = Math.atan2(rel.x, rel.z);
+      const reduce = typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
+      const turn = reduce ? 0.35 : Math.PI * 1.1;
+      const P = (e: number) => {
+        const a = a1 - turn * (1 - e), r = r1 * (1 + 1.5 * (1 - e) ** 2), y = rel.y * (1 + 2.1 * (1 - e) ** 1.6);
+        return new THREE.Vector3(g.target.x + Math.sin(a) * r, g.target.y + y, g.target.z + Math.cos(a) * r);
+      };
+      const pts = Array.from({ length: 41 }, (_, i) => P(i / 40));
+      const curve = new THREE.CatmullRomCurve3(pts) as unknown as THREE.QuadraticBezierCurve3;
+      const ft = g.target.clone().add(new THREE.Vector3(0, -1.5, 0));
+      cam.position.copy(pts[0]); cam.lookAt(ft);
+      anim.current = { curve, ft, tt: g.target, t0: performance.now() + 250, d: reduce ? 1.2 : 3.6 };
+      setBusy(true);
+      useIntro.setState({ flown: p.intro });
+      return;
+    }
+    // jangan potong terbang intro hanya karena ukuran kanvas berubah sedikit
+    if (anim.current && anim.current.d > 3) return;
     const from = cam.position.clone();
     const ft = controls.current?.target?.clone() ?? g.target.clone();
     const dist = from.distanceTo(g.pos);
@@ -349,7 +375,7 @@ function Rig(p: WorldProps & { plan: FloorPlan }) {
     anim.current = { curve: new THREE.QuadraticBezierCurve3(from, mid, g.pos), ft, tt: g.target, t0: performance.now(), d: THREE.MathUtils.clamp(dist / 14, 0.9, 1.9) };
     setBusy(true);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [p.viewer, p.floorId, scene, walk, size.width, size.height, p.plan, focusKey, mfKey]);
+  }, [p.viewer, p.floorId, scene, walk, size.width, size.height, p.plan, focusKey, mfKey, p.intro]);
 
   useEffect(() => {
     if (!p.trip) return;
@@ -392,12 +418,15 @@ function Rig(p: WorldProps & { plan: FloorPlan }) {
     }
     if (anim.current) {
       const a = anim.current;
-      const k = Math.min(1, (now - a.t0) / (a.d * 1000));
-      const e = k < 0.5 ? 4 * k ** 3 : 1 - (-2 * k + 2) ** 3 / 2;
+      // khusus pengembangan: window.__odIntroT membekukan terbang intro untuk uji tangkapan layar
+      const di = import.meta.env.DEV && a.d > 3 ? (window as any).__odIntroT : undefined;
+      const k = typeof di === "number" ? di : THREE.MathUtils.clamp((now - a.t0) / (a.d * 1000), 0, 1);
+      // terbang intro: melambat halus di akhir (easeOutCubic); perpindahan biasa: easeInOutCubic
+      const e = a.d > 3 ? 1 - (1 - k) ** 3 : k < 0.5 ? 4 * k ** 3 : 1 - (-2 * k + 2) ** 3 / 2;
       cam.position.copy(a.curve.getPoint(e));
       const t = new THREE.Vector3().lerpVectors(a.ft, a.tt, e);
       if (controls.current) { controls.current.target.copy(t); controls.current.update(); } else cam.lookAt(t);
-      if (k >= 1) { anim.current = null; setBusy(false); }
+      if (k >= 1 && typeof di !== "number") { anim.current = null; setBusy(false); }
     }
   });
 

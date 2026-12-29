@@ -1,10 +1,14 @@
 import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
 import tailwindcss from "@tailwindcss/vite";
-import { devApi } from "./server/dev-api";
+import { devApi } from "./server/dev-api.ts";
+import { k3Css, k3Html } from "./src/ui/kedai3d.ts";
+
+/** Splash sebelum JavaScript termuat memakai kedai 3D (CSS) yang sama dengan layar muat React. */
+const bootKedai = () => ({ name: "od-boot-kedai", transformIndexHtml: (html: string) => html.replace("<!--K3-->", k3Html()).replace("/*K3CSS*/", k3Css) });
 
 export default defineConfig({
-  plugins: [react(), tailwindcss(), devApi()],
+  plugins: [react(), tailwindcss(), devApi(), bootKedai()],
   build: {
     chunkSizeWarningLimit: 1500,
     rollupOptions: {

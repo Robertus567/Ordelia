@@ -58,6 +58,7 @@ createRoot(document.getElementById("root")!).render(
       <ScrollTop />
       <Suspense fallback={<Loading />}>
         <Routes>
+          {import.meta.env.DEV && <Route path="/__loader" element={<Loading />} />}
           <Route path="/" element={<Landing />} />
           <Route path="/fitur" element={<Features />} />
           <Route path="/panduan" element={<Guide />} />
