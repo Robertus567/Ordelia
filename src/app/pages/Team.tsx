@@ -1,25 +1,28 @@
 import { useMemo, useState } from "react";
-import { Plus, Pencil, KeyRound, Trash2, Search, Mail, Phone, ShieldCheck, Eye, Lock, Wand2, Check } from "lucide-react";
+import { Plus, Pencil, KeyRound, Trash2, Search, Mail, Phone, ShieldCheck, Eye, Lock, Wand2, Check, Crown, UserCog, Wallet, ChefHat, HandPlatter, UsersRound } from "lucide-react";
 import { useWs, act, useMe } from "../../store/ws";
 import type { Role, Staff } from "../../domain/types";
 import { ROLE_LABEL, ROLE_DUTY, ACCESS, canEdit, type Area } from "../../domain/roles";
 import { NAV } from "../nav";
-import { Badge, Button, Card, Field, Input, Modal, PageHead, Segmented, Select, Switch, Empty } from "../../ui/kit";
+import { Badge, Button, Card, Field, Input, Modal, PageHead, Select, Switch, Empty } from "../../ui/kit";
 import { cx, dateShort, uid } from "../../lib/format";
 import { teamOf } from "../../domain/logic";
 import { Avatar } from "../Shell";
 import { toast } from "../../store/toast";
 
 const ROLES: Role[] = ["owner", "deputy", "cashier", "chef", "waiter"];
-const ROLE_TONE: Record<Role, string> = {
-  owner: "bg-[#f6ecdc] text-[#8f600c] ring-[#f3e2b0]",
-  deputy: "bg-[#dcf5e3] text-[#12804f] ring-[#d9e3d4]",
-  cashier: "bg-[#eaf4dd] text-[#6aa84a] ring-[#f1cbd5]",
-  chef: "bg-[#fde6da] text-[#a33a1c] ring-[#f5cdb9]",
-  waiter: "bg-[#e2f3eb] text-[#1f6450] ring-[#c4e4d5]",
+/** Warna & ikon per peran: [terang, pekat, latar lembut]. Dipakai di penyaring, kartu anggota, dan panel akses. */
+export const ROLE_COL: Record<Role, [string, string, string]> = {
+  owner: ["#ffd977", "#c98a12", "#fff3cf"],
+  deputy: ["#5fcf4e", "#17a463", "#dcf5e3"],
+  cashier: ["#7cc2f0", "#2f78c8", "#e1eefb"],
+  chef: ["#ffb36b", "#d86f1f", "#fff0dd"],
+  waiter: ["#f49aa8", "#e0566e", "#fde3e8"],
 };
+const ROLE_ICON: Record<Role, typeof Crown> = { owner: Crown, deputy: UserCog, cashier: Wallet, chef: ChefHat, waiter: HandPlatter };
 export function RoleBadge({ role }: { role: Role }) {
-  return <span className={cx("inline-flex h-6 items-center rounded-full px-2.5 text-[0.75rem] font-semibold whitespace-nowrap ring-1", ROLE_TONE[role])}>{ROLE_LABEL[role]}</span>;
+  const c = ROLE_COL[role]; const I = ROLE_ICON[role];
+  return <span className="inline-flex h-6 items-center gap-1 rounded-full px-2.5 text-[0.75rem] font-bold whitespace-nowrap" style={{ background: c[2], color: c[1] }}><I size={12} />{ROLE_LABEL[role]}</span>;
 }
 
 /** Kata sandi acak yang mudah dibacakan: 4 huruf + 4 angka */
@@ -61,81 +64,101 @@ export default function Team() {
       <PageHead how={["Tambahkan anggota dengan email, kata sandi awal, dan perannya.", "Setiap peran hanya melihat bagian yang ia pakai, misalnya koki hanya Dapur dan Stok.", "Nonaktifkan akun ketika seseorang berhenti. Jejak kerjanya tetap tersimpan."]} eyebrow="Kedai" title="Tim kedai" desc={`${activeCount} anggota aktif. Setiap orang masuk dengan email & kata sandinya sendiri, dan hanya melihat bagian sesuai perannya.`}
         actions={edit && <Button icon={<Plus size={17} />} onClick={() => setDraft({ id: uid("s"), name: "", role: "waiter", active: true, since: Date.now(), email: "", phone: "" })}>Tambah anggota</Button>} />
 
+      <div role="radiogroup" aria-label="Saring peran" className="mb-4 grid grid-cols-3 gap-2 sm:gap-3 lg:grid-cols-6">
+        {([["all", "Semua", team.length], ...ROLES.map((r) => [r, ROLE_LABEL[r], team.filter((s) => s.role === r).length])] as [Role | "all", string, number][]).map(([v, l, n]) => {
+          const on = role === v;
+          const c = v === "all" ? (["#6fd3c4", "#0b8580", "#dff5f1"] as [string, string, string]) : ROLE_COL[v];
+          const I = v === "all" ? UsersRound : ROLE_ICON[v];
+          return (
+            <button key={v} type="button" role="radio" aria-checked={on} onClick={() => setRole(v)}
+              className={cx("flex min-w-0 items-center gap-2.5 rounded-[20px] p-2.5 text-left ring-1 transition-all sm:p-3", on ? "text-white shadow-[0_14px_28px_-16px_var(--c)] ring-transparent" : "bg-card ring-line hover:ring-line-2")}
+              style={{ ["--c" as any]: c[1], background: on ? `linear-gradient(135deg, ${c[0]}, ${c[1]})` : undefined }}>
+              <span className={cx("grid size-9 shrink-0 place-items-center rounded-2xl max-sm:hidden", on && "bg-white/25")} style={on ? undefined : { background: c[2], color: c[1] }}><I size={18} /></span>
+              <span className="min-w-0 flex-1"><span className={cx("block truncate text-[0.8125rem] font-bold", on ? "text-white/90" : "text-ink-2")}>{l}</span><span className="block font-display text-[1.35rem] leading-none num">{n}</span></span>
+            </button>
+          );
+        })}
+      </div>
+
       <div className="grid grid-cols-[minmax(0,1fr)] gap-5 xl:grid-cols-[minmax(0,1fr)_340px]">
-        <Card pad={false} className="@container overflow-hidden">
-          <div className="grid gap-3 border-b border-line p-4">
-            <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Cari nama, email, telepon" prefix={<Search size={16} />} aria-label="Cari anggota tim" />
-            {/* saringan peran: chip yang turun ke baris berikutnya, tidak pernah terpotong */}
-            <div role="radiogroup" aria-label="Saring peran" className="flex flex-wrap gap-1.5">
-              {[{ value: "all", label: "Semua", count: team.length }, ...ROLES.map((r) => ({ value: r, label: ROLE_LABEL[r], count: team.filter((s) => s.role === r).length }))].map((o) => (
-                <button key={o.value} type="button" role="radio" aria-checked={role === o.value} onClick={() => setRole(o.value as any)}
-                  className={cx("inline-flex h-9 items-center gap-2 rounded-full border pr-1.5 pl-3.5 text-[0.8125rem] font-semibold whitespace-nowrap transition-colors", role === o.value ? "border-forest bg-forest text-[#ffffff]" : "border-line-2 bg-card text-ink-2 hover:border-ink-3 hover:text-ink")}>
-                  {o.label}<span className={cx("grid h-6 min-w-6 place-items-center rounded-full px-1.5 text-[0.72rem] num", role === o.value ? "bg-white/20" : "bg-paper-2 text-ink-3")}>{o.count}</span>
-                </button>
-              ))}
-            </div>
+        <div className="@container min-w-0">
+          <div className="mb-4 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+            <p className="text-[0.875rem] text-ink-2"><b className="text-ink num">{list.length}</b> anggota{role !== "all" && <> berperan <b className="text-ink">{ROLE_LABEL[role]}</b></>}{q && <> cocok dengan “{q}”</>}</p>
+            <label className="relative block sm:w-72"><span className="sr-only">Cari anggota tim</span><Search size={17} className="pointer-events-none absolute top-1/2 left-3.5 -translate-y-1/2 text-ink-3" /><input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Cari nama, email, telepon…" className="h-11 w-full rounded-full border border-line-2 bg-card pr-4 pl-10 text-[0.9rem] field-ring" /></label>
           </div>
-          {!list.length ? (
-            <div className="p-6"><Empty title="Tidak ada anggota yang cocok" desc="Ubah kata kunci atau saringan peran." /></div>
-          ) : (
-            <ul className="divide-y divide-line">
+          {!list.length ? <Empty title="Tidak ada anggota yang cocok" desc="Ubah kata kunci atau saringan peran." /> : (
+            <ul className="grid gap-4 @2xl:grid-cols-2 @5xl:grid-cols-3">
               {list.map((s) => {
                 const self = s.id === me.id;
+                const c = ROLE_COL[s.role]; const I = ROLE_ICON[s.role];
                 return (
-                  <li key={s.id} className={cx("grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-3 gap-y-2.5 px-4 py-3.5 @3xl:grid-cols-[auto_minmax(0,1fr)_minmax(0,1.1fr)_7rem_auto]", !s.active && "bg-paper/60")}>
-                    <span className={cx(!s.active && "opacity-50")}><Avatar name={s.name} size={40} /></span>
-                    <div className="min-w-0">
-                      <p className="flex flex-wrap items-center gap-x-2 gap-y-1">
-                        <span className={cx("truncate font-semibold", !s.active && "text-ink-3")}>{s.name}</span>
-                        {self && <span className="text-[0.75rem] text-ink-3">(kamu)</span>}
-                      </p>
-                      <p className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1"><RoleBadge role={s.role} /><span className="text-[0.75rem] whitespace-nowrap text-ink-3">sejak {dateShort(s.since)}</span></p>
+                  <li key={s.id} className={cx("flex flex-col overflow-hidden rounded-[24px] bg-card ring-1 ring-line transition-shadow hover:shadow-[0_20px_40px_-28px_rgba(30,70,30,.6)]", !s.active && "opacity-75")}>
+                    {/* pita kartu pegawai berwarna sesuai peran */}
+                    <div className={cx("relative h-[68px] px-4 pt-3", !s.active && "grayscale")} style={{ background: `linear-gradient(135deg, ${c[0]}, ${c[1]})` }}>
+                      <span aria-hidden className="absolute top-2.5 left-1/2 h-2 w-10 -translate-x-1/2 rounded-full bg-white/45" />
+                      <I aria-hidden size={64} strokeWidth={1.4} className="pointer-events-none absolute -right-2 -bottom-3 text-white/20" />
+                      <span className="relative inline-flex items-center gap-1 rounded-full bg-white/90 px-2.5 py-0.5 text-[0.72rem] font-bold" style={{ color: c[1] }}><I size={12} />{ROLE_LABEL[s.role]}</span>
                     </div>
-                    <div className="col-span-2 col-start-2 grid min-w-0 gap-0.5 text-[0.8125rem] text-ink-2 @3xl:col-span-1 @3xl:col-start-auto">
-                      <span className="flex min-w-0 items-start gap-1.5"><Mail size={13} className="mt-[3px] shrink-0 text-ink-3" /><span className="min-w-0 break-all" title={s.email}>{s.email || <i className="text-ink-3">belum ada email</i>}</span></span>
-                      {s.phone && <span className="flex items-center gap-1.5"><Phone size={13} className="shrink-0 text-ink-3" />{s.phone}</span>}
-                    </div>
-                    <div className="col-start-2 flex items-center justify-between gap-2 @3xl:contents">
-                    <div className="flex items-center">
-                      {edit && !self ? (
-                        <label className="inline-flex cursor-pointer items-center gap-2 text-[0.8125rem] font-semibold">
-                          <input type="checkbox" className="peer sr-only" checked={s.active} onChange={(e) => toggle(s, e.target.checked)} aria-label={`Akun ${s.name} aktif`} />
-                          <span aria-hidden className="relative h-6 w-10 shrink-0 rounded-full bg-line-2 transition-colors peer-checked:bg-forest peer-focus-visible:ring-2 peer-focus-visible:ring-forest peer-focus-visible:ring-offset-2 after:absolute after:top-0.5 after:left-0.5 after:size-5 after:rounded-full after:bg-white after:shadow after:transition-transform peer-checked:after:translate-x-4" />
-                          <span className={s.active ? "text-ok" : "text-ink-3"}>{s.active ? "Aktif" : "Nonaktif"}</span>
-                        </label>
-                      ) : <Badge tone={s.active ? "good" : "neutral"} dot>{s.active ? "Aktif" : "Nonaktif"}</Badge>}
-                    </div>
-                    <div className="flex items-center gap-0.5 @3xl:justify-end">
-                      {edit && <Button size="sm" variant="ghost" icon={<Pencil size={14} />} onClick={() => setDraft({ ...s })} aria-label={`Ubah ${s.name}`} title="Ubah"><span className="hidden @md:inline">Ubah</span></Button>}
-                      {(edit || self) && <Button size="sm" variant="ghost" icon={<KeyRound size={14} />} onClick={() => setReset(s)} aria-label={self ? "Ganti kata sandi saya" : `Atur kata sandi ${s.name}`} title={self ? "Sandi saya" : "Atur sandi"}><span className="hidden @md:inline">{self ? "Sandi saya" : "Atur sandi"}</span></Button>}
-                      {edit && !self && <button type="button" onClick={() => setRemoving(s)} aria-label={`Hapus ${s.name} dari tim`} title="Hapus dari tim" className="grid size-9 place-items-center rounded-full text-ink-3 transition-colors hover:bg-bad-soft hover:text-bad"><Trash2 size={16} /></button>}
-                    </div>
+                    <div className="flex flex-1 flex-col px-4 pb-3">
+                      <div className="relative z-[1] -mt-7 flex items-end justify-between gap-2">
+                        <span className={cx("rounded-full", !s.active && "grayscale")}><Avatar name={s.name} size={56} ring="var(--color-card)" /></span>
+                        <span className="mb-0.5 text-[0.72rem] whitespace-nowrap text-ink-3">sejak {dateShort(s.since)}</span>
+                      </div>
+                      <p className="mt-2 flex flex-wrap items-baseline gap-x-2 gap-y-0.5"><span className={cx("font-display text-[1.2rem] leading-snug", !s.active && "text-ink-3")}>{s.name}</span>{self && <span className="rounded-full bg-forest-soft px-2 py-0.5 text-[0.7rem] font-bold text-forest">kamu</span>}</p>
+                      <p className="mt-1 text-[0.8125rem] leading-snug text-ink-3">{ROLE_DUTY[s.role]}</p>
+                      <div className="mt-2.5 mb-3 grid gap-1 text-[0.8125rem] text-ink-2">
+                        <span className="flex min-w-0 items-start gap-2"><span className="grid size-6 shrink-0 place-items-center rounded-lg" style={{ background: c[2], color: c[1] }}><Mail size={12} /></span><span className="min-w-0 pt-0.5 break-all" title={s.email}>{s.email || <i className="text-ink-3">belum ada email</i>}</span></span>
+                        {s.phone && <span className="flex items-center gap-2"><span className="grid size-6 shrink-0 place-items-center rounded-lg" style={{ background: c[2], color: c[1] }}><Phone size={12} /></span>{s.phone}</span>}
+                      </div>
+                      <div className="mt-auto flex flex-wrap items-center justify-between gap-2 border-t border-dashed border-line pt-2.5">
+                        {edit && !self ? (
+                          <label className="inline-flex cursor-pointer items-center gap-2 text-[0.8125rem] font-semibold">
+                            <input type="checkbox" className="peer sr-only" checked={s.active} onChange={(e) => toggle(s, e.target.checked)} aria-label={`Akun ${s.name} aktif`} />
+                            <span aria-hidden className="relative h-6 w-10 shrink-0 rounded-full bg-line-2 transition-colors peer-checked:bg-forest peer-focus-visible:ring-2 peer-focus-visible:ring-forest peer-focus-visible:ring-offset-2 after:absolute after:top-0.5 after:left-0.5 after:size-5 after:rounded-full after:bg-white after:shadow after:transition-transform peer-checked:after:translate-x-4" />
+                            <span className={s.active ? "text-ok" : "text-ink-3"}>{s.active ? "Aktif" : "Nonaktif"}</span>
+                          </label>
+                        ) : <Badge tone={s.active ? "good" : "neutral"} dot>{s.active ? "Aktif" : "Nonaktif"}</Badge>}
+                        <div className="flex items-center gap-0.5">
+                          {edit && <Button size="sm" variant="ghost" icon={<Pencil size={14} />} onClick={() => setDraft({ ...s })} aria-label={`Ubah ${s.name}`} title="Ubah">Ubah</Button>}
+                          {(edit || self) && <Button size="sm" variant="ghost" icon={<KeyRound size={14} />} onClick={() => setReset(s)} aria-label={self ? "Ganti kata sandi saya" : `Atur kata sandi ${s.name}`} title={self ? "Sandi saya" : "Atur sandi"}>Sandi</Button>}
+                          {edit && !self && <button type="button" onClick={() => setRemoving(s)} aria-label={`Hapus ${s.name} dari tim`} title="Hapus dari tim" className="grid size-9 place-items-center rounded-full text-ink-3 transition-colors hover:bg-bad-soft hover:text-bad"><Trash2 size={16} /></button>}
+                        </div>
+                      </div>
                     </div>
                   </li>
                 );
               })}
             </ul>
           )}
-        </Card>
+        </div>
 
         {/* Hak akses per peran: pilih satu peran supaya tidak jadi tabel lebar */}
-        <Card className="self-start">
-          <div className="flex items-center gap-2.5"><span className="grid size-9 place-items-center rounded-xl bg-forest-soft text-forest"><ShieldCheck size={18} /></span><div><h2 className="font-sans text-[1rem] font-semibold">Hak akses per peran</h2><p className="text-[0.8125rem] text-ink-3">Otomatis mengikuti peran anggota.</p></div></div>
-          <div className="mt-4"><Select value={roleView} onChange={(e) => setRoleView(e.target.value as Role)} aria-label="Pilih peran">{ROLES.map((r) => <option key={r} value={r}>{ROLE_LABEL[r]}</option>)}</Select></div>
-          <p className="mt-2.5 text-[0.8125rem] text-ink-2">{ROLE_DUTY[roleView]}</p>
-          <ul className="mt-3 grid gap-0.5">
+        <Card pad={false} className="self-start overflow-hidden xl:sticky xl:top-4">
+          <div className="p-4 text-white md:p-5" style={{ background: `linear-gradient(135deg, ${ROLE_COL[roleView][0]}, ${ROLE_COL[roleView][1]})` }}>
+            <div className="flex items-center gap-2.5"><span className="grid size-10 place-items-center rounded-2xl bg-white/25"><ShieldCheck size={19} /></span><div><h2 className="font-display text-[1.2rem] leading-tight">Hak akses per peran</h2><p className="text-[0.8125rem] text-white/85">Otomatis mengikuti peran anggota.</p></div></div>
+            <div role="radiogroup" aria-label="Pilih peran" className="mt-3 flex flex-wrap gap-1.5">
+              {ROLES.map((r) => { const I = ROLE_ICON[r]; const on = roleView === r; return (
+                <button key={r} type="button" role="radio" aria-checked={on} onClick={() => setRoleView(r)}
+                  className={cx("inline-flex h-8 items-center gap-1.5 rounded-full px-3 text-[0.8125rem] font-bold transition-colors", on ? "bg-white text-ink" : "bg-white/20 text-white hover:bg-white/30")}
+                  style={on ? { color: ROLE_COL[r][1] } : undefined}><I size={14} />{ROLE_LABEL[r]}</button>); })}
+            </div>
+            <p className="mt-3 text-[0.8125rem] leading-snug text-white/95">{ROLE_DUTY[roleView]}</p>
+          </div>
+          <ul className="grid gap-0.5 p-3">
             {NAV.filter((n) => n.area !== "notifikasi").map((n) => {
               const a = ACCESS[roleView][n.area as Area];
               return (
-                <li key={n.area} className={cx("flex items-center gap-2.5 rounded-lg px-2 py-1.5 text-[0.8125rem]", a ? "text-ink" : "text-ink-3")}>
-                  <n.icon size={15} className={a ? "text-forest" : "text-line-2"} />
-                  <span className="flex-1">{n.label}</span>
-                  {a === "edit" ? <span className="inline-flex items-center gap-1 font-semibold text-ok"><Check size={13} />Ubah</span> : a === "view" ? <span className="inline-flex items-center gap-1 text-ink-2"><Eye size={13} />Lihat</span> : <span className="inline-flex items-center gap-1"><Lock size={12} />Tertutup</span>}
+                <li key={n.area} className={cx("flex items-center gap-2.5 rounded-xl px-2 py-1.5 text-[0.8125rem]", a ? "text-ink" : "text-ink-3")}>
+                  <span className={cx("grid size-7 place-items-center rounded-lg", a ? "bg-forest-soft text-forest" : "bg-paper-2 text-ink-3")}><n.icon size={14} /></span>
+                  <span className="min-w-0 flex-1">{n.label}</span>
+                  {a === "edit" ? <span className="inline-flex items-center gap-1 rounded-full bg-[#dcf5e3] px-2 py-0.5 text-[0.72rem] font-bold text-[#12804f]"><Check size={12} />Ubah</span>
+                    : a === "view" ? <span className="inline-flex items-center gap-1 rounded-full bg-[#e1eefb] px-2 py-0.5 text-[0.72rem] font-bold text-[#2f78c8]"><Eye size={12} />Lihat</span>
+                    : <span className="inline-flex items-center gap-1 rounded-full bg-paper-2 px-2 py-0.5 text-[0.72rem] font-bold"><Lock size={11} />Tertutup</span>}
                 </li>
               );
             })}
           </ul>
-          <p className="mt-3 rounded-lg bg-paper px-3 py-2 text-[0.75rem] leading-relaxed text-ink-2">{roleView === "chef" ? "Koki bisa mencatat bahan terbuang & hitung ulang stok. Belanja bahan hanya untuk pemilik & wakil." : "Ruangan untuk bagian yang tertutup juga terkunci di denah 3D."}</p>
+          <p className="mx-3 mb-3 rounded-xl bg-paper px-3 py-2 text-[0.75rem] leading-relaxed text-ink-2">{roleView === "chef" ? "Koki bisa mencatat bahan terbuang & hitung ulang stok. Belanja bahan hanya untuk pemilik & wakil." : "Ruangan untuk bagian yang tertutup juga terkunci di denah 3D."}</p>
         </Card>
       </div>
 
