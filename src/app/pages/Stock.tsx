@@ -1,48 +1,99 @@
-import { lazy, Suspense, useMemo, useState } from "react";
+import { lazy, Suspense, useEffect, useId, useMemo, useState } from "react";
 import { useSearchParams } from "react-router-dom";
-import { Plus, Search, Trash2, PackageMinus, ClipboardCheck, Pencil, ShoppingBasket, AlertTriangle } from "lucide-react";
+import { Plus, Search, Trash2, PackageMinus, ClipboardCheck, Pencil, ShoppingBasket, AlertTriangle, CircleCheckBig, TrendingDown, PackageX, Boxes, History, Coins, ChefHat } from "lucide-react";
 import { useWs, act, useMe } from "../../store/ws";
 import type { Ingredient, IngredientCategory, Unit, MoveType } from "../../domain/types";
 import { ingredientState, ING_STATE_LABEL, reservedMap, staffName, unitsOf, ingCatsOf, type IngState } from "../../domain/logic";
 import { useCart } from "../parts/shop";
 const ShoppingTab = lazy(() => import("./Shopping"));
 import { canEdit } from "../../domain/roles";
-import { Badge, Button, Empty, Field, Input, LinkButton, Modal, PageHead, Segmented, Select, Card, CardHead } from "../../ui/kit";
+import { Button, Empty, Field, Input, LinkButton, Modal, PageHead, Select, Card, CardHead } from "../../ui/kit";
 import { ago, cx, money, num, qtyUnit, uid } from "../../lib/format";
 import { toast } from "../../store/toast";
 
 export const STATE_TONE: Record<IngState, "good" | "warn" | "bad"> = { ok: "good", low: "warn", below: "bad", empty: "bad" };
 const MOVE_LABEL: Record<MoveType, string> = { purchase: "Belanja", usage: "Dipakai masak", waste: "Terbuang", adjust: "Hitung ulang" };
 
-/** Persediaan & belanja dalam satu halaman: tab Stok, Belanja, dan Riwayat stok. */
+/** Warna status stok: [terang, pekat, latar lembut]. */
+const STATE_COL: Record<IngState, [string, string, string]> = {
+  ok: ["#5fcf4e", "#17a463", "#dcf5e3"],
+  low: ["#ffd977", "#e0951f", "#fff1c9"],
+  below: ["#f49aa8", "#e0566e", "#fde3e8"],
+  empty: ["#ff8f8f", "#c8364a", "#ffe0e0"],
+};
+const STATE_ICON: Record<IngState, typeof CircleCheckBig> = { ok: CircleCheckBig, low: TrendingDown, below: AlertTriangle, empty: PackageX };
+const STATE_SUB: Record<IngState, string> = { ok: "Di atas batas aman", low: "Mendekati batas aman", below: "Segera belanja", empty: "Menu terkait ikut habis" };
+/** Warna tiap kategori bahan: [terang, pekat, latar]. Kategori buatan sendiri memakai warna "lain". */
+const ING_TINT: Record<string, [string, string, string]> = {
+  all: ["#5fcf4e", "#17a463", "#e8f7e3"],
+  Protein: ["#ff9b85", "#d4553b", "#ffe8e1"],
+  "Sayur & buah": ["#8fdc6a", "#3c9a2a", "#ebf8e2"],
+  "Bumbu & rempah": ["#ffb36b", "#d86f1f", "#fff0dd"],
+  "Bahan pokok": ["#ffd977", "#c98a12", "#fff7d6"],
+  Minuman: ["#7cc2f0", "#2f78c8", "#e4f2fb"],
+  Kemasan: ["#c3a6f2", "#7b55c9", "#f1eafc"],
+  lain: ["#6fd3c4", "#14897d", "#e0f6f2"],
+};
+const tintOf = (c: string) => ING_TINT[c] || ING_TINT.lain;
+
+const TABS = [
+  { v: "stok", label: "Rak bahan", short: "Rak", I: Boxes, c: ["#5fcf4e", "#17a463", "#dcf5e3"] },
+  { v: "belanja", label: "Belanja", short: "Belanja", I: ShoppingBasket, c: ["#ffd977", "#e0951f", "#fff1c9"] },
+  { v: "riwayat", label: "Riwayat stok", short: "Riwayat", I: History, c: ["#7cc2f0", "#3d7fd6", "#e1ebf4"] },
+] as const;
+
+/** Persediaan & belanja dalam satu halaman: tab Rak bahan, Belanja, dan Riwayat stok. */
 export default function Stock() {
   const [sp, setSp] = useSearchParams();
   const tab = (sp.get("tab") as "stok" | "belanja" | "riwayat") || "stok";
   const setTab = (t: string) => { const n = new URLSearchParams(sp); if (t === "stok") n.delete("tab"); else n.set("tab", t); setSp(n, { replace: true }); };
   const ws = useWs((s) => s.ws)!;
+  const me = useMe()!;
+  const [newSeq, setNewSeq] = useState(0);
   const cartN = useCart((s) => Object.values(s.lines).reduce((a, b) => a + b, 0));
   const warn = ws.ingredients.filter((i) => ingredientState(i) !== "ok").length;
+  const count = { stok: warn, belanja: cartN, riwayat: 0 } as Record<string, number>;
+  const actions = tab === "stok" ? <>
+    {warn > 0 && <Button variant="brass" icon={<ShoppingBasket size={17} />} onClick={() => setTab("belanja")}>Belanja {warn}<span className="max-sm:hidden">&nbsp;bahan</span></Button>}
+    {canEdit(me.role, "menu") && <Button icon={<Plus size={17} />} onClick={() => setNewSeq((n) => n + 1)}>Bahan baru</Button>}
+  </> : undefined;
   return (
     <div>
-      <PageHead how={["Isi gudang berkurang sendiri setiap kali koki menekan Masak.", "Bahan yang jatuh di bawah batas aman otomatis masuk daftar belanja.", "Belanja langsung dari sini atau berjalan ke pasar swalayan 3D. Biayanya masuk Buku kas."]} eyebrow="Mengelola" title="Stok & belanja" desc="Gudang mengikuti dapur: bahan berkurang saat dimasak, bertambah saat dibeli. Semua belanja tercatat ke Buku kas." />
-      <div className="mb-5"><Segmented label="Bagian persediaan" value={tab} onChange={setTab} options={[{ value: "stok", label: "Stok bahan", count: warn || undefined }, { value: "belanja", label: "Belanja", count: cartN || undefined }, { value: "riwayat", label: "Riwayat stok" }]} /></div>
+      <PageHead actions={actions} how={["Isi gudang berkurang sendiri setiap kali koki menekan Masak.", "Bahan yang jatuh di bawah batas aman otomatis masuk daftar belanja.", "Belanja langsung dari sini atau berjalan ke pasar swalayan 3D. Biayanya masuk Buku kas."]} eyebrow="Mengelola" title="Stok & belanja" desc="Setiap bahan adalah satu toples di rak: isinya turun saat dimasak dan naik saat dibeli. Semua belanja tercatat ke Buku kas." />
+      <div role="tablist" aria-label="Bagian persediaan" className="mb-5 grid grid-cols-3 gap-2 sm:gap-3">
+        {TABS.map((t) => {
+          const on = tab === t.v;
+          return (
+            <button key={t.v} type="button" role="tab" aria-selected={on} onClick={() => setTab(t.v)}
+              className={cx("flex min-w-0 items-center gap-2.5 rounded-[20px] p-2.5 text-left ring-1 transition-all sm:p-3", on ? "text-white shadow-[0_14px_28px_-16px_var(--c)] ring-transparent" : "bg-card ring-line hover:ring-line-2")}
+              style={{ ["--c" as any]: t.c[1], background: on ? `linear-gradient(135deg, ${t.c[0]}, ${t.c[1]})` : undefined }}>
+              <span className={cx("grid size-9 shrink-0 place-items-center rounded-2xl max-sm:hidden", on && "bg-white/25")} style={on ? undefined : { background: t.c[2], color: t.c[1] }}><t.I size={18} /></span>
+              <span className="min-w-0 flex-1 text-[0.875rem] leading-tight font-bold sm:text-[0.9375rem]"><span className="sm:hidden">{t.short}</span><span className="max-sm:hidden">{t.label}</span></span>
+              {count[t.v] > 0 && <span className={cx("grid h-6 min-w-6 shrink-0 place-items-center rounded-full px-1.5 text-[0.75rem] font-bold num", on ? "bg-white/25" : "text-white")} style={on ? undefined : { background: t.c[1] }}>{count[t.v]}</span>}
+            </button>
+          );
+        })}
+      </div>
       {tab === "belanja" ? <Suspense fallback={null}><ShoppingTab /></Suspense>
         : tab === "riwayat" ? <Card><CardHead title="Riwayat keluar-masuk stok" desc="Belanja, pemakaian masak, bahan terbuang, dan hitung ulang." /><MoveList /></Card>
-        : <StockTab onShop={() => setTab("belanja")} />}
+        : <StockTab newSeq={newSeq} />}
     </div>
   );
 }
 
-function StockTab({ onShop }: { onShop: () => void }) {
+function StockTab({ newSeq }: { newSeq: number }) {
   const ws = useWs((s) => s.ws)!;
   const me = useMe()!;
   const edit = canEdit(me.role, "persediaan");
   const [q, setQ] = useState("");
-  const [f, setF] = useState<"all" | "warn" | IngState>("all");
+  const [f, setF] = useState<"all" | IngState>("all");
   const [cat, setCat] = useState<IngredientCategory | "all">("all");
   const [draft, setDraft] = useState<{ item: Ingredient; isNew: boolean } | null>(null);
   const [adj, setAdj] = useState<{ ing: Ingredient; mode: "waste" | "count" } | null>(null);
   const [hist, setHist] = useState<Ingredient | null>(null);
+  useEffect(() => {
+    if (newSeq) setDraft({ isNew: true, item: { id: uid("i"), name: "", unit: "g", category: "Bahan pokok", stock: 0, safeMin: 0, costPerUnit: 0, pack: { size: 1000, label: "1 kg", price: 0 } } });
+  }, [newSeq]);
   const reserved = useMemo(() => reservedMap(ws), [ws]);
   const counts = useMemo(() => {
     const c = { ok: 0, low: 0, below: 0, empty: 0 } as Record<IngState, number>;
@@ -50,69 +101,74 @@ function StockTab({ onShop }: { onShop: () => void }) {
     return c;
   }, [ws.ingredients]);
   const usedBy = (id: string) => ws.menu.filter((m) => m.recipe.some((r) => r.ingredientId === id));
+  const cats = ingCatsOf(ws).filter((c) => ws.ingredients.some((i) => i.category === c));
   const list = ws.ingredients
     .filter((i) => (cat === "all" || i.category === cat) && (!q || i.name.toLowerCase().includes(q.toLowerCase())))
-    .filter((i) => { const s = ingredientState(i); return f === "all" ? true : f === "warn" ? s !== "ok" : s === f; })
+    .filter((i) => f === "all" || ingredientState(i) === f)
     .sort((a, b) => order(ingredientState(a)) - order(ingredientState(b)) || a.name.localeCompare(b.name));
   const value = ws.ingredients.reduce((t, i) => t + i.stock * i.costPerUnit, 0);
-  const warn = counts.low + counts.below + counts.empty;
 
   return (
     <div>
-      <div className="mb-4 flex flex-wrap items-center justify-end gap-2 md:relative md:-mt-[65px] md:mb-6 md:ml-auto md:w-fit">
-        {warn > 0 && <Button variant="brass" icon={<ShoppingBasket size={17} />} onClick={onShop}>Belanja {warn} bahan</Button>}
-        {canEdit(me.role, "menu") && <Button variant="secondary" icon={<Plus size={17} />} onClick={() => setDraft({ isNew: true, item: { id: uid("i"), name: "", unit: "g", category: "Bahan pokok", stock: 0, safeMin: 0, costPerUnit: 0, pack: { size: 1000, label: "1 kg", price: 0 } } })}>Bahan baru</Button>}
-      </div>
-      <div className="mb-5 grid grid-cols-2 gap-3 md:grid-cols-4">
-        <SumTile label="Aman" value={counts.ok} tone="good" active={f === "ok"} onClick={() => setF(f === "ok" ? "all" : "ok")} sub="Di atas batas aman" />
-        <SumTile label="Menipis" value={counts.low} tone="warn" active={f === "low"} onClick={() => setF(f === "low" ? "all" : "low")} sub="Mendekati batas aman" />
-        <SumTile label="Di bawah batas aman" value={counts.below} tone="bad" active={f === "below"} onClick={() => setF(f === "below" ? "all" : "below")} sub="Segera belanja" />
-        <SumTile label="Habis" value={counts.empty} tone="bad" active={f === "empty"} onClick={() => setF(f === "empty" ? "all" : "empty")} sub="Menu terkait otomatis habis" />
+      <div className="mb-5 grid grid-cols-2 gap-2 sm:gap-3 lg:grid-cols-4">
+        {(["ok", "low", "below", "empty"] as IngState[]).map((st) => (
+          <SumTile key={st} st={st} value={counts[st]} active={f === st} onClick={() => setF(f === st ? "all" : st)} />
+        ))}
       </div>
       <div className="mb-4 flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-        <div className="flex flex-wrap items-center gap-2">
-          <Segmented label="Saring stok" value={f === "all" || f === "warn" ? f : "all"} onChange={(v) => setF(v as any)} options={[{ value: "all", label: "Semua", count: ws.ingredients.length }, { value: "warn", label: "Perlu perhatian", count: warn }]} />
-          <Select aria-label="Kategori bahan" value={cat} onChange={(e) => setCat(e.target.value as any)} className="h-[46px] w-auto min-w-[160px]"><option value="all">Semua kategori</option>{ingCatsOf(ws).map((c) => <option key={c}>{c}</option>)}</Select>
+        <div role="radiogroup" aria-label="Kategori bahan" className="flex flex-wrap gap-2">
+          {(["all", ...cats] as string[]).map((c) => {
+            const on = cat === c;
+            const n = c === "all" ? ws.ingredients.length : ws.ingredients.filter((i) => i.category === c).length;
+            const col = c === "all" ? ING_TINT.all : tintOf(c);
+            return (
+              <button key={c} type="button" role="radio" aria-checked={on} onClick={() => setCat(c as any)}
+                className={cx("inline-flex items-center gap-2 rounded-full py-1.5 pr-2 pl-3.5 text-[0.875rem] font-bold ring-1 transition-all", on ? "text-white ring-transparent" : "bg-card text-ink-2 ring-line hover:ring-line-2")}
+                style={on ? { background: `linear-gradient(135deg, ${col[0]}, ${col[1]})` } : undefined}>
+                {c === "all" ? "Semua rak" : c}
+                <span className={cx("grid h-6 min-w-6 place-items-center rounded-full px-1.5 text-[0.75rem] num", on ? "bg-white/25" : "bg-paper-2")}>{n}</span>
+              </button>
+            );
+          })}
         </div>
-        <div className="flex items-center gap-3">
-          <p className="hidden text-[0.8125rem] text-ink-3 xl:block">Nilai stok ± <b className="text-ink num">{money(value)}</b></p>
-          <label className="relative block w-full lg:w-64"><span className="sr-only">Cari bahan</span><Search size={17} className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-ink-3" /><input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Cari bahan…" className="h-10 w-full rounded-md border border-line-2 bg-card pr-3 pl-9 text-[0.9rem] field-ring" /></label>
+        <div className="flex flex-col gap-2 sm:flex-row sm:items-center lg:shrink-0">
+          <p className="inline-flex h-11 items-center gap-2 rounded-full bg-card px-4 text-[0.8125rem] text-ink-2 ring-1 ring-line"><Coins size={16} style={{ color: "#e0951f" }} />Nilai stok <b className="text-ink num">{money(value)}</b></p>
+          <label className="relative block sm:flex-1 lg:w-60 lg:flex-none"><span className="sr-only">Cari bahan</span><Search size={17} className="pointer-events-none absolute top-1/2 left-3.5 -translate-y-1/2 text-ink-3" /><input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Cari bahan…" className="h-11 w-full rounded-full border border-line-2 bg-card pr-4 pl-10 text-[0.9rem] field-ring" /></label>
         </div>
       </div>
       {!list.length ? <Empty title="Tidak ada bahan di sini" desc="Ubah saringan atau tambah bahan baru." /> : (
-        <div className="card overflow-hidden @container">
-          <div className="hidden grid-cols-[minmax(0,1.5fr)_minmax(0,2fr)_150px_auto] gap-4 border-b border-line bg-paper px-4 py-2.5 text-[0.75rem] font-semibold tracking-wide text-ink-3 uppercase @5xl:grid">
-            <span>Bahan</span><span>Stok terhadap batas aman</span><span>Status</span><span className="text-right">Tindakan</span>
-          </div>
-          <ul className="divide-y divide-line">
+        <div className="@container">
+          <ul className="grid gap-3 @2xl:grid-cols-2 @5xl:grid-cols-3">
             {list.map((i) => {
               const s = ingredientState(i);
-              const pct = Math.min(100, i.safeMin ? (i.stock / (i.safeMin * 3)) * 100 : 100);
-              const safePct = Math.min(100, 100 / 3);
               const res = reserved[i.id] || 0;
               const menus = usedBy(i.id);
+              const tint = tintOf(i.category);
+              const col = STATE_COL[s];
               return (
-                <li key={i.id} className="grid gap-3 px-4 py-3.5 @xl:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)] @xl:items-center @5xl:grid-cols-[minmax(0,1.5fr)_minmax(0,2fr)_150px_auto] @5xl:gap-4">
-                  <div className="min-w-0">
-                    <button type="button" onClick={() => setHist(i)} className="text-left font-semibold hover:text-forest hover:underline" title="Lihat riwayat stok">{i.name}</button>
-                    <p className="line-clamp-2 text-[0.8125rem] text-ink-3">{i.category} · dipakai {menus.length ? menus.slice(0, 2).map((m) => m.name).join(", ") + (menus.length > 2 ? ` +${menus.length - 2}` : "") : "belum di resep mana pun"}</p>
-                  </div>
-                  <div>
-                    <div className="flex items-baseline justify-between text-[0.8125rem]">
-                      <span className="num font-semibold text-ink">{qtyUnit(i.stock, i.unit)}</span>
-                      <span className="text-ink-3">aman ≥ {qtyUnit(i.safeMin, i.unit)}{res > 0 && <> · dipesan {qtyUnit(res, i.unit)}</>}</span>
+                <li key={i.id} className="flex flex-col overflow-hidden rounded-[24px] bg-card ring-1 ring-line transition-shadow hover:shadow-[0_20px_40px_-28px_rgba(30,70,30,.6)]">
+                  <div className="flex gap-3 p-4">
+                    <div className="grid w-[76px] shrink-0 place-items-center rounded-[18px] py-1.5" style={{ background: `radial-gradient(circle at 50% 80%, #ffffffcc 0 30%, transparent 70%), ${tint[2]}` }}>
+                      <Jar stock={i.stock} safe={i.safeMin} state={s} lid={tint[1]} label={`Stok ${i.name}: ${qtyUnit(i.stock, i.unit)}, batas aman ${qtyUnit(i.safeMin, i.unit)}`} />
                     </div>
-                    <div className="relative mt-1.5 h-2 rounded-full bg-line" role="meter" aria-valuemin={0} aria-valuemax={i.safeMin * 3} aria-valuenow={i.stock} aria-label={`Stok ${i.name}`}>
-                      <div className={cx("h-full rounded-full transition-[width] duration-500", s === "ok" ? "bg-ok" : s === "low" ? "bg-warn" : "bg-bad")} style={{ width: `${Math.max(pct, i.stock > 0 ? 3 : 0)}%` }} />
-                      <span className="absolute -top-0.5 h-3 w-0.5 bg-ink/60" style={{ left: `${safePct}%` }} title="Batas aman" />
+                    <div className="min-w-0 flex-1">
+                      <div className="flex flex-wrap items-start justify-between gap-1.5">
+                        <span className="rounded-full px-2.5 py-0.5 text-[0.72rem] font-bold whitespace-nowrap" style={{ background: tint[2], color: tint[1] }}>{i.category}</span>
+                        <span className="inline-flex shrink-0 items-center gap-1 rounded-full px-2 py-0.5 text-[0.72rem] font-bold whitespace-nowrap" style={{ background: col[2], color: col[1] }}><span className="size-1.5 rounded-full" style={{ background: col[1] }} />{ING_STATE_LABEL[s]}</span>
+                      </div>
+                      <button type="button" onClick={() => setHist(i)} className="mt-1.5 block max-w-full text-left font-display text-[1.15rem] leading-snug hover:text-forest hover:underline" title="Lihat riwayat stok">{i.name}</button>
+                      <p className="mt-0.5 font-display text-[1.45rem] leading-none num" style={{ color: s === "ok" ? undefined : col[1] }}>{qtyUnit(i.stock, i.unit)}</p>
+                      <p className="mt-1 text-[0.8125rem] text-ink-3">Aman ≥ <span className="num">{qtyUnit(i.safeMin, i.unit)}</span>{res > 0 && <> · dipesan <span className="num">{qtyUnit(res, i.unit)}</span></>}</p>
+                      <p className="mt-1.5 line-clamp-2 text-[0.8125rem] text-ink-2">{menus.length ? <>Untuk {menus.slice(0, 2).map((m) => m.name).join(", ")}{menus.length > 2 && ` +${menus.length - 2}`}</> : <span className="text-ink-3">Belum dipakai di resep mana pun</span>}</p>
                     </div>
                   </div>
-                  <div><Badge tone={STATE_TONE[s]} dot>{ING_STATE_LABEL[s]}</Badge></div>
-                  <div className="flex flex-wrap gap-1 @xl:justify-end">
-                    {edit && <Button size="sm" variant="ghost" icon={<PackageMinus size={14} />} onClick={() => setAdj({ ing: i, mode: "waste" })}>Buang</Button>}
-                    {edit && <Button size="sm" variant="ghost" icon={<ClipboardCheck size={14} />} onClick={() => setAdj({ ing: i, mode: "count" })}>Hitung ulang</Button>}
-                    {canEdit(me.role, "menu") && <Button size="sm" variant="ghost" icon={<Pencil size={14} />} onClick={() => setDraft({ isNew: false, item: structuredClone(i) })}>Ubah</Button>}
-                  </div>
+                  {(edit || canEdit(me.role, "menu")) && (
+                    <div className="mt-auto flex flex-wrap gap-1 border-t border-dashed border-line px-3 py-2">
+                      {edit && <Button size="sm" variant="ghost" icon={<PackageMinus size={14} />} onClick={() => setAdj({ ing: i, mode: "waste" })}>Buang</Button>}
+                      {edit && <Button size="sm" variant="ghost" icon={<ClipboardCheck size={14} />} onClick={() => setAdj({ ing: i, mode: "count" })}>Hitung ulang</Button>}
+                      {canEdit(me.role, "menu") && <Button size="sm" variant="ghost" icon={<Pencil size={14} />} onClick={() => setDraft({ isNew: false, item: structuredClone(i) })}>Ubah</Button>}
+                    </div>
+                  )}
                 </li>
               );
             })}
@@ -129,15 +185,60 @@ function StockTab({ onShop }: { onShop: () => void }) {
 }
 const order = (s: IngState) => ({ empty: 0, below: 1, low: 2, ok: 3 }[s]);
 
-function SumTile({ label, value, tone, active, onClick, sub }: { label: string; value: number; tone: "good" | "warn" | "bad"; active: boolean; onClick: () => void; sub?: string }) {
+/** Toples kaca: tinggi isi = stok terhadap 3× batas aman, garis putus-putus = batas aman. */
+function Jar({ stock, safe, state, lid, label }: { stock: number; safe: number; state: IngState; lid: string; label: string }) {
+  const id = useId().replace(/:/g, "");
+  const cap = Math.max(safe * 3, stock, 1);
+  const top = 26, bot = 94, h = bot - top;
+  const fill = stock > 0 ? Math.max(0.06, Math.min(1, stock / cap)) : 0;
+  const y = bot - h * fill;
+  const safeY = bot - h * Math.min(1, safe / cap);
+  const [c0, c1] = STATE_COL[state];
   return (
-    <button type="button" onClick={onClick} aria-pressed={active} className={cx("card px-4 py-3 text-left transition-colors hover:border-ink-3", active && "border-forest ring-2 ring-forest/15")}>
-      <span className="flex items-center gap-2 text-[0.8125rem] font-semibold text-ink-2"><span className={cx("size-2 rounded-full", tone === "good" ? "bg-ok" : tone === "warn" ? "bg-warn" : "bg-bad")} />{label}</span>
-      <span className="mt-1 block font-display text-[1.75rem] leading-none num">{value}</span>
-      {sub && <span className="mt-1 block text-[0.75rem] text-ink-3">{sub}</span>}
+    <svg viewBox="0 0 64 100" className="h-[96px] w-auto drop-shadow-[0_8px_10px_rgba(40,60,40,.18)]" role="img" aria-label={label}>
+      <defs>
+        <clipPath id={`b${id}`}><rect x="7" y={top - 4} width="50" height={h + 4} rx="12" /></clipPath>
+        <linearGradient id={`f${id}`} x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor={c0} /><stop offset="1" stopColor={c1} /></linearGradient>
+      </defs>
+      <rect x="7" y={top - 4} width="50" height={h + 4} rx="12" fill="#ffffff" fillOpacity="0.75" stroke="#cfd9d0" strokeWidth="1.5" />
+      <g clipPath={`url(#b${id})`}>
+        {fill > 0 && <>
+          <rect x="0" y={y} width="64" height={bot - y + 4} fill={`url(#f${id})`} />
+          <ellipse cx="32" cy={y} rx="26" ry="3" fill={c0} />
+          {[14, 27, 41, 48, 21, 36].map((x, k) => <circle key={k} cx={x} cy={y + 8 + ((k * 7) % Math.max(4, bot - y - 10))} r={k % 2 ? 1.6 : 2.2} fill="#fff" fillOpacity="0.35" />)}
+        </>}
+      </g>
+      {safe > 0 && <line x1="9" x2="55" y1={safeY} y2={safeY} stroke="#36443b" strokeOpacity="0.55" strokeWidth="1.3" strokeDasharray="3 2.5" />}
+      <rect x="12" y={top} width="5" height={h - 10} rx="2.5" fill="#fff" fillOpacity="0.6" />
+      <rect x="11" y="11" width="42" height="9" rx="3" fill="#e9efe9" stroke="#cfd9d0" strokeWidth="1.2" />
+      <rect x="9" y="3" width="46" height="10" rx="4" fill={lid} />
+      <rect x="13" y="5" width="16" height="2.4" rx="1.2" fill="#fff" fillOpacity="0.45" />
+    </svg>
+  );
+}
+
+function SumTile({ st, value, active, onClick }: { st: IngState; value: number; active: boolean; onClick: () => void }) {
+  const c = STATE_COL[st]; const I = STATE_ICON[st];
+  return (
+    <button type="button" onClick={onClick} aria-pressed={active}
+      className={cx("flex min-w-0 items-center gap-3 rounded-[20px] p-3 text-left ring-1 transition-all", active ? "text-white shadow-[0_14px_28px_-16px_var(--c)] ring-transparent" : "bg-card ring-line hover:ring-line-2")}
+      style={{ ["--c" as any]: c[1], background: active ? `linear-gradient(135deg, ${c[0]}, ${c[1]})` : undefined }}>
+      <span className={cx("grid size-10 shrink-0 place-items-center rounded-2xl", active && "bg-white/25")} style={active ? undefined : { background: c[2], color: c[1] }}><I size={19} /></span>
+      <span className="min-w-0 flex-1">
+        <span className={cx("block text-[0.8125rem] leading-tight font-bold", active ? "text-white/90" : "text-ink-2")}>{ING_STATE_LABEL[st]}</span>
+        <span className="block font-display text-[1.5rem] leading-none num">{value}</span>
+        <span className={cx("mt-0.5 block text-[0.72rem] leading-tight max-sm:hidden", active ? "text-white/85" : "text-ink-3")}>{STATE_SUB[st]}</span>
+      </span>
     </button>
   );
 }
+
+const MOVE_STYLE: Record<MoveType, { I: typeof Boxes; c: [string, string] }> = {
+  purchase: { I: ShoppingBasket, c: ["#17a463", "#dcf5e3"] },
+  usage: { I: ChefHat, c: ["#d86f1f", "#fff0dd"] },
+  waste: { I: Trash2, c: ["#e0566e", "#fde3e8"] },
+  adjust: { I: ClipboardCheck, c: ["#3d7fd6", "#e1ebf4"] },
+};
 
 export function MoveList({ ingredientId, unit }: { ingredientId?: string; unit?: Unit }) {
   const ws = useWs((s) => s.ws)!;
@@ -150,8 +251,9 @@ export function MoveList({ ingredientId, unit }: { ingredientId?: string; unit?:
         const g = ings.get(m.ingredientId);
         const u = unit || g?.unit || "g";
         return (
-          <li key={m.id} className="flex items-start justify-between gap-3 py-2.5">
-            <div className="min-w-0">
+          <li key={m.id} className="flex items-start gap-3 py-2.5">
+            {(() => { const v = MOVE_STYLE[m.type]; return <span className="mt-0.5 grid size-9 shrink-0 place-items-center rounded-xl" style={{ background: v.c[1], color: v.c[0] }}><v.I size={16} /></span>; })()}
+            <div className="min-w-0 flex-1">
               <p className="text-[0.875rem] font-semibold">{!ingredientId && g ? `${g.name} · ` : ""}{MOVE_LABEL[m.type]}</p>
               <p className="text-[0.8125rem] text-ink-3">{m.note} · {staffName(ws, m.by)} · {ago(m.at)}</p>
             </div>

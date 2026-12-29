@@ -1,4 +1,4 @@
-import type { Ingredient, MenuItem, WorkspaceState, Staff, Floor, Table, Bill, Order, FinanceEntry, Purchase, Settings, Site, PayMethod, Loyalty, Member } from "./types.js";
+import type { Ingredient, MenuItem, WorkspaceState, Staff, Floor, Table, Bill, Order, FinanceEntry, Purchase, Settings, Site, PayMethod, Loyalty, Member, StockMove } from "./types.js";
 import { DEFAULT_LOYALTY, tierOf, voucherCode } from "./loyalty.js";
 import { defaultSite } from "./site-default.js";
 
@@ -7,7 +7,7 @@ const H = 3600000, M = 60000, D = 86400000;
 export const DEMO_NAME = "Le Calme";
 export const DEMO_DOMAIN = "lecalme.id";
 /** Versi data contoh. Naikkan bila isi contoh berubah, supaya demo lama di perangkat diganti yang baru. */
-export const SEED_REV = 2;
+export const SEED_REV = 3;
 /** Awal hari dalam WIB (UTC+7), dalam milidetik UTC: sama di server (UTC) maupun di HP. */
 const wibDayStart = (t: number) => t - ((t + 7 * 3_600_000) % 86_400_000);
 
@@ -424,12 +424,13 @@ export function seedDemo(id: string, now = Date.now()): WorkspaceState {
     items: [mkItem("o-b5", 0, "m-migor", 2, "served", now - 62 * M, { chefId: "s-chef2", waiterId: "s-waiter2" }), mkItem("o-b5", 1, "m-sate", 1, "served", now - 62 * M, { chefId: "s-chef", waiterId: "s-waiter2" }), mkItem("o-b5", 2, "m-esteh", 3, "served", now - 62 * M, { chefId: "s-chef2", waiterId: "s-waiter2" })] });
   finance.push({ id: "f-today2", type: "in", category: "Penjualan", amount: B5_TOTAL, method: "debit", note: `T-${String(billNo).padStart(4, "0")} · Meja B5`, ref: "b-b5", at: now - 3 * M, by: "s-cashier", auto: true });
 
+  const moves = seedMoves(ingredients, menu, purchases, now);
   const s: WorkspaceState = {
     demo: true, seedRev: SEED_REV,
     v: 1, id, createdAt: now,
     settings: { ...defaultSettings(), ingCategories: ["Kebersihan"] },
     staff, floors, tables: tables.map((t) => (t.id === "t-A4" ? { ...t, needsCleaning: true } : t)),
-    ingredients, menu, bills, orders, moves: [], purchases, finance: finance.sort((a, b) => b.at - a.at),
+    ingredients, menu, bills, orders, moves, purchases, finance: finance.sort((a, b) => b.at - a.at),
     notices: [], site: defaultSite(DEMO_NAME),
     counters: { order: orderNo, bill: billNo, purchase: purchaseNo, voucher: 2 },
     loyalty: seedLoyalty(now),
@@ -451,6 +452,54 @@ export function seedDemo(id: string, now = Date.now()): WorkspaceState {
 }
 
 /** Program loyalitas contoh: tiga tingkat, hadiah tukar poin, promo terjadwal, dan member dengan riwayat. */
+/**
+ * Riwayat stok contoh 6 hari terakhir. Dihitung maju dari saldo awal supaya setiap baris "sisa"
+ * konsisten dan saldo terakhir sama persis dengan stok sekarang.
+ */
+function seedMoves(ings: Ingredient[], menu: MenuItem[], purchases: Purchase[], now: number): StockMove[] {
+  const H = 3_600_000, D = 24 * H;
+  const cooks = ["s-chef", "s-chef2"];
+  type Ev = { at: number; type: StockMove["type"]; delta: number; note: string; by: string; ref?: string };
+  const out: StockMove[] = [];
+  ings.forEach((g, gi) => {
+    const dishes = menu.filter((m) => m.recipe.some((r) => r.ingredientId === g.id));
+    const ev: Ev[] = [];
+    // pemakaian masak: 2 kali per hari untuk bahan yang ada di resep
+    if (dishes.length) for (let d = 5; d >= 0; d--) for (const hr of [12, 19]) {
+      const at = now - d * D - (d === 0 ? 2 * H : 0) - (hr === 12 ? 7 * H : 0) - ((gi * 7) % 50) * 60_000;
+      if (at > now - 20 * 60_000) continue;
+      const dish = dishes[(d + hr + gi) % dishes.length];
+      const per = dish.recipe.find((r) => r.ingredientId === g.id)!.qty;
+      const n = 2 + ((d * 3 + gi + hr) % 4);
+      ev.push({ at, type: "usage", delta: -per * n, note: `${n}× ${dish.name}`, by: cooks[(d + gi) % 2] });
+    }
+    // belanja dari nota pembelian yang memuat bahan ini
+    purchases.filter((p) => p.at > now - 6 * D).forEach((p) => p.lines.filter((l) => l.ingredientId === g.id).forEach((l) => ev.push({ at: p.at, type: "purchase", delta: l.packs * l.packSize, note: `${p.no} · ${p.supplier}`, by: p.by, ref: p.id })));
+    if (gi % 9 === 4) ev.push({ at: now - 2 * D - 3 * H, type: "waste", delta: -Math.max(1, Math.round(g.safeMin * 0.25)), note: "Basi / busuk", by: "s-deputy" });
+    if (gi % 11 === 2) ev.push({ at: now - 4 * D - 1 * H, type: "adjust", delta: Math.max(1, Math.round(g.safeMin * 0.1)), note: "Stok opname mingguan", by: "s-owner" });
+    if (!ev.length) return;
+    ev.sort((a, b) => a.at - b.at);
+    const sum = ev.reduce((t, e) => t + e.delta, 0);
+    let bal = g.stock - sum;
+    // saldo awal tidak boleh negatif: tambahkan belanja pembuka di awal periode bila perlu
+    if (bal < 0) { const k = Math.ceil(-bal / g.pack.size); ev.unshift({ at: now - 6 * D, type: "purchase", delta: k * g.pack.size, note: `Belanja awal pekan · ${k}× ${g.pack.label}`, by: "s-owner" }); bal += k * g.pack.size; }
+    // lewati baris yang membuat saldo sementara di bawah nol (urutan pemakaian vs belanja)
+    for (const e of ev) {
+      if (bal + e.delta < 0) { bal += 0; continue; }
+      bal += e.delta;
+      out.push({ id: `mv-${g.id}-${out.length}`, ingredientId: g.id, type: e.type, delta: round2(e.delta), balance: round2(bal), note: e.note, ref: e.ref, at: e.at, by: e.by });
+    }
+    // jaga saldo terakhir = stok sekarang
+    const last = out[out.length - 1];
+    if (last && last.ingredientId === g.id && Math.abs(last.balance - g.stock) > 1e-6) {
+      const fix = round2(g.stock - last.balance);
+      if (Math.abs(fix) > 1e-6) out.push({ id: `mv-${g.id}-${out.length}`, ingredientId: g.id, type: "adjust", delta: fix, balance: g.stock, note: "Selisih hitung", at: Math.min(now - 30 * 60_000, last.at + H), by: "s-owner" });
+    }
+  });
+  return out.sort((a, b) => b.at - a.at);
+}
+const round2 = (x: number) => Math.round(x * 100) / 100;
+
 export const DEMO_MEMBERS: [string, string, string, string, number, number][] = [
   // id, nama, email, HP, total belanja, kunjungan
   ["c-nathania", "Nathania Gunawan", "nathania@contoh.id", "081355500101", 286000, 4],
