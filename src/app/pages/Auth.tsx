@@ -63,14 +63,14 @@ export default function Auth() {
 function BrandPanel({ mode }: { mode: "masuk" | "daftar" }) {
   return (
     <aside className="relative hidden overflow-hidden bg-[radial-gradient(120%_90%_at_15%_0%,#6a1830,#2c0d19_55%,#150a10)] text-[#f6ecdd] lg:sticky lg:top-0 lg:flex lg:h-dvh lg:flex-col lg:px-10 lg:py-8 xl:px-14 [@media(max-height:700px)]:lg:py-6">
-      <div aria-hidden className="pointer-events-none absolute -top-40 -right-40 size-[520px] rounded-full border border-[#d39a6a]/15" />
-      <div aria-hidden className="pointer-events-none absolute -top-24 -right-24 size-[360px] rounded-full border border-[#d39a6a]/20" />
-      <div aria-hidden className="pointer-events-none absolute -bottom-32 -left-20 size-[420px] rounded-full bg-[#d39a6a]/[0.06] blur-3xl" />
+      <div aria-hidden className="pointer-events-none absolute -top-40 -right-40 size-[520px] rounded-full border border-[#f2b84b]/15" />
+      <div aria-hidden className="pointer-events-none absolute -top-24 -right-24 size-[360px] rounded-full border border-[#f2b84b]/20" />
+      <div aria-hidden className="pointer-events-none absolute -bottom-32 -left-20 size-[420px] rounded-full bg-[#f2b84b]/[0.06] blur-3xl" />
       <Link to="/" aria-label="Beranda Ordelia" className="relative w-fit"><Logo invert /></Link>
 
       <div className="relative my-auto min-h-0 py-8 [@media(max-height:700px)]:py-4">
         <p className="text-[0.75rem] font-semibold tracking-[0.24em] uppercase text-[#d8a878]">{mode === "masuk" ? "Selamat datang kembali" : "Mulai gratis"}</p>
-        <h1 className="mt-3 max-w-[16ch] font-display text-[clamp(2.25rem,min(3.4vw,6.2vh),3.1rem)] leading-[1.04] font-medium text-[#fcf9f3]">
+        <h1 className="mt-3 max-w-[16ch] font-display text-[clamp(2.25rem,min(3.4vw,6.2vh),3.1rem)] leading-[1.04] font-medium text-[#fbfcf6]">
           {mode === "masuk" ? "Rumah makanmu sudah menunggu." : "Buka rumah makanmu dalam dua menit."}
         </h1>
         <p className="mt-4 max-w-[44ch] text-[1rem] leading-relaxed text-[#e8d7c0] [@media(max-height:620px)]:mt-3 [@media(max-height:620px)]:text-[0.9375rem]">
@@ -92,8 +92,8 @@ function BrandPanel({ mode }: { mode: "masuk" | "daftar" }) {
           </MiniCard>
           <MiniCard className="absolute bottom-0 left-[4%] w-[50%] -rotate-[0.5deg]" icon={<Wallet size={15} />} title="Pemasukan hari ini" tag="+12%" tagTone="green">
             <div className="flex items-end justify-between gap-3">
-              <span className="font-display text-[1.35rem] leading-none font-semibold text-[#26332a]">Rp 4,2 jt</span>
-              <span aria-hidden className="flex h-7 items-end gap-[3px]">{[40, 62, 48, 75, 58, 90, 100].map((h, i) => <span key={i} style={{ height: `${h}%` }} className="w-[5px] rounded-t-[2px] bg-gradient-to-t from-[#4c6b55] to-[#d9a85a]" />)}</span>
+              <span className="font-display text-[1.35rem] leading-none font-semibold text-[#2c4a24]">Rp 4,2 jt</span>
+              <span aria-hidden className="flex h-7 items-end gap-[3px]">{[40, 62, 48, 75, 58, 90, 100].map((h, i) => <span key={i} style={{ height: `${h}%` }} className="w-[5px] rounded-t-[2px] bg-gradient-to-t from-[#5a9a40] to-[#d9a85a]" />)}</span>
             </div>
           </MiniCard>
         </div>
@@ -110,10 +110,10 @@ function BrandPanel({ mode }: { mode: "masuk" | "daftar" }) {
 
 function MiniCard({ className, icon, title, tag, tagTone, children }: { className?: string; icon: ReactNode; title: string; tag: string; tagTone: "amber" | "green"; children: ReactNode }) {
   return (
-    <div className={cx("rounded-2xl border border-[#ecdcc4] bg-[#fcf9f2] p-3.5 shadow-[0_18px_40px_-18px_rgba(0,0,0,.6)] transition duration-300 hover:-translate-y-1 hover:rotate-0", className)}>
+    <div className={cx("rounded-2xl border border-[#ecdcc4] bg-[#fbfcf6] p-3.5 shadow-[0_18px_40px_-18px_rgba(0,0,0,.6)] transition duration-300 hover:-translate-y-1 hover:rotate-0", className)}>
       <div className="mb-2 flex items-center gap-2">
-        <span className="grid size-7 place-items-center rounded-lg bg-[#e6ece2] text-[#3f5d4a]">{icon}</span>
-        <span className="min-w-0 flex-1 text-[0.8125rem] leading-tight font-semibold text-[#26332a]">{title}</span>
+        <span className="grid size-7 place-items-center rounded-lg bg-[#e7f2d8] text-[#4f8f3a]">{icon}</span>
+        <span className="min-w-0 flex-1 text-[0.8125rem] leading-tight font-semibold text-[#2c4a24]">{title}</span>
         <span className={cx("rounded-full px-2 py-0.5 text-[0.6875rem] font-semibold", tagTone === "green" ? "bg-[#e1f1e7] text-[#23704a]" : "bg-[#fbeccd] text-[#8a5a12]")}>{tag}</span>
       </div>
       {children}
@@ -126,12 +126,12 @@ function PillToggle<T extends string>({ value, onChange, options, label, size = 
   const i = Math.max(0, options.findIndex((o) => o.value === value));
   return (
     <div role="tablist" aria-label={label} className={cx("relative grid rounded-full border border-line bg-paper-2 p-1", size === "lg" ? "h-[52px]" : "h-11")} style={{ gridTemplateColumns: `repeat(${options.length}, minmax(0, 1fr))` }}>
-      <span aria-hidden className="absolute inset-y-1 left-1 rounded-full bg-[linear-gradient(135deg,#34503e,#4c6b55)] shadow-[0_8px_18px_-8px_rgba(63,93,74,.7)] transition-transform duration-300 ease-[cubic-bezier(.2,.8,.2,1)]"
+      <span aria-hidden className="absolute inset-y-1 left-1 rounded-full bg-[linear-gradient(135deg,#447f33,#5a9a40)] shadow-[0_8px_18px_-8px_rgba(79,143,58,.7)] transition-transform duration-300 ease-[cubic-bezier(.2,.8,.2,1)]"
         style={{ width: `calc((100% - 0.5rem) / ${options.length})`, transform: `translateX(${i * 100}%)` }} />
       {options.map((o) => (
         <button key={o.value} type="button" role="tab" aria-selected={o.value === value} onClick={() => onChange(o.value)}
           className={cx("relative z-10 inline-flex items-center justify-center gap-2 rounded-full font-semibold whitespace-nowrap transition-colors", size === "lg" ? "text-[1rem]" : "text-[0.9rem]",
-            o.value === value ? "text-[#fbf6ee]" : "text-ink-2 hover:text-ink")}>
+            o.value === value ? "text-[#ffffff]" : "text-ink-2 hover:text-ink")}>
           {o.icon}{o.label}
         </button>
       ))}
@@ -244,7 +244,7 @@ function Directory({ guest, onPick, opening }: { guest: boolean; onPick: (e: Dir
         {shown.map((e) => (
           <li key={e.id}>
             <button type="button" disabled={!!opening} onClick={() => onPick(e)}
-              className="group flex w-full items-center gap-3.5 rounded-2xl border border-line bg-card p-3 text-left transition duration-200 hover:-translate-y-px hover:border-[#c99a70] hover:shadow-[0_12px_28px_-16px_rgba(63,93,74,.45)] disabled:opacity-60">
+              className="group flex w-full items-center gap-3.5 rounded-2xl border border-line bg-card p-3 text-left transition duration-200 hover:-translate-y-px hover:border-[#e9b04a] hover:shadow-[0_12px_28px_-16px_rgba(79,143,58,.45)] disabled:opacity-60">
               <RestoMark e={e} />
               <span className="min-w-0 flex-1">
                 <span className="flex items-center gap-2">
@@ -290,7 +290,7 @@ function RestoMark({ e }: { e: DirEntry }) {
   if (e.demo) return <span className="grid size-12 shrink-0 place-items-center overflow-hidden rounded-xl"><LogoMark size={48} /></span>;
   if (e.logo) return <img src={e.logo} alt="" className="size-12 shrink-0 rounded-xl border border-line bg-white object-contain p-1" />;
   const ini = (e.logoText || e.name).split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]).join("").toUpperCase();
-  return <span className="grid size-12 shrink-0 place-items-center rounded-xl bg-[linear-gradient(140deg,#26332a,#4c6b55)] font-display text-[1.15rem] font-semibold text-[#f3d9a4]">{ini || "R"}</span>;
+  return <span className="grid size-12 shrink-0 place-items-center rounded-xl bg-[linear-gradient(140deg,#2c4a24,#5a9a40)] font-display text-[1.15rem] font-semibold text-[#f3d9a4]">{ini || "R"}</span>;
 }
 
 function StaffForm({ onSwitch }: { onSwitch: () => void }) {
@@ -333,7 +333,7 @@ function StaffForm({ onSwitch }: { onSwitch: () => void }) {
       </div>
 
       {me && (
-        <button type="button" onClick={() => nav("/app")} className="group flex items-center gap-3 rounded-2xl border border-[#c99a70] bg-brass-soft/60 p-3 text-left transition hover:shadow-[0_12px_28px_-16px_rgba(63,93,74,.45)]">
+        <button type="button" onClick={() => nav("/app")} className="group flex items-center gap-3 rounded-2xl border border-[#e9b04a] bg-brass-soft/60 p-3 text-left transition hover:shadow-[0_12px_28px_-16px_rgba(79,143,58,.45)]">
           <Avatar name={me.name} size={36} />
           <span className="min-w-0 flex-1"><span className="block text-[0.9375rem] font-semibold">Lanjut sebagai {me.name}</span><span className="block text-[0.8125rem] text-ink-2">Kamu masih masuk di perangkat ini.</span></span>
           <ArrowRight size={18} className="text-ink-2 transition group-hover:translate-x-0.5" />

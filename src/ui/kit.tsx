@@ -8,11 +8,11 @@ import { useToasts } from "../store/toast";
 /* ---------- Tombol ---------- */
 type Variant = "primary" | "secondary" | "ghost" | "danger" | "brass" | "quiet";
 const VAR: Record<Variant, string> = {
-  primary: "bg-forest text-[#fbf6ee] border border-transparent btn-shine",
+  primary: "bg-forest text-[#ffffff] border border-transparent btn-shine",
   secondary: "bg-card text-ink border border-line-2 hover:border-ink-3 hover:bg-paper",
   ghost: "text-ink-2 hover:text-ink hover:bg-paper-2 border border-transparent",
-  danger: "bg-card text-bad border border-[#e8c4b6] hover:bg-bad-soft",
-  brass: "bg-[#2b2119] text-[#f6efe3] border border-transparent btn-shine dark:bg-[#efe6d8] dark:text-[#2b2119]",
+  danger: "bg-card text-bad border border-[#f3c6c6] hover:bg-bad-soft",
+  brass: "bg-[image:var(--grad-blush)] text-white border border-transparent btn-shine [box-shadow:0_8px_18px_-10px_rgba(224,86,110,.8)]",
   quiet: "bg-paper-2 text-ink border border-transparent hover:bg-paper-3",
 };
 const SIZE = { sm: "h-9 px-3.5 text-[0.875rem] gap-1.5", md: "h-11 px-5 text-[0.9375rem] gap-2", lg: "h-12 px-6 text-base gap-2" };
@@ -138,9 +138,9 @@ export function Segmented<T extends string>({ value, onChange, options, label, s
       {options.map((o) => (
         <button key={o.value} role="tab" type="button" aria-selected={value === o.value} onClick={() => onChange(o.value)}
           className={cx("inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full font-semibold transition-colors", size === "sm" ? "h-8 px-2.5 text-[0.8125rem]" : "h-9 px-3 text-[0.875rem]",
-            value === o.value ? "bg-[#2b2119] text-[#f6efe3] dark:bg-[#efe6d8] dark:text-[#2b2119]" : "text-ink-2 hover:bg-card/70 hover:text-ink")}>
+            value === o.value ? "bg-forest text-white shadow-[0_6px_14px_-8px_rgba(63,120,40,.8)]" : "text-ink-2 hover:bg-card/70 hover:text-ink")}>
           {o.label}
-          {o.count !== undefined && <span className={cx("rounded-full px-1.5 text-[11px] num", value === o.value ? "bg-[#d9a877] text-[#2b2119]" : "bg-paper-3 text-ink-2")}>{o.count}</span>}
+          {o.count !== undefined && <span className={cx("rounded-full px-1.5 text-[11px] num", value === o.value ? "bg-white/25 text-white" : "bg-paper-3 text-ink-2")}>{o.count}</span>}
         </button>
       ))}
     </div>
@@ -152,11 +152,11 @@ export type Tone = "neutral" | "good" | "warn" | "bad" | "info" | "brass" | "for
 const TONE: Record<Tone, string> = {
   neutral: "bg-paper-2 text-ink-2 border-line",
   good: "bg-ok-soft text-ok border-[#c9dfcc]",
-  warn: "bg-warn-soft text-warn border-[#ead6bf]",
+  warn: "bg-warn-soft text-warn border-[#f6e6b8]",
   bad: "bg-bad-soft text-bad border-[#ecc9c1]",
   info: "bg-sky-soft text-sky border-[#c9d8e8]",
-  brass: "bg-brass-soft text-[#7d5718] border-[#e8d6b2]",
-  forest: "bg-forest-soft text-forest border-[#c8dbcf]",
+  brass: "bg-brass-soft text-[#8a5a00] border-[#f3d98f]",
+  forest: "bg-forest-soft text-forest border-[#cfe6b4]",
 };
 export function Badge({ tone = "neutral", children, dot, className }: { tone?: Tone; children: ReactNode; dot?: boolean; className?: string }) {
   return (
@@ -172,8 +172,8 @@ export function PageHead({ eyebrow, title, desc, actions, how }: { eyebrow?: str
     <>
       <header className="mb-5 flex flex-col gap-3 md:mb-6 md:flex-row md:items-end md:justify-between">
         <div className="min-w-0">
-          {eyebrow && <p className="mb-1 flex items-center gap-2 font-display text-[0.98rem] text-brass italic"><span aria-hidden className="size-1.5 rounded-full bg-current" />{eyebrow}</p>}
-          <h1 className="text-[1.875rem] leading-[1.1] font-medium md:text-[2.25rem]">{title}</h1>
+          {eyebrow && <p className="mb-2 inline-flex items-center gap-1.5 rounded-full bg-[linear-gradient(120deg,#e7f5d2,#fff1c9)] px-3 py-1 text-[0.75rem] font-extrabold tracking-wide text-forest uppercase dark:bg-[linear-gradient(120deg,#22301c,#2e2814)]"><span aria-hidden className="size-1.5 rounded-full bg-[#e4566e]" />{eyebrow}</p>}
+          <h1 className="text-[2rem] leading-[1.08] md:text-[2.5rem]">{title}</h1>
           {desc && <p className="mt-2 max-w-[62ch] text-[0.9375rem] leading-relaxed text-ink-2">{desc}</p>}
         </div>
         {actions && <div className="flex flex-wrap gap-2 md:justify-end">{actions}</div>}
@@ -201,7 +201,7 @@ function HowTo({ id, steps }: { id: string; steps: string[] }) {
         <ol className="grid min-h-0 gap-x-6 gap-y-3 overflow-hidden px-4 md:grid-cols-3" style={{ paddingBottom: open ? 16 : 0 }}>
           {steps.map((t, i) => (
             <li key={i} className="flex gap-3 text-[0.875rem] leading-relaxed text-ink-2">
-              <span className="grid size-6 shrink-0 place-items-center rounded-full border border-forest font-display text-[0.8rem] text-forest num">{i + 1}</span>
+              <span className="grid size-6 shrink-0 place-items-center rounded-full text-[0.75rem] font-extrabold text-white num" style={{ background: ["#5f9e45", "#ef8a3c", "#4a7fd6", "#e4566e"][i % 4] }}>{i + 1}</span>
               <span>{t}</span>
             </li>
           ))}
@@ -280,7 +280,7 @@ export function Modal({ open, onClose, title, desc, children, footer, size = "md
   const w = { sm: "md:max-w-[420px]", md: "md:max-w-[560px]", lg: "md:max-w-[760px]", xl: "md:max-w-[980px]" }[size];
   return createPortal(
     <div className={cx("fixed inset-0 z-[90] flex items-end md:items-center md:justify-center", side ? "md:p-3" : "md:p-6")} role="presentation">
-      <div className="absolute inset-0 bg-[#1d1813]/50 backdrop-blur-[3px] anim-fade" onClick={onClose} />
+      <div className="absolute inset-0 bg-[#141a10]/50 backdrop-blur-[3px] anim-fade" onClick={onClose} />
       <div ref={ref} role="dialog" aria-modal="true" aria-labelledby={titleId} tabIndex={-1}
         className={cx("relative flex max-h-[92dvh] w-full flex-col bg-card shadow-[var(--shadow-3)]",
           side ? "md:ml-auto md:h-full md:max-h-none md:max-w-[520px] md:overflow-hidden md:rounded-[26px] anim-sheet md:anim-slide-left rounded-t-[26px]" : cx("rounded-t-[26px] md:rounded-[26px] anim-sheet md:anim-rise", w))}>

@@ -70,10 +70,10 @@ export default function Dashboard() {
           </div>
         </div>
         <dl className="relative grid grid-cols-2 border-t border-line/80 bg-card/60 md:grid-cols-4 md:divide-x md:divide-line/80">
-          <Figure label="Tagihan lunas" value={String(tBills.length)} sub={tBills.length ? `rata-rata ${money(tBills.reduce((t, b) => t + b.payment!.total, 0) / tBills.length)}` : "belum ada"} />
-          <Figure label="Tamu dilayani" value={String(openBills.length)} sub={`${busyTables} dari ${ws.tables.length} meja terisi`} />
-          <Figure label="Rata-rata masak" value={avgCook ? `${avgCook} mnt` : "–"} sub={late.length ? <span className="text-bad">{late.length} lewat {ws.settings.lateAfterMin} menit</span> : "tidak ada yang terlambat"} />
-          <Figure label="Member belanja" value={String(memberToday)} sub={pointsToday ? `+${pointsToday} poin dibagikan` : "belum ada poin hari ini"} />
+          <Figure color="#4a7fd6" label="Tagihan lunas" value={String(tBills.length)} sub={tBills.length ? `rata-rata ${money(tBills.reduce((t, b) => t + b.payment!.total, 0) / tBills.length)}` : "belum ada"} />
+          <Figure color="#36b0c4" label="Tamu dilayani" value={String(openBills.length)} sub={`${busyTables} dari ${ws.tables.length} meja terisi`} />
+          <Figure color="#ef8a3c" label="Rata-rata masak" value={avgCook ? `${avgCook} mnt` : "–"} sub={late.length ? <span className="text-bad">{late.length} lewat {ws.settings.lateAfterMin} menit</span> : "tidak ada yang terlambat"} />
+          <Figure color="#e4566e" label="Member belanja" value={String(memberToday)} sub={pointsToday ? `+${pointsToday} poin dibagikan` : "belum ada poin hari ini"} />
         </dl>
       </section>
 
@@ -124,7 +124,7 @@ export default function Dashboard() {
                   {top.map(([n, q]) => (
                     <li key={n}>
                       <div className="flex items-baseline justify-between gap-3 text-[0.9rem]"><span className="truncate">{n}</span><span className="shrink-0 text-[0.8125rem] text-ink-3 num">{q} porsi</span></div>
-                      <span aria-hidden className="mt-1 block h-1.5 overflow-hidden rounded-full bg-paper-2"><span className="block h-full rounded-full bg-brass-2" style={{ width: `${Math.max(8, (q / top[0][1]) * 100)}%` }} /></span>
+                      <span aria-hidden className="mt-1 block h-2 overflow-hidden rounded-full bg-paper-2"><span className="block h-full rounded-full" style={{ width: `${Math.max(8, (q / top[0][1]) * 100)}%`, background: ["#ef8a3c", "#e4566e", "#5f9e45", "#4a7fd6", "#a35bc4"][top.findIndex((x) => x[0] === n) % 5] }} /></span>
                     </li>
                   ))}
                 </ol>
@@ -133,7 +133,7 @@ export default function Dashboard() {
           </div>
           <Card className="grid gap-4 md:grid-cols-[minmax(0,1fr)_auto] md:items-center">
             <div className="flex items-start gap-3">
-              <span className="grid size-10 shrink-0 place-items-center rounded-full bg-[#f5e4e0] text-[#9a4a45]"><HeartHandshake size={18} /></span>
+              <span className="grid size-10 shrink-0 place-items-center rounded-[14px] bg-[image:var(--grad-blush)] text-white"><HeartHandshake size={18} /></span>
               <div>
                 <p className="font-display text-[1.12rem]">Pelanggan setia</p>
                 <p className="text-[0.875rem] text-ink-2">{L?.members.length || 0} member terdaftar · potongan voucher & promo hari ini {money(perkToday)}.</p>
@@ -141,7 +141,7 @@ export default function Dashboard() {
             </div>
             <div className="flex flex-wrap gap-2">
               {[["/app/loyalitas", "Lihat member"], ["/app/persediaan?tab=belanja", "Belanja bahan"], ["/app/menu", "Ubah menu"], ["/app/website", "Website kedai"]].map(([to, l]) => (
-                <Link key={to} to={to} className="inline-flex h-9 items-center gap-1.5 rounded-full bg-paper-2 px-3.5 text-[0.8125rem] font-semibold text-ink-2 transition-colors hover:bg-forest hover:text-[#fbf6ee]">{l}</Link>
+                <Link key={to} to={to} className="inline-flex h-9 items-center gap-1.5 rounded-full bg-paper-2 px-3.5 text-[0.8125rem] font-semibold text-ink-2 transition-colors hover:bg-forest hover:text-[#ffffff]">{l}</Link>
               ))}
             </div>
           </Card>
@@ -151,8 +151,8 @@ export default function Dashboard() {
   );
 }
 
-function Figure({ label, value, sub }: { label: string; value: string; sub: React.ReactNode }) {
-  return <div className="@container px-5 py-3.5 md:px-6"><dt className="text-[0.75rem] font-semibold text-ink-3">{label}</dt><dd className="mt-0.5 font-display text-[min(1.6rem,14cqw)] leading-tight whitespace-nowrap num">{value}</dd><dd className="text-[0.75rem] text-ink-3">{sub}</dd></div>;
+function Figure({ label, value, sub, color }: { label: string; value: string; sub: React.ReactNode; color: string }) {
+  return <div className="@container px-5 py-3.5 md:px-6"><dt className="flex items-center gap-1.5 text-[0.75rem] font-bold text-ink-3"><span className="size-2 rounded-full" style={{ background: color }} />{label}</dt><dd className="mt-0.5 font-display text-[min(1.6rem,14cqw)] leading-tight whitespace-nowrap num">{value}</dd><dd className="text-[0.75rem] text-ink-3">{sub}</dd></div>;
 }
 function Alert({ icon, tone, title, body, to }: { icon: React.ReactNode; tone: "warn" | "bad"; title: string; body: string; to: string }) {
   return (
@@ -168,7 +168,7 @@ function DailyBrief({ input }: { input: DailyInput }) {
   const [busy, setBusy] = useState(false);
   const run = async () => { setBusy(true); const r = await askAi<DailyOutput>("daily", input); setRes({ data: r.data, note: r.message || AI_SOURCE_LABEL[r.source] }); setBusy(false); };
   return (
-    <Card className="relative overflow-hidden border-[#cfdcc9] bg-forest-soft">
+    <Card className="relative overflow-hidden border-[#cfe3b8] bg-forest-soft">
       <p className="flex items-center gap-2 font-display text-[1.05rem] text-forest"><Leaf size={16} />Catatan harian</p>
       {res ? (
         <>

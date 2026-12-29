@@ -12,9 +12,9 @@ import { toast } from "../../store/toast";
 
 const ROLES: Role[] = ["owner", "deputy", "cashier", "chef", "waiter"];
 const ROLE_TONE: Record<Role, string> = {
-  owner: "bg-[#f6ecdc] text-[#8a5a30] ring-[#e8d4bb]",
-  deputy: "bg-[#e5ece3] text-[#3f5d4a] ring-[#d9e3d4]",
-  cashier: "bg-[#e8eee4] text-[#5a7d62] ring-[#f1cbd5]",
+  owner: "bg-[#f6ecdc] text-[#8f600c] ring-[#f3e2b0]",
+  deputy: "bg-[#e6f2d6] text-[#4f8f3a] ring-[#d9e3d4]",
+  cashier: "bg-[#eaf4dd] text-[#6aa84a] ring-[#f1cbd5]",
   chef: "bg-[#fde6da] text-[#a33a1c] ring-[#f5cdb9]",
   waiter: "bg-[#e2f3eb] text-[#1f6450] ring-[#c4e4d5]",
 };
@@ -69,7 +69,7 @@ export default function Team() {
             <div role="radiogroup" aria-label="Saring peran" className="flex flex-wrap gap-1.5">
               {[{ value: "all", label: "Semua", count: team.length }, ...ROLES.map((r) => ({ value: r, label: ROLE_LABEL[r], count: team.filter((s) => s.role === r).length }))].map((o) => (
                 <button key={o.value} type="button" role="radio" aria-checked={role === o.value} onClick={() => setRole(o.value as any)}
-                  className={cx("inline-flex h-9 items-center gap-2 rounded-full border pr-1.5 pl-3.5 text-[0.8125rem] font-semibold whitespace-nowrap transition-colors", role === o.value ? "border-forest bg-forest text-[#fbf6ee]" : "border-line-2 bg-card text-ink-2 hover:border-ink-3 hover:text-ink")}>
+                  className={cx("inline-flex h-9 items-center gap-2 rounded-full border pr-1.5 pl-3.5 text-[0.8125rem] font-semibold whitespace-nowrap transition-colors", role === o.value ? "border-forest bg-forest text-[#ffffff]" : "border-line-2 bg-card text-ink-2 hover:border-ink-3 hover:text-ink")}>
                   {o.label}<span className={cx("grid h-6 min-w-6 place-items-center rounded-full px-1.5 text-[0.72rem] num", role === o.value ? "bg-white/20" : "bg-paper-2 text-ink-3")}>{o.count}</span>
                 </button>
               ))}

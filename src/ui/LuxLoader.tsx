@@ -1,20 +1,20 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { LogoMark } from "./Logo";
 
-const STEPS = ["Menyeduh kopi pertama", "Menata meja", "Menghangatkan dapur", "Hampir siap"];
+const STEPS = ["Mengocok matcha", "Menata meja", "Menghangatkan dapur", "Hampir siap"];
 
 /** Layar muat Ordelia: sebuah cangkir yang terisi pelan mengikuti progres, uap tipis naik dari permukaannya,
  *  dan langkah persiapan yang berganti dengan lembut. Tanpa cincin berputar: cukup satu gerak yang tenang.
  *  `tone` mengikuti mode terang/gelap; website restoran memberi warna temanya sendiri lewat accent/bg/gold. */
-export function LuxLoader({ title = "Ordelia", sub, steps = STEPS, mark, accent = "#3f5d4a", bg, gold = "#c99a70", tone }: {
+export function LuxLoader({ title = "Ordelia", sub, steps = STEPS, mark, accent = "#4f8f3a", bg, gold = "#9ccf6a", tone }: {
   title?: string; sub?: string; steps?: string[]; mark?: ReactNode; accent?: string; bg?: string; gold?: string; tone?: "light" | "dark";
 }) {
   const dark = (tone ?? (typeof document !== "undefined" && document.documentElement.classList.contains("dark") ? "dark" : "light")) === "dark";
-  const base = bg ?? (dark ? "#141310" : "#f5f0e7");
-  const ink = dark ? "#f2ede5" : "#2b2119";
-  const soft = dark ? "#a69a8c" : "#766b5f";
-  const cup = dark ? "#efe6d8" : "#fffdf8";
-  const rim = dark ? "#5a5046" : "#d5c7b3";
+  const base = bg ?? (dark ? "#11150f" : "#f6f7ee");
+  const ink = dark ? "#eef3e6" : "#2c4a24";
+  const soft = dark ? "#9aa58d" : "#717c6a";
+  const cup = dark ? "#eef1e2" : "#ffffff";
+  const rim = dark ? "#46523c" : "#cfd8bd";
   const [i, setI] = useState(0);
   const [p, setP] = useState(10);
   useEffect(() => {
@@ -39,7 +39,7 @@ export function LuxLoader({ title = "Ordelia", sub, steps = STEPS, mark, accent 
           {/* uap */}
           <svg aria-hidden viewBox="0 0 160 60" className="absolute inset-x-0 -top-2 h-[60px] w-full overflow-visible">
             {[52, 72, 92].map((x, k) => (
-              <path key={x} className="calm-steam" style={{ animationDelay: `${k * 0.55}s` }} d={`M${x} 56c-7-8 7-14 0-22s7-14 0-22`} fill="none" stroke={dark ? "#d2c8bb" : "#b9a993"} strokeWidth="2.4" strokeLinecap="round" />
+              <path key={x} className="calm-steam" style={{ animationDelay: `${k * 0.55}s` }} d={`M${x} 56c-7-8 7-14 0-22s7-14 0-22`} fill="none" stroke={dark ? "#cbd5bf" : "#b5c2a2"} strokeWidth="2.4" strokeLinecap="round" />
             ))}
           </svg>
           <svg aria-hidden viewBox="0 0 160 110" className="absolute inset-x-0 bottom-0 h-[110px] w-full">
@@ -58,12 +58,12 @@ export function LuxLoader({ title = "Ordelia", sub, steps = STEPS, mark, accent 
             <g clipPath="url(#calm-cup)">
               <rect x="20" y={top} width="120" height="90" fill={gold} style={{ transition: "y .3s ease-out" }} />
               <path className="calm-wave" d={`M0 ${top}q10 -3 20 0t20 0t20 0t20 0t20 0t20 0t20 0t20 0t20 0v8H0z`} fill={gold} style={{ filter: "brightness(1.12)" }} />
-              <rect x="20" y={top + 10} width="120" height="90" fill={dark ? "#3a2a20" : "#5a4030"} opacity=".22" />
+              <rect x="20" y={top + 10} width="120" height="90" fill={dark ? "#2c4a24" : "#3d5a30"} opacity=".22" />
             </g>
             <ellipse cx="76" cy="24" rx="46" ry="3.2" fill="none" stroke={rim} />
           </svg>
           {/* tanda rumah makan / Ordelia di badan cangkir */}
-          <span className="absolute bottom-[34px] left-[50px] grid size-[40px] place-items-center overflow-hidden rounded-full shadow-[0_6px_16px_-8px_rgba(34,26,18,.6)] ring-2" style={{ ["--tw-ring-color" as any]: cup }}>
+          <span className="absolute bottom-[34px] left-[50px] grid size-[40px] place-items-center overflow-hidden rounded-full shadow-[0_6px_16px_-8px_rgba(40,60,30,.6)] ring-2" style={{ ["--tw-ring-color" as any]: cup }}>
             {mark ?? <LogoMark size={40} />}
           </span>
         </div>
@@ -74,7 +74,7 @@ export function LuxLoader({ title = "Ordelia", sub, steps = STEPS, mark, accent 
             : <p key={i} className="calm-step text-[0.875rem]" style={{ color: soft }}>{steps[i]}…</p>}
         </div>
         <span aria-hidden className="calm-rise mt-5 flex gap-1.5 [animation-delay:.25s]">
-          {[0, 1, 2].map((k) => <span key={k} className="calm-dot size-1.5 rounded-full" style={{ background: accent, animationDelay: `${k * 0.18}s` }} />)}
+          {[0, 1, 2].map((k) => <span key={k} className="calm-dot size-1.5 rounded-full" style={{ background: ["#4f8f3a", "#e4566e", "#f2b84b"][k], animationDelay: `${k * 0.18}s` }} />)}
         </span>
       </div>
     </div>

@@ -197,7 +197,7 @@ function MenuEditor({ draft, onClose }: { draft: MenuItem; onClose: () => void }
           <ol className="grid gap-2">
             {(m.steps || []).map((st, i, arr) => (
               <li key={i} className="grid grid-cols-[28px_1fr_auto] items-start gap-2">
-                <span className="mt-2.5 grid size-7 place-items-center rounded-full bg-[linear-gradient(135deg,#f3e1c9,#b9814f)] text-[0.75rem] font-bold text-[#2a180c] num">{i + 1}</span>
+                <span className="mt-2.5 grid size-7 place-items-center rounded-full bg-[linear-gradient(135deg,#fff1c9,#d9a12e)] text-[0.75rem] font-bold text-[#2a180c] num">{i + 1}</span>
                 <Textarea aria-label={`Langkah ${i + 1}`} rows={2} value={st} maxLength={300} placeholder="Contoh: Tumis bumbu halus sampai harum." onChange={(e) => set({ steps: arr.map((x, j) => (j === i ? e.target.value : x)) })} />
                 <div className="flex flex-col">
                   <button type="button" aria-label={`Naikkan langkah ${i + 1}`} disabled={i === 0} onClick={() => { const a = [...arr]; [a[i - 1], a[i]] = [a[i], a[i - 1]]; set({ steps: a }); }} className="grid size-7 place-items-center rounded-md text-ink-3 hover:bg-paper-2 disabled:opacity-30"><ArrowUp size={14} /></button>
@@ -236,7 +236,7 @@ function VideoField({ m, set, error, clearErr }: { m: MenuItem; set: (p: Partial
       )}
       {mode === "file" && (
         <div className="grid gap-2">
-          <label className="flex cursor-pointer items-center justify-center gap-2 rounded-xl border border-dashed border-line-2 bg-card px-4 py-5 text-[0.875rem] font-semibold text-ink-2 transition-colors hover:border-forest hover:text-forest focus-within:ring-2 focus-within:ring-[#d39a6a]">
+          <label className="flex cursor-pointer items-center justify-center gap-2 rounded-xl border border-dashed border-line-2 bg-card px-4 py-5 text-[0.875rem] font-semibold text-ink-2 transition-colors hover:border-forest hover:text-forest focus-within:ring-2 focus-within:ring-[#f2b84b]">
             <Upload size={16} />{busy ? "Menyimpan…" : m.video?.startsWith("local:") ? "Ganti file video" : "Pilih file video (maks. 60 MB)"}
             <input type="file" accept="video/mp4,video/webm,video/quicktime" className="sr-only" onChange={async (e) => {
               const f = e.target.files?.[0]; if (!f) return;

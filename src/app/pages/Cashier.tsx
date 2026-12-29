@@ -7,6 +7,8 @@ import { PAY_LABEL } from "../../domain/reducer";
 import { Badge, Button, Card, CardHead, Empty, Field, Input, Modal, PageHead, Segmented } from "../../ui/kit";
 import { cx, money, startOfDay, time, uid } from "../../lib/format";
 import { BillLines, MenuPicker } from "../parts/order";
+import { MemberPerks, TierBadge } from "../parts/loyalty";
+import { memberOf } from "../../domain/loyalty";
 import { Receipt, printReceipt } from "../parts/Receipt";
 import { useMedia } from "../useNow";
 import { toast } from "../../store/toast";
@@ -36,7 +38,7 @@ function PayPanel({ bill, onPaid }: { bill: Bill; onPaid: (b: Bill) => void }) {
   const boss = me.role === "owner" || me.role === "deputy";
   // diskon penuh = makan gratis: hanya pemilik/wakil, dan tombolnya tidak boleh berbunyi "lunas" bila tidak ada uang masuk
   const cap = discountCap(t.subtotal, boss);
-  const discErr = discount > t.subtotal ? "Diskon tidak boleh melebihi subtotal." : discount > cap ? `Diskon di atas ${CASHIER_DISC_MAX_PCT}% (maks. ${money(cap)}) hanya bisa diberikan pemilik atau wakil pemilik.` : null;
+  const discErr = discount > t.subtotal - t.perk ? (t.perk ? "Diskon tidak boleh melebihi subtotal setelah potongan voucher/promo." : "Diskon tidak boleh melebihi subtotal.") : discount > cap ? `Diskon di atas ${CASHIER_DISC_MAX_PCT}% (maks. ${money(cap)}) hanya bisa diberikan pemilik atau wakil pemilik.` : null;
   // tamu yang sudah membayar sebagian dari HP: kasir hanya menagih sisanya
   const due = Math.max(0, t.total - t.paid);
   const pay = () => {
@@ -51,8 +53,9 @@ function PayPanel({ bill, onPaid }: { bill: Bill; onPaid: (b: Bill) => void }) {
   return (
     <div className="grid gap-4">
       <BillLines ws={ws} bill={bill} discount={discount} />
+      <MemberPerks ws={ws} bill={bill} canManage />
       {!!blockers.length && (
-        <div role="alert" className="rounded-md border border-[#ecc9c1] bg-bad-soft p-3 text-[0.875rem] text-bad">
+        <div role="alert" className="rounded-[14px] border border-[#ecc9c1] bg-bad-soft p-3 text-[0.875rem] text-bad">
           <p className="mb-1 flex items-center gap-1.5 font-semibold"><AlertCircle size={15} />Belum bisa dibayar</p>
           <ul className="list-disc pl-5">{blockers.map((b) => <li key={b}>{b}</li>)}</ul>
           {!!ready.length && (
@@ -61,16 +64,16 @@ function PayPanel({ bill, onPaid }: { bill: Bill; onPaid: (b: Bill) => void }) {
         </div>
       )}
       {!blockers.length && (
-        <div className="grid gap-4 border-t border-line pt-4">
+        <div className="grid gap-4 border-t border-dashed border-line-2 pt-4">
           <Field label="Cara bayar">
-            <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+            <div role="radiogroup" aria-label="Cara bayar" className="flex flex-wrap gap-1.5">
               {(Object.keys(PAY_LABEL) as PayMethod[]).map((m) => {
                 const I = METHOD_ICON[m];
-                return <button key={m} type="button" aria-pressed={method === m} onClick={() => { setMethod(m); setErr(null); }} className={cx("flex min-h-[64px] flex-col items-center justify-center gap-1.5 rounded-xl border px-3 py-2.5 text-center text-[0.8125rem] leading-tight font-semibold transition-colors", method === m ? "border-forest bg-forest text-white shadow-sm" : "border-line-2 bg-card hover:border-ink-3")}><I size={19} className="shrink-0" /><span>{PAY_LABEL[m]}</span></button>;
+                return <button key={m} type="button" role="radio" aria-checked={method === m} onClick={() => { setMethod(m); setErr(null); }} className={cx("inline-flex h-11 items-center gap-2 rounded-full border px-4 text-[0.875rem] font-semibold transition-colors", method === m ? "border-transparent bg-forest text-white" : "border-line-2 bg-card text-ink-2 hover:border-ink-3")}><I size={17} className="shrink-0" />{PAY_LABEL[m]}</button>;
               })}
             </div>
           </Field>
-          <Field label="Diskon (opsional)" error={discErr} hint={boss ? "Potongan rupiah sebelum pajak, misal promo atau pelanggan setia." : `Potongan rupiah sebelum pajak. Kasir maks. ${CASHIER_DISC_MAX_PCT}% (${money(cap)}); lebih dari itu oleh pemilik atau wakil.`}>
+          <Field label="Diskon kasir (opsional)" error={discErr} hint={boss ? "Potongan rupiah sebelum pajak di luar voucher & promo member, misal ganti rugi." : `Potongan rupiah sebelum pajak. Kasir maks. ${CASHIER_DISC_MAX_PCT}% (${money(cap)}); lebih dari itu oleh pemilik atau wakil.`}>
             <Input inputMode="numeric" prefix="Rp" value={disc} onChange={(e) => setDisc(e.target.value.replace(/\D/g, "") ? Number(e.target.value.replace(/\D/g, "")).toLocaleString("id-ID") : "")} placeholder="0" invalid={!!discErr} />
           </Field>
           {method === "cash" && (
@@ -79,8 +82,8 @@ function PayPanel({ bill, onPaid }: { bill: Bill; onPaid: (b: Bill) => void }) {
               <div className="flex flex-wrap gap-1.5">{quickCash(due).map((v, i) => <button key={v} type="button" onClick={() => { setRecv(v.toLocaleString("id-ID")); setErr(null); }} className="rounded-full border border-line-2 bg-card px-3 py-1.5 text-[0.8125rem] font-semibold hover:border-forest num">{i === 0 ? "Uang pas" : money(v)}</button>)}</div>
             </Field>
           )}
-          {method === "cash" && due > 0 && received >= due && <p className="flex items-baseline justify-between rounded-md bg-ok-soft px-3 py-2.5 text-ok"><span className="font-semibold">Kembalian</span><span className="font-display text-[1.35rem] font-semibold num">{money(received - due)}</span></p>}
-          {method === "qris" && <p className="rounded-md bg-paper px-3 py-2.5 text-[0.875rem] text-ink-2">Arahkan tamu memindai QRIS di meja kasir, lalu cek notifikasi dana masuk sebelum menekan tombol di bawah.</p>}
+          {method === "cash" && due > 0 && received >= due && <p className="flex items-baseline justify-between rounded-[14px] bg-ok-soft px-3.5 py-2.5 text-ok"><span className="font-semibold">Kembalian</span><span className="font-display text-[1.35rem] font-semibold num">{money(received - due)}</span></p>}
+          {method === "qris" && <p className="rounded-[14px] bg-paper px-3.5 py-2.5 text-[0.875rem] text-ink-2">Arahkan tamu memindai QRIS di meja kasir, lalu cek notifikasi dana masuk sebelum menekan tombol di bawah.</p>}
           <Button size="lg" icon={<CheckCircle2 size={18} />} onClick={pay} disabled={!!discErr}>{due > 0 ? `Terima ${money(due)}` : t.paid > 0 ? "Tutup tagihan (sudah lunas dari HP)" : t.subtotal > 0 ? "Tutup tagihan tanpa bayar (diskon penuh)" : "Tutup tagihan (Rp 0)"}</Button>
         </div>
       )}
@@ -126,60 +129,80 @@ export default function Cashier() {
     return r.ok;
   };
 
+  const total = todays.reduce((a, b) => a + b.payment!.total, 0);
+  const perkSum = todays.reduce((a, b) => a + (b.payment?.perk || 0), 0);
+  const METHOD_TONE: Record<PayMethod, string> = { cash: "#5f9e45", qris: "#4a7fd6", debit: "#ef8a3c", transfer: "#a35bc4" };
+  const TABS = [["tagih", "Minta bayar", HandCoins], ["makan", "Masih makan", Utensils], ["bungkus", "Bawa pulang", ShoppingBag], ["lunas", "Lunas", DoorOpen]] as const;
+
   const List = (
     <div className="grid gap-3">
-      <div role="tablist" aria-label="Daftar tagihan" className="grid grid-cols-2 gap-1.5 rounded-2xl border border-line bg-paper-2 p-1.5">
-        {([["tagih", "Minta bayar", HandCoins], ["makan", "Masih makan", Utensils], ["bungkus", "Bungkus", ShoppingBag], ["lunas", "Lunas", DoorOpen]] as const).map(([v, l, I]) => (
-          <button key={v} type="button" role="tab" aria-selected={tab === v} onClick={() => setTab(v)} title={v === "lunas" ? "Sudah lunas, tamu belum pulang" : undefined} className={cx("flex h-10 min-w-0 items-center gap-2 rounded-xl px-3 text-left text-[0.8125rem] font-semibold transition-colors", tab === v ? "bg-card text-ink shadow-[var(--shadow-1)]" : "text-ink-2 hover:bg-card/60")}>
-            <I size={15} className={tab === v ? "text-forest" : "text-ink-3"} /><span className="min-w-0 flex-1 truncate">{l}</span>
-            <span className={cx("rounded-full px-1.5 text-[11px] num", tab === v ? "bg-forest text-white" : "bg-paper-3 text-ink-2")}>{lists[v].length}</span>
+      <div role="tablist" aria-label="Daftar tagihan" className="flex flex-wrap gap-1.5">
+        {TABS.map(([v, l, I]) => (
+          <button key={v} type="button" role="tab" aria-selected={tab === v} onClick={() => setTab(v)} title={v === "lunas" ? "Sudah lunas, tamu belum pulang" : undefined} className={cx("inline-flex h-10 shrink-0 items-center gap-2 rounded-full px-3.5 text-[0.8125rem] font-semibold transition-colors", tab === v ? "bg-forest text-white" : "bg-card text-ink-2 ring-1 ring-line hover:text-ink")}>
+            <I size={15} />{l}
+            <span className={cx("rounded-full px-1.5 text-[11px] num", tab === v ? "bg-white/25 text-white" : "bg-paper-2 text-ink-2")}>{lists[v].length}</span>
           </button>
         ))}
       </div>
       {lists[tab].length ? (
         <ul className="grid gap-2">
           {tab === "lunas" ? lists.lunas.map((b) => (
-            <li key={b.id} className="flex items-center gap-3 rounded-lg border border-line bg-card p-3.5">
+            <li key={b.id} className="stub flex items-center gap-3 rounded-[16px] bg-card py-3 pr-3 pl-4 ring-1 ring-line">
+              <PlaceDot ws={ws} bill={b} />
               <div className="min-w-0 flex-1">
                 <p className="font-semibold">{billPlace(ws, b)}</p>
-                <p className="text-[0.8125rem] text-ink-3"><span className="font-mono">{b.no}</span> · {b.guestName || `${b.guests} orang`} · lunas {time(b.payment?.paidAt || 0)} · {PAY_LABEL[b.payment!.method]}</p>
+                <p className="text-[0.8125rem] text-ink-3"><span className="font-mono">{b.no}</span> · lunas {time(b.payment?.paidAt || 0)} · {PAY_LABEL[b.payment!.method]}</p>
               </div>
               <Button size="sm" variant="secondary" icon={<DoorOpen size={15} />} onClick={() => leave(b)}>Tamu pulang</Button>
             </li>
           )) : lists[tab].map((b) => {
             const st = billStage(ws, b);
             const t = billTotals(ws, b);
+            const m = memberOf(ws, b.customerId);
             return (
               <li key={b.id}>
-                <button type="button" onClick={() => setSel(b.id)} aria-current={sel === b.id} className={cx("flex w-full items-center gap-3 rounded-lg border bg-card p-3.5 text-left transition-colors", sel === b.id ? "border-forest ring-1 ring-forest/25" : "border-line hover:border-ink-3")}>
+                <button type="button" onClick={() => setSel(b.id)} aria-current={sel === b.id} className={cx("stub flex w-full items-center gap-3 rounded-[16px] bg-card py-3 pr-3 pl-4 text-left ring-1 transition-[box-shadow,transform]", sel === b.id ? "ring-2 ring-forest" : "ring-line hover:-translate-y-px hover:ring-line-2")}>
+                  <PlaceDot ws={ws} bill={b} />
                   <div className="min-w-0 flex-1">
-                    <p className="font-semibold">{billPlace(ws, b)}</p>
-                    <p className="text-[0.8125rem] text-ink-3"><span className="font-mono">{b.no}</span> · {b.guestName || `${b.guests} orang`} · buka {time(b.openedAt)}</p>
-                    <Badge tone={st === "requested" ? "warn" : st === "to-serve" ? "forest" : "neutral"} className="mt-1.5" dot>{BILL_STAGE_LABEL[st]}</Badge>
+                    <p className="truncate font-semibold">{b.guestName || `${b.guests} orang`}</p>
+                    <p className="truncate text-[0.78rem] text-ink-3"><span className="font-mono">{b.no}</span> · buka {time(b.openedAt)}</p>
+                    <span className="mt-1.5 flex flex-wrap gap-1"><Badge tone={st === "requested" ? "warn" : st === "to-serve" ? "forest" : "neutral"} dot>{BILL_STAGE_LABEL[st]}</Badge>{m && <TierBadge ws={ws} tier={m.tier} />}</span>
                   </div>
-                  <span className="text-right"><span className="block font-display text-[1.15rem] font-semibold num">{money(Math.max(0, t.total - t.paid))}</span>{t.paid > 0 && <span className="block text-[0.75rem] text-ok">{t.total - t.paid <= 0 ? "Lunas dari HP" : `Dibayar ${money(t.paid)}`}</span>}</span>
+                  <span className="text-right"><span className="block font-display text-[1.2rem] num">{money(Math.max(0, t.total - t.paid))}</span>{t.paid > 0 && <span className="block text-[0.72rem] text-ok">{t.total - t.paid <= 0 ? "Lunas dari HP" : `Dibayar ${money(t.paid)}`}</span>}{t.perk > 0 && <span className="block text-[0.72rem] text-[#c4475c]">hemat {money(t.perk)}</span>}</span>
                   <ChevronRight size={16} className="text-ink-3" />
                 </button>
               </li>
             );
           })}
         </ul>
-      ) : <Empty title={{ tagih: "Belum ada yang minta tagihan", makan: "Tidak ada meja yang sedang makan", bungkus: "Tidak ada pesanan bungkus", lunas: "Semua tamu yang lunas sudah pulang" }[tab]} desc={tab === "tagih" ? "Saat tamu atau pelayan meminta tagihan, meja itu muncul di sini dan kamu mendapat notifikasi." : tab === "lunas" ? "Setelah membayar, tandai tamu pulang di sini agar meja bisa dibersihkan dan tampilan 3D ikut kosong." : undefined} />}
+      ) : <Empty title={{ tagih: "Belum ada yang minta tagihan", makan: "Tidak ada meja yang sedang makan", bungkus: "Tidak ada pesanan bawa pulang", lunas: "Semua tamu yang lunas sudah pulang" }[tab]} desc={tab === "tagih" ? "Saat tamu atau pelayan meminta tagihan, meja itu muncul di sini dan kamu mendapat kabar." : tab === "lunas" ? "Setelah membayar, tandai tamu pulang di sini agar meja bisa dirapikan dan denah 3D ikut kosong." : undefined} />}
     </div>
   );
 
   return (
     <div>
       <PageHead how={["Buka tagihan dari daftar kiri. Yang sudah minta bayar selalu naik ke atas.", "Hubungkan member bila tamu punya akun, lalu pasang voucher atau promo yang berlaku.", "Pilih cara bayar dan tekan Terima. Uang masuk ke Buku kas, poin member bertambah sendiri."]} eyebrow="Melayani" title="Kasir" desc="Satu meja, satu tagihan. Pembayaran yang sudah dilakukan dari HP tamu dipotong otomatis, dan poin member dihitung setelah lunas."
-        actions={<Button icon={<ShoppingBag size={17} />} onClick={() => setTakeaway(true)}>Pesanan bungkus</Button>} />
-      <div className="mb-5 grid grid-cols-2 gap-3 md:grid-cols-4 xl:grid-cols-5">
-        <div className="card @container col-span-2 p-4 md:col-span-4 xl:col-span-1"><p className="text-[0.8125rem] text-ink-3">Diterima hari ini</p><p className="font-display text-[min(1.5rem,12.5cqw)] font-semibold whitespace-nowrap num">{money(todays.reduce((a, b) => a + b.payment!.total, 0))}</p><p className="text-[0.8125rem] text-ink-3">{todays.length} tagihan lunas</p></div>
-        {(Object.keys(PAY_LABEL) as PayMethod[]).map((m) => <div key={m} className="card @container p-4"><p className="text-[0.8125rem] text-ink-3">{PAY_LABEL[m]}</p><p className="text-[min(1rem,12.5cqw)] font-semibold whitespace-nowrap num">{money(byMethod[m] || 0)}</p></div>)}
-      </div>
+        actions={<Button icon={<ShoppingBag size={17} />} onClick={() => setTakeaway(true)}>Pesanan bawa pulang</Button>} />
+      {/* Laci kas: satu bidang dengan pita komposisi cara bayar */}
+      <section aria-label="Laci kas hari ini" className="card mb-5 p-4 md:p-5">
+        <div className="flex flex-wrap items-end justify-between gap-3">
+          <div>
+            <p className="text-[0.8125rem] font-semibold text-ink-3">Laci kas hari ini</p>
+            <p className="font-display text-[2rem] leading-tight num">{money(total)}</p>
+          </div>
+          <p className="text-[0.8125rem] text-ink-3">{todays.length} tagihan lunas{perkSum ? <> · potongan member <b className="text-[#c4475c] num">{money(perkSum)}</b></> : null}</p>
+        </div>
+        <div aria-hidden className="mt-3 flex h-2.5 gap-[2px] overflow-hidden rounded-full bg-paper-2">
+          {(Object.keys(PAY_LABEL) as PayMethod[]).filter((m) => byMethod[m]).map((m) => <span key={m} style={{ width: `${(byMethod[m] / Math.max(1, total)) * 100}%`, background: METHOD_TONE[m] }} />)}
+        </div>
+        <ul className="mt-3 flex flex-wrap gap-x-5 gap-y-1.5">
+          {(Object.keys(PAY_LABEL) as PayMethod[]).map((m) => <li key={m} className="flex items-center gap-2 text-[0.8125rem]"><span className="size-2.5 rounded-full" style={{ background: METHOD_TONE[m] }} /><span className="text-ink-2">{PAY_LABEL[m]}</span><b className="font-semibold num">{money(byMethod[m] || 0)}</b></li>)}
+        </ul>
+      </section>
       {wide ? (
-        <div className="grid grid-cols-[minmax(320px,420px)_1fr] gap-5">
+        <div className="grid grid-cols-[minmax(320px,400px)_1fr] gap-5">
           <div>{List}</div>
-          <Card>{bill ? (<><CardHead title={billPlace(ws, bill)} desc={`${bill.no} · ${bill.guests} orang${bill.guestName ? ` · ${bill.guestName}` : ""}`} icon={<ReceiptIcon size={18} />} /><PayPanel bill={bill} onPaid={(b) => { setPaid(b.id); setSel(null); }} /></>) : <Empty title="Pilih tagihan" desc="Rincian dan pembayaran tampil di sini." />}</Card>
+          <div className="nota card relative self-start p-5 pt-6">{bill ? (<><div className="mb-3 flex items-start gap-3 border-b border-dashed border-line-2 pb-3"><PlaceDot ws={ws} bill={bill} big /><div className="min-w-0 flex-1"><p className="font-display text-[1.3rem] leading-tight">{billPlace(ws, bill)}</p><p className="text-[0.8125rem] text-ink-3"><span className="font-mono">{bill.no}</span> · {bill.guests} orang{bill.guestName ? ` · ${bill.guestName}` : ""}</p></div><ReceiptIcon size={18} className="text-ink-3" /></div><PayPanel bill={bill} onPaid={(b) => { setPaid(b.id); setSel(null); }} /></>) : <Empty title="Pilih sebuah tagihan" desc="Rincian, member, potongan, dan pembayaran akan tampil di nota ini." />}</div>
         </div>
       ) : (
         <>
@@ -193,10 +216,16 @@ export default function Cashier() {
         footer={<><Button variant="secondary" icon={<Printer size={16} />} onClick={printReceipt}>Cetak struk</Button>{paidBill && paidBill.type === "dinein" && !paidBill.leftAt && <Button variant="secondary" icon={<DoorOpen size={16} />} onClick={() => { leave(paidBill); setPaid(null); }}>Tamu langsung pulang</Button>}<Button onClick={() => { setPaid(null); if (paidBill?.type === "dinein" && !paidBill.leftAt) setTab("lunas"); }}>Selesai</Button></>}>
         {paidBill && <div className="bg-paper-2 py-4"><Receipt ws={ws} bill={paidBill} /></div>}
       </Modal>
-      <Modal open={takeaway} onClose={() => setTakeaway(false)} title="Pesanan bungkus" desc="Untuk tamu yang menunggu di kasir atau pengemudi ojek online." size="xl">
+      <Modal open={takeaway} onClose={() => setTakeaway(false)} title="Pesanan bawa pulang" desc="Untuk tamu yang menunggu di kasir atau pengemudi ojek online." size="xl">
         <div className="mb-4 max-w-sm"><Field label="Atas nama" required error={tkErr}><Input value={tkName} onChange={(e) => { setTkName(e.target.value); setTkErr(null); }} placeholder="Contoh: Ojol · Sinta" maxLength={30} invalid={!!tkErr} /></Field></div>
         <MenuPicker ws={ws} submitLabel="Kirim ke dapur" onSubmit={startTakeaway} />
       </Modal>
     </div>
   );
+}
+
+/** Lingkaran kode meja (atau tas untuk bawa pulang) di depan setiap tagihan. */
+function PlaceDot({ ws, bill, big }: { ws: any; bill: Bill; big?: boolean }) {
+  const code = bill.tableId ? ws.tables.find((t: any) => t.id === bill.tableId)?.code : null;
+  return <span className={cx("grid shrink-0 place-items-center rounded-full bg-paper-2 font-semibold text-ink-2 num", big ? "size-12 text-[0.95rem]" : "size-10 text-[0.8rem]")}>{code || <ShoppingBag size={big ? 19 : 16} />}</span>;
 }

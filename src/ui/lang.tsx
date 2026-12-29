@@ -178,12 +178,12 @@ export function LangToggle({ className }: { className?: string }) {
   const { lang, set } = useLang();
   return (
     <div role="group" aria-label="Bahasa / Language" translate="no" data-no-i18n
-      className={cx("relative inline-grid h-9 shrink-0 grid-cols-2 items-center rounded-full bg-[#efe6d8]/70 p-0.5 text-[0.72rem] font-bold tracking-[0.06em]", className)}>
-      <span aria-hidden className={cx("absolute inset-y-0.5 left-0.5 w-[calc(50%-2px)] rounded-full bg-forest shadow-[0_4px_10px_-4px_rgba(63,93,74,.7)] transition-transform duration-300 ease-[var(--ease-soft)]", lang === "en" && "translate-x-full")} />
+      className={cx("relative inline-grid h-9 shrink-0 grid-cols-2 items-center rounded-full bg-[#eef1e2]/70 p-0.5 text-[0.72rem] font-bold tracking-[0.06em]", className)}>
+      <span aria-hidden className={cx("absolute inset-y-0.5 left-0.5 w-[calc(50%-2px)] rounded-full bg-forest shadow-[0_4px_10px_-4px_rgba(79,143,58,.7)] transition-transform duration-300 ease-[var(--ease-soft)]", lang === "en" && "translate-x-full")} />
       {(["id", "en"] as const).map((l) => (
         <button key={l} type="button" onClick={() => set(l)} aria-pressed={lang === l}
           title={l === "id" ? "Bahasa Indonesia" : "English"} aria-label={l === "id" ? "Bahasa Indonesia" : "English"}
-          className={cx("relative z-10 grid h-8 w-9 place-items-center rounded-full uppercase transition-colors", lang === l ? "text-[#fbf6ee]" : "text-ink-2 hover:text-ink")}>
+          className={cx("relative z-10 grid h-8 w-9 place-items-center rounded-full uppercase transition-colors", lang === l ? "text-[#ffffff]" : "text-ink-2 hover:text-ink")}>
           {l}
         </button>
       ))}

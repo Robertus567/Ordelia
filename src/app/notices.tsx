@@ -19,7 +19,7 @@ export const KIND_GROUP: Record<NoticeKind, NoticeGroup> = {
 };
 const ICON: Record<NoticeGroup, LucideIcon> = { pesanan: ReceiptText, dapur: CookingPot, stok: Boxes, uang: PiggyBank, setia: HeartHandshake, lain: UsersRound };
 /** warna lembut per kelompok kabar: [latar, ikon] */
-const GROUP_TINT: Record<NoticeGroup, [string, string]> = { pesanan: ["#e2ecef", "#35596b"], dapur: ["#f7e3da", "#a4492e"], stok: ["#e1ecea", "#2f6660"], uang: ["#e6e8f0", "#3e4a77"], setia: ["#f5e4e0", "#9a4a45"], lain: ["#ece6ef", "#5e4a70"] };
+const GROUP_TINT: Record<NoticeGroup, [string, string]> = { pesanan: ["#e1eff8", "#346aa8"], dapur: ["#fde3e1", "#c4475c"], stok: ["#e1ecea", "#2f6660"], uang: ["#e6e8f0", "#3e4a77"], setia: ["#fde3e1", "#c4475c"], lain: ["#ece6ef", "#5e4a70"] };
 const KIND_ICON: Partial<Record<NoticeKind, LucideIcon>> = { "table-dirty": ConciergeBell, site: PanelsTopLeft, "item-late": AlertTriangle };
 
 export type Viewer = { role?: any; billId?: string; billIds?: string[]; customerId?: string; reader: string };

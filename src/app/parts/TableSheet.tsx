@@ -110,7 +110,7 @@ export function TableSheet({ ws, table, onClose }: { ws: WorkspaceState; table: 
               <span className="text-[0.8125rem] text-ink-3"><span className="font-mono">{bill.no}</span> · {bill.guests} orang{bill.guestName ? ` · ${bill.guestName}` : ""} · duduk {time(bill.openedAt)} ({ago(bill.openedAt)})</span>
             </div>
             {!!ready.length && editable && (
-              <div className="rounded-lg border border-[#c8dbcf] bg-forest-soft p-3">
+              <div className="rounded-lg border border-[#cfe6b4] bg-forest-soft p-3">
                 <p className="mb-2 flex items-center gap-2 text-[0.875rem] font-semibold text-forest"><HandPlatter size={16} />Siap diantar ke meja ini</p>
                 <ul className="grid gap-2">{ready.map(({ order, item }) => (
                   <li key={item.id} className="flex items-center justify-between gap-2"><span className="text-[0.9rem]"><b className="num">{item.qty}×</b> {item.name}</span>

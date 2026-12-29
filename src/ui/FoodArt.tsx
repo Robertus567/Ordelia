@@ -13,7 +13,7 @@ const plate = (rim = "#EFE6D6", base = "#FBF7EF") => (
 );
 const rice = (x: number, y: number, r = 15) => (
   <g>
-    <circle cx={x} cy={y} r={r} fill="#FFFDF8" />
+    <circle cx={x} cy={y} r={r} fill="#ffffff" />
     <circle cx={x} cy={y} r={r} fill="none" stroke="#EDE4D4" strokeWidth="1" />
     {[[-5, -4], [3, -6], [6, 2], [-2, 5], [-7, 2], [1, 0]].map(([a, b], i) => (
       <ellipse key={i} cx={x + a * (r / 15)} cy={y + b * (r / 15)} rx="1.8" ry=".9" fill="#EFE8DA" transform={`rotate(${i * 37} ${x + a} ${y + b})`} />
@@ -46,7 +46,7 @@ function Art({ k }: { k: ArtKey }) {
         {[[36, 44], [62, 46], [52, 38]].map(([x, y], i) => <circle key={i} cx={x} cy={y} r="2" fill="#3E7D3A" />)}{sambal(70, 64)}</>);
     case "soup":
       return (<><circle cx="50" cy="52" r="42" fill="#000" opacity=".07" /><circle cx="50" cy="50" r="42" fill="#3D5A73" /><circle cx="50" cy="50" r="35" fill="#F3D27A" opacity=".9" /><circle cx="50" cy="50" r="35" fill="#E9B94A" opacity=".5" />
-        {[[38, 42], [58, 40], [46, 56], [62, 58]].map(([x, y], i) => <path key={i} d={`M${x} ${y}l9 2-2 4-9-2z`} fill="#F7EFE2" />)}
+        {[[38, 42], [58, 40], [46, 56], [62, 58]].map(([x, y], i) => <path key={i} d={`M${x} ${y}l9 2-2 4-9-2z`} fill="#f7f9ee" />)}
         <circle cx="40" cy="58" r="7" fill="#FFFDF7" /><circle cx="40" cy="58" r="3.4" fill="#F2B233" />
         {Array.from({ length: 10 }).map((_, i) => <circle key={i} cx={30 + ((i * 17) % 40)} cy={34 + ((i * 11) % 32)} r="1.2" fill="#3E7D3A" />)}
         <path d="M60 30c4 0 8 3 8 7" stroke="#C47F27" strokeWidth="2" fill="none" /></>);

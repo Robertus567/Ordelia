@@ -15,7 +15,7 @@ type Col = "antre" | "masak" | "siap";
 const TONE = {
   queue: { border: "border-line", bar: "bg-ink-3/40", code: "bg-paper-2 text-ink", soft: "bg-paper-2/60", text: "text-ink" },
   cook: { border: "border-[#bcd6c4]", bar: "bg-forest", code: "bg-forest-soft text-forest", soft: "bg-forest-soft/60", text: "text-forest" },
-  near: { border: "border-[#ead6bf]", bar: "bg-warn", code: "bg-warn-soft text-[#704a2a]", soft: "bg-warn-soft/70", text: "text-[#704a2a]" },
+  near: { border: "border-[#f6e6b8]", bar: "bg-warn", code: "bg-warn-soft text-[#7a560e]", soft: "bg-warn-soft/70", text: "text-[#7a560e]" },
   late: { border: "border-bad", bar: "bg-bad", code: "bg-bad text-white", soft: "bg-bad-soft", text: "text-bad" },
 } as const;
 
@@ -90,7 +90,7 @@ export default function Kitchen() {
                 <div className="min-w-0 flex-1">
                   <p className="line-clamp-2 font-semibold leading-snug" title={it.name}>{it.name}</p>
                   <p className="flex flex-wrap items-center gap-x-2 text-[0.72rem] text-ink-3">
-                    {m && <button type="button" aria-label={`Resep ${it.name}`} onClick={() => setRecipe({ m, qty: it.qty })} className="inline-flex items-center gap-1 font-semibold text-[#a26c3c] hover:underline">{m.video ? <PlayCircle size={11} /> : <BookOpen size={11} />}Resep</button>}
+                    {m && <button type="button" aria-label={`Resep ${it.name}`} onClick={() => setRecipe({ m, qty: it.qty })} className="inline-flex items-center gap-1 font-semibold text-[#a8720f] hover:underline">{m.video ? <PlayCircle size={11} /> : <BookOpen size={11} />}Resep</button>}
                     {stage === "masak" && it.chefId && <span className="inline-flex items-center gap-1"><ChefHat size={11} />{staffName(ws, it.chefId).split(" ")[0]}</span>}
                   </p>
                   {it.note && <p className="text-[0.78rem] font-semibold text-chili">“{it.note}”</p>}
@@ -144,7 +144,7 @@ export default function Kitchen() {
           <Segmented size="sm" label="Tampilkan" value={mine ? "mine" : "all"} onChange={(v) => setMine(v === "mine")} options={[{ value: "all", label: "Semua koki" }, { value: "mine", label: "Masakanku" }]} />
         </>} />
       {!!low.length && (
-        <Link to="/app/persediaan" className="mb-4 flex items-center gap-3 rounded-lg border border-[#ead6bf] bg-warn-soft px-4 py-3 text-[0.875rem] hover:border-warn">
+        <Link to="/app/persediaan" className="mb-4 flex items-center gap-3 rounded-lg border border-[#f6e6b8] bg-warn-soft px-4 py-3 text-[0.875rem] hover:border-warn">
           <Package size={18} className="shrink-0 text-warn" />
           <span className="min-w-0 flex-1"><b className="font-semibold">{low.length} bahan di bawah batas aman:</b> {low.slice(0, 4).map((i) => `${i.name} (${qtyUnit(i.stock, i.unit)})`).join(", ")}{low.length > 4 ? "…" : ""}</span>
           <span className="font-semibold text-warn whitespace-nowrap">Lihat stok</span>
@@ -157,7 +157,7 @@ export default function Kitchen() {
           const on = col === st.c;
           return (
             <button key={st.c} type="button" role="tab" aria-selected={on} onClick={() => setPick(st.c)}
-              className={cx("relative flex min-w-0 items-center gap-1.5 rounded-[14px] px-2 py-2.5 text-left transition-colors sm:gap-2.5 sm:px-3.5", on ? "bg-forest text-white shadow-[0_10px_24px_-16px_rgba(63,93,74,.9)]" : "text-ink-2 hover:bg-paper-2")}>
+              className={cx("relative flex min-w-0 items-center gap-1.5 rounded-[14px] px-2 py-2.5 text-left transition-colors sm:gap-2.5 sm:px-3.5", on ? "bg-forest text-white shadow-[0_10px_24px_-16px_rgba(79,143,58,.9)]" : "text-ink-2 hover:bg-paper-2")}>
               <span className={cx("hidden size-9 shrink-0 place-items-center rounded-xl sm:grid", on ? "bg-white/15" : "bg-paper-2")}><st.icon size={17} /></span>
               <span className="min-w-0 flex-1">
                 <span className="flex items-center gap-1.5 text-[0.8125rem] font-semibold sm:text-[0.9rem]"><span className="truncate sm:hidden">{st.short}</span><span className="hidden truncate sm:inline">{st.label}</span></span>

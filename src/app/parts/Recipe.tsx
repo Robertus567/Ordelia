@@ -15,7 +15,7 @@ export function VideoPlayer({ src, title }: { src: string; title: string }) {
     return () => { if (url) URL.revokeObjectURL(url); };
   }, [src]);
   const yt = youtubeEmbed(src);
-  const box = "aspect-video w-full overflow-hidden rounded-xl border border-[#d39a6a]/40 bg-[#12110e] shadow-[0_18px_40px_-24px_rgba(58,42,32,.8)]";
+  const box = "aspect-video w-full overflow-hidden rounded-xl border border-[#f2b84b]/40 bg-[#0f130d] shadow-[0_18px_40px_-24px_rgba(44,74,36,.8)]";
   if (yt) return <iframe className={box} src={yt} title={`Video tutorial ${title}`} allow="accelerometer; encrypted-media; picture-in-picture" allowFullScreen loading="lazy" />;
   if (/^https:\/\/(drive\.google\.com|vimeo\.com)\//.test(src))
     return <a href={src} target="_blank" rel="noreferrer" className="inline-flex items-center gap-2 rounded-xl border border-line bg-card px-4 py-3 font-semibold text-forest hover:border-forest"><ExternalLink size={16} />Buka video tutorial</a>;
@@ -33,12 +33,12 @@ export function RecipeBody({ m, ings, qty = 1 }: { m: MenuItem; ings: Map<string
     <div className="grid gap-5">
       {m.video && (
         <section aria-label="Video tutorial" className="grid gap-2">
-          <h3 className="flex items-center gap-2 font-sans text-[0.875rem] font-semibold tracking-normal"><PlayCircle size={16} className="text-[#a26c3c]" />Video tutorial</h3>
+          <h3 className="flex items-center gap-2 font-sans text-[0.875rem] font-semibold tracking-normal"><PlayCircle size={16} className="text-[#a8720f]" />Video tutorial</h3>
           <VideoPlayer src={m.video} title={m.name} />
         </section>
       )}
       <section className="grid gap-2">
-        <h3 className="flex items-center gap-2 font-sans text-[0.875rem] font-semibold tracking-normal"><Scale size={16} className="text-[#a26c3c]" />{qty > 1 ? `Bahan untuk ${qty} porsi` : "Bahan per porsi"}</h3>
+        <h3 className="flex items-center gap-2 font-sans text-[0.875rem] font-semibold tracking-normal"><Scale size={16} className="text-[#a8720f]" />{qty > 1 ? `Bahan untuk ${qty} porsi` : "Bahan per porsi"}</h3>
         <ul className="grid gap-x-4 rounded-xl border border-line bg-card sm:grid-cols-2">
           {m.recipe.map((r) => { const g = ings.get(r.ingredientId); return (
             <li key={r.ingredientId} className="flex items-baseline justify-between gap-3 border-b border-line px-3 py-2 text-[0.9rem] last:border-0 sm:[&:nth-last-child(2):nth-child(odd)]:border-0">
@@ -49,11 +49,11 @@ export function RecipeBody({ m, ings, qty = 1 }: { m: MenuItem; ings: Map<string
       </section>
       {!!m.steps?.length && (
         <section className="grid gap-2">
-          <h3 className="flex items-center gap-2 font-sans text-[0.875rem] font-semibold tracking-normal"><ListOrdered size={16} className="text-[#a26c3c]" />Cara memasak</h3>
+          <h3 className="flex items-center gap-2 font-sans text-[0.875rem] font-semibold tracking-normal"><ListOrdered size={16} className="text-[#a8720f]" />Cara memasak</h3>
           <ol className="grid gap-2">
             {m.steps.map((s, i) => (
               <li key={i} className="flex gap-3 rounded-xl bg-paper px-3 py-2.5 text-[0.9rem] leading-relaxed">
-                <span className="grid size-6 shrink-0 place-items-center rounded-full bg-[linear-gradient(135deg,#f3e1c9,#b9814f)] text-[0.75rem] font-bold text-[#2a180c] num">{i + 1}</span>
+                <span className="grid size-6 shrink-0 place-items-center rounded-full bg-[linear-gradient(135deg,#fff1c9,#d9a12e)] text-[0.75rem] font-bold text-[#2a180c] num">{i + 1}</span>
                 <span>{s}</span>
               </li>
             ))}

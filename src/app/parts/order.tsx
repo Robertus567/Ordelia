@@ -1,3 +1,4 @@
+import { PerkLines } from "./loyalty";
 import { play } from "../../lib/sfx";
 import { useEffect, useMemo, useState } from "react";
 import { Plus, Search, ShoppingBag, Trash2, Flame, ChevronUp, MessageSquare } from "lucide-react";
@@ -111,7 +112,7 @@ export function MenuPicker({ ws, onSubmit, submitLabel, guest, busy, addRequest,
               const k = c === "all" ? menu.length : menu.filter((m) => m.category === c).length;
               return (
                 <button key={c} type="button" role="tab" aria-selected={cat === c} onClick={() => setCat(c as any)}
-                  className={cx("inline-flex h-9 items-center gap-1.5 rounded-full border pr-2 pl-3.5 text-[0.8125rem] font-semibold whitespace-nowrap transition-[background-color,border-color,color,transform] duration-200 active:scale-95", cat === c ? "border-forest bg-forest text-white shadow-[0_6px_16px_-10px_rgba(63,93,74,.9)]" : "border-line-2 bg-card text-ink-2 hover:-translate-y-px hover:border-ink-3 hover:text-ink")}>
+                  className={cx("inline-flex h-9 items-center gap-1.5 rounded-full border pr-2 pl-3.5 text-[0.8125rem] font-semibold whitespace-nowrap transition-[background-color,border-color,color,transform] duration-200 active:scale-95", cat === c ? "border-forest bg-forest text-white shadow-[0_6px_16px_-10px_rgba(79,143,58,.9)]" : "border-line-2 bg-card text-ink-2 hover:-translate-y-px hover:border-ink-3 hover:text-ink")}>
                   {c === "all" ? "Semua" : c}<span className={cx("rounded-full px-1.5 text-[0.7rem] leading-[18px] num", cat === c ? "bg-white/20" : "bg-paper-2 text-ink-3")}>{k}</span>
                 </button>
               );
@@ -126,7 +127,7 @@ export function MenuPicker({ ws, onSubmit, submitLabel, guest, busy, addRequest,
             const max = Math.min(50, a?.portions ?? 0);
             return (
               <li key={m.id}>
-                <div key={pop?.id === m.id ? pop.k : undefined} className={cx("flex h-full items-start gap-3 rounded-lg border bg-card p-3 transition-[border-color,box-shadow] duration-300", n ? "border-forest shadow-[0_0_0_1px_var(--color-forest),0_10px_24px_-18px_rgba(63,93,74,.9)]" : "border-line hover:border-ink-3", out && "opacity-70", pop?.id === m.id && "anim-added")}>
+                <div key={pop?.id === m.id ? pop.k : undefined} className={cx("flex h-full items-start gap-3 rounded-lg border bg-card p-3 transition-[border-color,box-shadow] duration-300", n ? "border-forest shadow-[0_0_0_1px_var(--color-forest),0_10px_24px_-18px_rgba(79,143,58,.9)]" : "border-line hover:border-ink-3", out && "opacity-70", pop?.id === m.id && "anim-added")}>
                   <FoodArt art={m.art} photo={m.photo} size={guest ? 64 : 54} className={out ? "grayscale" : ""} />
                   <div className="min-w-0 flex-1">
                     <p className="font-semibold leading-snug">{m.name}</p>
@@ -207,7 +208,8 @@ export function BillLines({ ws, bill, guest, discount = 0 }: { ws: WorkspaceStat
       {!lines.length && <p className="py-4 text-center text-[0.875rem] text-ink-3">Belum ada pesanan.</p>}
       <dl className="mt-2 grid gap-1 border-t border-line pt-3 text-[0.9rem]">
         <div className="flex justify-between"><dt className="text-ink-2">Subtotal</dt><dd className="num">{money(t.subtotal)}</dd></div>
-        {!!t.discount && <div className="flex justify-between text-ok"><dt>Diskon</dt><dd className="num">−{money(t.discount)}</dd></div>}
+        <PerkLines bill={bill} />
+        {!!t.discount && <div className="flex justify-between text-ok"><dt>Diskon kasir</dt><dd className="num">−{money(t.discount)}</dd></div>}
         {!!t.service && <div className="flex justify-between"><dt className="text-ink-2">Layanan {ws.settings.servicePct}%</dt><dd className="num">{money(t.service)}</dd></div>}
         {!!t.tax && <div className="flex justify-between"><dt className="text-ink-2">Pajak restoran {ws.settings.taxPct}%</dt><dd className="num">{money(t.tax)}</dd></div>}
         <div className="mt-1 flex items-baseline justify-between border-t border-line pt-2"><dt className="font-semibold">Total</dt><dd className="font-display text-[1.4rem] font-semibold num">{money(t.total)}</dd></div>

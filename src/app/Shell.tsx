@@ -57,7 +57,7 @@ export function Guard({ area, children }: { area: Area; children: ReactNode }) {
       <div className="mx-auto max-w-lg py-16 text-center">
         <h1 className="text-[1.75rem] font-semibold">{`Bagian ini bukan untuk peran ${ROLE_LABEL[me.role]}`}</h1>
         <p className="mt-2 text-ink-2">Ordelia hanya membuka bagian yang dibutuhkan peranmu, supaya layar tetap lapang. Minta pemilik kedai bila perlu akses.</p>
-        <Link to="/app" className="btn-shine mt-5 inline-flex h-11 items-center rounded-full bg-forest px-5 font-semibold text-[#fbf6ee]">Kembali ke denah</Link>
+        <Link to="/app" className="btn-shine mt-5 inline-flex h-11 items-center rounded-full bg-forest px-5 font-semibold text-[#ffffff]">Kembali ke denah</Link>
       </div>
     );
   return <>{children}</>;
@@ -117,13 +117,13 @@ export function AppIndex() {
   return <Navigate to={last} replace />;
 }
 
-/** Ikon bagian: lingkaran kecil berwarna (Ordelia memakai bulatan seperti tatakan, bukan ubin persegi). */
+/** Ikon bagian: ubin pastel berwarna khas tiap bagian; saat aktif berubah jadi gradasi penuh. */
 export function IconTile({ area, icon: I, active, size = 34 }: { area: Area; icon: NavItem["icon"]; active?: boolean; size?: number }) {
   const [soft, ink, solid] = TONE[area] || TONE.ruang;
   return (
-    <span className={cx("icon-tile grid shrink-0 place-items-center rounded-full transition-all duration-300", active && "is-on")}
-      style={{ width: size, height: size, background: active ? solid : soft, color: active ? "#fbf6ee" : ink, ["--tile-soft" as any]: soft, ["--tile-ink" as any]: ink }}>
-      <I size={Math.round(size * 0.5)} strokeWidth={1.9} />
+    <span className={cx("icon-tile grid shrink-0 place-items-center transition-all duration-300", active && "is-on")}
+      style={{ width: size, height: size, borderRadius: Math.round(size * 0.36), background: active ? `linear-gradient(135deg, ${solid}, ${ink})` : soft, color: active ? "#fff" : ink, boxShadow: active ? `0 6px 14px -6px ${solid}` : undefined, ["--tile-soft" as any]: soft, ["--tile-ink" as any]: ink }}>
+      <I size={Math.round(size * 0.52)} strokeWidth={2} />
     </span>
   );
 }
@@ -212,49 +212,49 @@ export function Shell() {
       <a href="#isi" className="skip-link">Lompat ke isi halaman</a>
       {/* Menu samping desktop: papan espresso yang melayang, melebar saat kursor di atasnya atau disematkan */}
       <aside aria-label="Menu samping" onMouseEnter={() => hoverIn(360)} onMouseLeave={hoverOut} onFocus={() => hoverIn(0)} onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget as Node)) hoverOut(); }}
-        className={cx("side-rail fixed top-3 bottom-3 left-3 z-40 hidden flex-col overflow-hidden rounded-[26px] bg-[#2b2119] text-[#efe6d8] ring-1 ring-black/5 transition-[width,box-shadow] duration-[420ms] ease-[cubic-bezier(.22,1,.36,1)] lg:flex dark:bg-[#1c1a17] dark:ring-white/8",
-          wide && !sideOpen ? "shadow-[30px_0_70px_-30px_rgba(30,22,15,.7)]" : "shadow-[0_18px_40px_-24px_rgba(30,22,15,.6)]")} style={{ width: wide ? RAIL_WIDE : RAIL_W }} data-wide={wide || undefined}>
+        className={cx("side-rail fixed top-3 bottom-3 left-3 z-40 hidden flex-col overflow-hidden rounded-[26px] bg-[linear-gradient(180deg,#ffffff_0%,#f3f8e9_100%)] text-ink ring-1 ring-line transition-[width,box-shadow] duration-[420ms] ease-[cubic-bezier(.22,1,.36,1)] lg:flex dark:bg-[linear-gradient(180deg,#1b2217_0%,#161c13_100%)]",
+          wide && !sideOpen ? "shadow-[30px_0_70px_-30px_rgba(40,70,30,.45)]" : "shadow-[0_18px_40px_-26px_rgba(40,70,30,.4)]")} style={{ width: wide ? RAIL_WIDE : RAIL_W }} data-wide={wide || undefined}>
         <div className="side-head flex h-[70px] shrink-0 items-center justify-between pr-2.5 pl-[14px]" onMouseEnter={() => hoverIn(0)}>
           <Link to="/app" aria-label="Ordelia, ke denah kedai" className="flex shrink-0 items-center gap-2.5"><LogoMark size={40} />
-            <span aria-hidden className={cx("transition-[opacity,transform] duration-300", wide ? "opacity-100" : "-translate-x-2 opacity-0")}><Wordmark invert className="text-[1.45rem]" /></span></Link>
+            <span aria-hidden className={cx("transition-[opacity,transform] duration-300", wide ? "opacity-100" : "-translate-x-2 opacity-0")}><Wordmark className="text-[1.5rem]" /></span></Link>
           <button type="button" onClick={() => side.set(!sideOpen)} tabIndex={wide ? 0 : -1} title={sideOpen ? "Lepas sematan: menu menyempit saat kursor pergi (Ctrl+\\)" : "Sematkan menu agar selalu terbuka (Ctrl+\\)"} aria-label={sideOpen ? "Lepas sematan menu samping" : "Sematkan menu samping"} aria-pressed={sideOpen}
-            className={cx("grid size-9 shrink-0 place-items-center rounded-full text-[#b9ab98] transition-[opacity,background-color,color] duration-300 hover:bg-white/8 hover:text-[#fbf6ee]", wide ? "opacity-100" : "pointer-events-none opacity-0")}>{sideOpen ? <PinOff size={16} /> : <Pin size={16} />}</button>
+            className={cx("grid size-9 shrink-0 place-items-center rounded-full text-ink-3 transition-[opacity,background-color,color] duration-300 hover:bg-forest-soft hover:text-forest", wide ? "opacity-100" : "pointer-events-none opacity-0")}>{sideOpen ? <PinOff size={16} /> : <Pin size={16} />}</button>
         </div>
         <div className={cx("grid transition-[grid-template-rows,opacity] duration-[420ms] ease-[cubic-bezier(.22,1,.36,1)]", wide ? "grid-rows-[1fr] opacity-100" : "grid-rows-[0fr] opacity-0")} aria-hidden={!wide}>
           <div className="min-h-0 overflow-hidden">
-            <div className="mx-3 mt-0.5 mb-2 w-[232px] rounded-[18px] bg-white/6 p-3.5 ring-1 ring-white/8">
+            <div className="mx-3 mt-0.5 mb-2 w-[232px] rounded-[18px] bg-[linear-gradient(120deg,#e7f5d2_0%,#fde3e1_60%,#fff1c9_100%)] p-3.5 ring-1 ring-[#e3ecd0] dark:bg-[linear-gradient(120deg,#22301c_0%,#33222a_60%,#332c18_100%)] dark:ring-white/8">
               <p className="truncate font-display text-[1.1rem] leading-snug" title={ws.settings.name}>{ws.settings.name}</p>
-              <p className="mt-1.5 flex flex-wrap items-center gap-1.5 text-[0.75rem] text-[#c9bba7]">
-                <span className="inline-flex items-center gap-1 rounded-full bg-[#d9a877] px-2 py-0.5 font-semibold text-[#2b2119]"><Crown size={11} />{ROLE_LABEL[me.role]}</span>
+              <p className="mt-1.5 flex flex-wrap items-center gap-1.5 text-[0.75rem] text-ink-2">
+                <span className="inline-flex items-center gap-1 rounded-full bg-white px-2 py-0.5 font-bold text-[#b0721a] shadow-sm dark:bg-black/30 dark:text-[#f2c15b]"><Crown size={11} />{ROLE_LABEL[me.role]}</span>
                 {ws.floors.length} lantai · {ws.tables.length} meja
               </p>
-              {ws.demo && <p className="mt-2 inline-flex items-center gap-1.5 rounded-full bg-[#3f5d4a] px-2.5 py-0.5 text-[0.6875rem] font-semibold text-[#e5ece3]"><Sparkles size={11} />Mode coba · data contoh</p>}
+              {ws.demo && <p className="mt-2 inline-flex items-center gap-1.5 rounded-full bg-forest px-2.5 py-0.5 text-[0.6875rem] font-bold text-white"><Sparkles size={11} />Mode coba · data contoh</p>}
             </div>
           </div>
         </div>
-        <nav aria-label="Menu utama" className="side-nav min-h-0 flex-1 overflow-x-hidden overflow-y-auto px-2.5 pt-1 pb-3 scroll-thin [scrollbar-color:rgba(255,255,255,.15)_transparent]">
+        <nav aria-label="Menu utama" className="side-nav min-h-0 flex-1 overflow-x-hidden overflow-y-auto px-2.5 pt-1 pb-3 scroll-thin">
           {GROUP_ORDER.map((g, gi) => {
             const list = items.filter((i) => i.group === g && i.area !== "notifikasi");
             if (!list.length) return null;
             return (
               <div key={g} className="mb-1">
                 {gi > 0 && <div className="side-sep relative h-7">
-                  <span aria-hidden className={cx("absolute top-1/2 left-[22px] size-1 rounded-full bg-[#6e5f50] transition-opacity duration-300", wide ? "opacity-0" : "opacity-100")} />
-                  {GROUP_LABEL[g] && <p className={cx("absolute bottom-1 left-3.5 font-display text-[0.8rem] whitespace-nowrap text-[#a6968a] italic transition-opacity duration-300", wide ? "opacity-100" : "opacity-0")}>{GROUP_LABEL[g]}</p>}
+                  <span aria-hidden className={cx("absolute top-1/2 left-[22px] size-1 rounded-full bg-line-2 transition-opacity duration-300", wide ? "opacity-0" : "opacity-100")} />
+                  {GROUP_LABEL[g] && <p className={cx("absolute bottom-1 left-3.5 text-[0.68rem] font-extrabold tracking-[0.16em] whitespace-nowrap text-ink-3 uppercase transition-opacity duration-300", wide ? "opacity-100" : "opacity-0")}>{GROUP_LABEL[g]}</p>}
                 </div>}
                 <div className="grid gap-0.5">{list.map((i) => <SideLink key={i.to} item={i} badge={badges[i.area]} onClick={pick(i)} wide={wide} focused={immersive && new URLSearchParams(loc.search).get("fokus") === i.area} />)}</div>
               </div>
             );
           })}
         </nav>
-        <div className="side-foot border-t border-white/8 px-2.5 py-2.5">
+        <div className="side-foot border-t border-line px-2.5 py-2.5">
           <div className="flex w-[236px] items-center gap-3 rounded-full py-0.5 pl-[3px]">
-            <span title={wide ? undefined : `${me.name} · ${ROLE_LABEL[me.role]}`}><Avatar name={me.name} size={40} ring="#2b2119" /></span>
+            <span title={wide ? undefined : `${me.name} · ${ROLE_LABEL[me.role]}`}><Avatar name={me.name} size={40} /></span>
             <div className={cx("min-w-0 flex-1 transition-opacity duration-300", wide ? "opacity-100" : "opacity-0")}>
               <p className="truncate text-[0.875rem] font-semibold">{me.name}</p>
-              <p className="text-[0.75rem] text-[#b9ab98]">{ROLE_LABEL[me.role]}</p>
+              <p className="text-[0.75rem] text-ink-3">{ROLE_LABEL[me.role]}</p>
             </div>
-            <button type="button" onClick={signOut} tabIndex={wide ? 0 : -1} title="Keluar" aria-label="Keluar dari akun" className="grid size-9 place-items-center rounded-full text-[#b9ab98] hover:bg-white/8 hover:text-[#fbf6ee]"><LogOut size={16} /></button>
+            <button type="button" onClick={signOut} tabIndex={wide ? 0 : -1} title="Keluar" aria-label="Keluar dari akun" className="grid size-9 place-items-center rounded-full text-ink-3 hover:bg-[#fde3e1] hover:text-[#c4475c]"><LogOut size={16} /></button>
           </div>
         </div>
       </aside>
@@ -273,7 +273,7 @@ export function Shell() {
                 <p className="font-display text-[0.98rem] leading-tight">{greeting(now)}, {firstName(me.name)}</p>
               </div>}
             </div>
-            <div className={cx("pointer-events-auto flex items-center gap-1 rounded-full p-1", immersive ? "bg-card/92 shadow-[0_12px_30px_-18px_rgba(40,30,20,.6)] ring-1 ring-line backdrop-blur-xl" : "bg-card ring-1 ring-line")}>
+            <div className={cx("pointer-events-auto flex items-center gap-1 rounded-full p-1", immersive ? "bg-card/92 shadow-[0_12px_30px_-18px_rgba(40,60,30,.6)] ring-1 ring-line backdrop-blur-xl" : "bg-card ring-1 ring-line")}>
               <ViewSwitch is3d={immersive} on3d={go3d} on2d={go2d} />
               <span className="mx-1 hidden h-5 w-px bg-line-2 sm:block" />
               <MoodButtons />
@@ -306,24 +306,25 @@ export function Shell() {
 
       {/* Tab bawah HP/tablet: pil espresso yang melayang */}
       <nav aria-label="Menu cepat" className="fixed inset-x-3 bottom-3 z-40 mb-[env(safe-area-inset-bottom)] lg:hidden">
-        <div className="mx-auto flex max-w-md items-center justify-between gap-1 rounded-full bg-[#2b2119] p-1.5 shadow-[0_18px_40px_-16px_rgba(30,22,15,.7)] ring-1 ring-black/10 dark:bg-[#1c1a17] dark:ring-white/10">
+        <div className="mx-auto flex max-w-md items-center justify-between gap-1 rounded-full bg-card/95 p-1.5 shadow-[0_18px_40px_-16px_rgba(40,70,30,.45)] ring-1 ring-line backdrop-blur-xl">
           {tabs.map((i) => (
             <NavLink key={i.to} to={i.to} end={i.to === "/app"} onClick={pick(i)} aria-label={i.label}
-              className={({ isActive }) => cx("relative flex h-11 min-w-0 items-center justify-center gap-1.5 rounded-full text-[0.78rem] font-semibold transition-[flex-grow,background-color,color] duration-300", isActive ? "grow-[2.4] bg-[#efe6d8] px-3 text-[#2b2119]" : "grow text-[#c9bba7]")}>
+              className={({ isActive }) => cx("relative flex h-11 min-w-0 items-center justify-center gap-1.5 rounded-full text-[0.78rem] font-semibold transition-[flex-grow,background-color,color] duration-300", isActive ? "grow-[2.4] px-3 text-white" : "grow text-ink-3")}>
               {({ isActive }) => (<>
-                <i.icon size={19} strokeWidth={isActive ? 2.1 : 1.8} style={isActive ? { color: TONE[i.area][2] } : undefined} />
+                {isActive && <span aria-hidden className="absolute inset-0 -z-10 rounded-full" style={{ background: `linear-gradient(135deg, ${TONE[i.area][2]}, ${TONE[i.area][1]})` }} />}
+                <i.icon size={19} strokeWidth={isActive ? 2.2 : 1.9} style={isActive ? undefined : { color: TONE[i.area][1] }} />
                 {isActive && <span className="truncate">{i.short || i.label}</span>}
-                {!!badges[i.area] && <span className="absolute top-0.5 right-[22%] min-w-[16px] rounded-full bg-chili px-1 text-[10px] leading-4 text-white ring-2 ring-[#2b2119] num">{badges[i.area]}</span>}
+                {!!badges[i.area] && <span className="absolute top-0.5 right-[22%] min-w-[16px] rounded-full bg-chili px-1 text-[10px] leading-4 text-white ring-2 ring-card num">{badges[i.area]}</span>}
               </>)}
             </NavLink>
           ))}
-          <button type="button" onClick={() => setMore(true)} aria-label="Semua bagian" className="flex h-11 grow items-center justify-center rounded-full text-[#c9bba7]"><LayoutGrid size={19} /></button>
+          <button type="button" onClick={() => setMore(true)} aria-label="Semua bagian" className="flex h-11 grow items-center justify-center rounded-full text-ink-3"><LayoutGrid size={19} /></button>
         </div>
       </nav>
 
       {more && (
         <div className="fixed inset-0 z-[96] lg:hidden" role="dialog" aria-modal="true" aria-label="Semua bagian">
-          <div className="absolute inset-0 bg-[#221c17]/45 anim-fade" onClick={() => setMore(false)} />
+          <div className="absolute inset-0 bg-[#1f2a1c]/45 anim-fade" onClick={() => setMore(false)} />
           <div className="absolute inset-x-0 bottom-0 max-h-[88dvh] overflow-y-auto rounded-t-[28px] bg-paper pb-safe anim-sheet">
             <div className="sticky top-0 z-10 bg-paper px-5 pt-2.5 pb-3">
               <span aria-hidden className="mx-auto mb-3 block h-1 w-10 rounded-full bg-line-2" />
@@ -368,14 +369,14 @@ function FeaturePanel({ item, onClose, children }: { item?: NavItem; onClose: ()
     window.addEventListener("keydown", k); return () => window.removeEventListener("keydown", k);
   }, [onClose]);
   return (
-    <section aria-label={item?.label || "Panel"} className="fixed inset-x-0 top-[64px] bottom-[76px] z-[35] flex flex-col overflow-hidden rounded-t-[26px] bg-paper shadow-[0_-24px_70px_-30px_rgba(30,22,15,.6)] ring-1 ring-line anim-tray lg:top-[76px] lg:right-3 lg:bottom-3 lg:left-[var(--rail)] lg:rounded-[26px] lg:transition-[left] lg:duration-[420ms] lg:ease-[cubic-bezier(.22,1,.36,1)]">
+    <section aria-label={item?.label || "Panel"} className="fixed inset-x-0 top-[64px] bottom-[76px] z-[35] flex flex-col overflow-hidden rounded-t-[26px] bg-paper shadow-[0_-24px_70px_-30px_rgba(40,70,30,.6)] ring-1 ring-line anim-tray lg:top-[76px] lg:right-3 lg:bottom-3 lg:left-[var(--rail)] lg:rounded-[26px] lg:transition-[left] lg:duration-[420ms] lg:ease-[cubic-bezier(.22,1,.36,1)]">
       <div className="flex shrink-0 items-center gap-3 px-4 pt-3 pb-2.5 md:px-6">
         {item && <IconTile area={item.area} icon={item.icon} active size={34} />}
         <div className="min-w-0 flex-1">
           <p className="truncate text-[0.72rem] text-ink-3"><button type="button" onClick={onClose} className="hover:text-forest hover:underline">Denah kedai</button><span className="mx-1.5">/</span>{item?.short || item?.label}</p>
           <p className="truncate font-display text-[1.25rem] leading-tight">{item?.label}</p>
         </div>
-        <button type="button" onClick={onClose} aria-label="Tutup panel, kembali ke denah 3D" className="inline-flex h-9 items-center gap-1.5 rounded-full bg-paper-2 px-3.5 text-[0.8125rem] font-semibold text-ink-2 transition-colors hover:bg-forest hover:text-[#fbf6ee]"><ChevronDown size={16} /><span className="hidden sm:inline">Kembali ke denah</span></button>
+        <button type="button" onClick={onClose} aria-label="Tutup panel, kembali ke denah 3D" className="inline-flex h-9 items-center gap-1.5 rounded-full bg-paper-2 px-3.5 text-[0.8125rem] font-bold text-ink-2 transition-colors hover:bg-forest hover:text-white"><ChevronDown size={16} /><span className="hidden sm:inline">Kembali ke denah</span></button>
       </div>
       <span aria-hidden className="mx-4 h-px shrink-0 bg-line md:mx-6" />
       <main id="isi" tabIndex={-1} className="panel-scroll min-h-0 flex-1 overflow-y-auto overscroll-contain scroll-thin">
@@ -390,9 +391,9 @@ function ViewSwitch({ is3d, on3d, on2d }: { is3d: boolean; on3d: () => void; on2
   const gl = useMemo(hasWebGL, []);
   return (
     <div role="radiogroup" aria-label="Tampilan" className="relative inline-flex rounded-full bg-paper-2 p-0.5">
-      <span aria-hidden className={cx("absolute inset-y-0.5 w-[calc(50%-2px)] rounded-full bg-[#2b2119] transition-transform duration-300 ease-[cubic-bezier(.22,1,.36,1)] dark:bg-[#efe6d8]", is3d ? "translate-x-0.5" : "translate-x-[calc(100%+2px)]")} />
-      <button type="button" role="radio" aria-checked={is3d} disabled={!gl} onClick={on3d} className={cx("relative z-10 inline-flex h-8 items-center gap-1.5 rounded-full px-3 text-[0.8125rem] font-semibold transition-colors disabled:opacity-40", is3d ? "text-[#f6efe3] dark:text-[#2b2119]" : "text-ink-2")}><Box size={15} />3D</button>
-      <button type="button" role="radio" aria-checked={!is3d} onClick={on2d} className={cx("relative z-10 inline-flex h-8 items-center gap-1.5 rounded-full px-3 text-[0.8125rem] font-semibold transition-colors", !is3d ? "text-[#f6efe3] dark:text-[#2b2119]" : "text-ink-2")}><Square size={14} />2D</button>
+      <span aria-hidden className={cx("absolute inset-y-0.5 w-[calc(50%-2px)] rounded-full bg-forest transition-transform duration-300 ease-[cubic-bezier(.22,1,.36,1)]", is3d ? "translate-x-0.5" : "translate-x-[calc(100%+2px)]")} />
+      <button type="button" role="radio" aria-checked={is3d} disabled={!gl} onClick={on3d} className={cx("relative z-10 inline-flex h-8 items-center gap-1.5 rounded-full px-3 text-[0.8125rem] font-semibold transition-colors disabled:opacity-40", is3d ? "text-white" : "text-ink-2")}><Box size={15} />3D</button>
+      <button type="button" role="radio" aria-checked={!is3d} onClick={on2d} className={cx("relative z-10 inline-flex h-8 items-center gap-1.5 rounded-full px-3 text-[0.8125rem] font-semibold transition-colors", !is3d ? "text-white" : "text-ink-2")}><Square size={14} />2D</button>
     </div>
   );
 }
@@ -403,23 +404,24 @@ function MoodButtons() {
     <>
       <span className="hidden sm:contents"><LangToggle /></span>
       <ThemeToggle />
-      <button type="button" onClick={() => set({ xmas: !xmas })} aria-pressed={xmas} title={xmas ? "Dekorasi Natal: nyala" : "Dekorasi Natal: mati"} aria-label={xmas ? "Matikan dekorasi Natal" : "Nyalakan dekorasi Natal"} className={cx("grid size-9 place-items-center rounded-full transition-colors", xmas ? "bg-[#2f5a3e] text-[#f6dca8]" : "text-ink-2 hover:bg-paper-2")}><TreePine size={17} /></button>
+      <button type="button" onClick={() => set({ xmas: !xmas })} aria-pressed={xmas} title={xmas ? "Dekorasi Natal: nyala" : "Dekorasi Natal: mati"} aria-label={xmas ? "Matikan dekorasi Natal" : "Nyalakan dekorasi Natal"} className={cx("grid size-9 place-items-center rounded-full transition-colors", xmas ? "bg-[linear-gradient(135deg,#e0566e,#4f8f3a)] text-white" : "text-ink-2 hover:bg-paper-2")}><TreePine size={17} /></button>
     </>
   );
 }
 
 function SideLink({ item, badge, onClick, focused, wide }: { item: NavItem; badge?: number; onClick?: (e: React.MouseEvent) => void; focused?: boolean; wide: boolean }) {
+  const [soft, ink, solid] = TONE[item.area];
   return (
     <NavLink to={item.to} end={item.to === "/app"} onClick={onClick} title={wide ? undefined : item.label} aria-label={wide ? undefined : `${item.label}${badge ? `, ${badge} baru` : ""}`}
       className={({ isActive }) => cx("side-link group relative flex h-11 items-center gap-3 overflow-hidden rounded-full pr-2 pl-[5px] text-[0.9rem] whitespace-nowrap transition-[width,background-color,color] duration-[420ms] ease-[cubic-bezier(.22,1,.36,1)]", wide ? "w-[236px]" : "w-[46px]",
-        isActive || focused ? "bg-[#efe6d8] font-semibold text-[#2b2119]" : "font-medium text-[#d6cab9] hover:bg-white/7 hover:text-[#fbf6ee]")}>
+        isActive || focused ? "font-bold text-ink" : "font-semibold text-ink-2 hover:bg-white/80 hover:text-ink dark:hover:bg-white/5")}
+      style={({ isActive }) => (isActive || focused) && wide ? { background: soft } : undefined}>
       {({ isActive }) => {
         const on = isActive || focused;
-        const [, , solid] = TONE[item.area];
         return (<>
-          <span className="relative grid size-9 shrink-0 place-items-center rounded-full transition-colors" style={{ background: on ? solid : "transparent", color: on ? "#fbf6ee" : undefined }}>
-            <item.icon size={18} strokeWidth={1.9} />
-            {!!badge && !wide && <span className="absolute -top-0.5 -right-1 min-w-[17px] rounded-full bg-chili px-1 text-center text-[10px] leading-[17px] font-bold text-white ring-2 ring-[#2b2119] num">{badge > 99 ? "99+" : badge}</span>}
+          <span className={cx("icon-tile relative grid size-9 shrink-0 place-items-center rounded-[13px] transition-[background,color,box-shadow] duration-300", on && "is-on")} style={{ background: on ? `linear-gradient(135deg, ${solid}, ${ink})` : soft, color: on ? "#fff" : ink, boxShadow: on ? `0 6px 14px -6px ${solid}` : undefined, ["--tile-soft" as any]: soft, ["--tile-ink" as any]: ink }}>
+            <item.icon size={18} strokeWidth={2} />
+            {!!badge && !wide && <span className="absolute -top-1 -right-1 min-w-[17px] rounded-full bg-chili px-1 text-center text-[10px] leading-[17px] font-bold text-white ring-2 ring-card num">{badge > 99 ? "99+" : badge}</span>}
           </span>
           <span className={cx("flex-1 truncate transition-[opacity,transform] duration-300", wide ? "translate-x-0 opacity-100" : "-translate-x-1 opacity-0")}>{item.label}</span>
           {!!badge && <span className={cx("min-w-[22px] rounded-full bg-chili px-1.5 text-center text-[11px] leading-5 font-bold text-white transition-opacity duration-300 num", wide ? "opacity-100" : "opacity-0")}>{badge}</span>}
@@ -432,8 +434,8 @@ function SideLink({ item, badge, onClick, focused, wide }: { item: NavItem; badg
 export function Avatar({ name, size = 36, ring = "var(--color-card)" }: { name: string; size?: number; ring?: string }) {
   const init = name.replace(/^(bu|pak|mas|mbak)\s+/i, "").split(/\s+/).map((p) => p[0]).slice(0, 2).join("").toUpperCase();
   const hue = [...name].reduce((a, c) => a + c.charCodeAt(0), 0) % 5;
-  const bg = ["#3f5d4a", "#a2683a", "#3d6478", "#a8534d", "#6a5580"][hue];
-  return <span className="grid shrink-0 place-items-center rounded-full font-semibold text-[#fbf6ee]" style={{ width: size, height: size, background: bg, fontSize: size * 0.36, boxShadow: `0 0 0 2px ${ring}` }} aria-hidden>{init}</span>;
+  const bg = ["linear-gradient(135deg,#7bb24a,#4f8f3a)", "linear-gradient(135deg,#f2b84b,#e08a1e)", "linear-gradient(135deg,#6fb7e6,#3f7fc8)", "linear-gradient(135deg,#f49aa8,#e0566e)", "linear-gradient(135deg,#b49be6,#7f5fd0)"][hue];
+  return <span className="grid shrink-0 place-items-center rounded-full font-semibold text-white" style={{ width: size, height: size, background: bg, fontSize: size * 0.36, boxShadow: `0 0 0 2px ${ring}` }} aria-hidden>{init}</span>;
 }
 
 export function PageSkeleton() {

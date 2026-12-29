@@ -144,7 +144,7 @@ export default function Room({ panel = false }: { panel?: boolean }) {
   });
 
   const busy = scene === "trip" || flash;
-  const bg = night ? "radial-gradient(120% 90% at 50% 8%, #3a1a2a 0%, #1c0d16 55%, #0b0609 100%)" : "radial-gradient(120% 95% at 50% 10%, #fcf9f2 0%, #efdfca 55%, #cdb090 100%)";
+  const bg = night ? "radial-gradient(120% 90% at 50% 8%, #3a1a2a 0%, #1c0d16 55%, #0b0609 100%)" : "radial-gradient(120% 95% at 50% 10%, #fbfcf6 0%, #efdfca 55%, #cdb090 100%)";
 
   return (
     <div className="relative h-[calc(100dvh-64px)] overflow-hidden lg:h-dvh" style={{ background: scene === "inside" && walk === "off" ? bg : "#120a10" }}>
@@ -166,22 +166,22 @@ export default function Room({ panel = false }: { panel?: boolean }) {
 
       {/* judul sudut pandang */}
       {scene === "inside" && !panel && (
-        <div className={cx("pointer-events-none absolute top-3 z-40 hidden max-w-[min(420px,calc(100%-560px))] items-center gap-3 rounded-full border border-[#d39a6a]/35 bg-[#191511]/80 py-1.5 pr-5 pl-1.5 text-[#f6efe3] shadow-[0_14px_40px_-18px_rgba(0,0,0,.8)] backdrop-blur-xl anim-rise md:flex", "left-4")}>
-          <span className="grid size-9 shrink-0 place-items-center rounded-full bg-[linear-gradient(135deg,#f3e1c9,#b9814f)] font-display text-[1.1rem] font-semibold text-[#2a180c] italic">{(ws.settings.name.trim()[0] || "M").toUpperCase()}</span>
+        <div className={cx("pointer-events-none absolute top-3 z-40 hidden max-w-[min(420px,calc(100%-560px))] items-center gap-3 rounded-full border border-[#f2b84b]/35 bg-[#141a10]/80 py-1.5 pr-5 pl-1.5 text-[#fbfdf6] shadow-[0_14px_40px_-18px_rgba(0,0,0,.8)] backdrop-blur-xl anim-rise md:flex", "left-4")}>
+          <span className="grid size-9 shrink-0 place-items-center rounded-full bg-[linear-gradient(135deg,#fff1c9,#d9a12e)] font-display text-[1.1rem] font-semibold text-[#2a180c] italic">{(ws.settings.name.trim()[0] || "M").toUpperCase()}</span>
           <span className="min-w-0">
             <span className="block truncate font-display text-[1.12rem] leading-tight italic">{ws.settings.name}</span>
-            <span className="block truncate text-[0.68rem] font-semibold tracking-[0.16em] text-[#d39a6a] uppercase">{ROLE_LABEL[me.role]} · Lt {floor.level} {floor.label || floor.name}</span>
+            <span className="block truncate text-[0.68rem] font-semibold tracking-[0.16em] text-[#f2b84b] uppercase">{ROLE_LABEL[me.role]} · Lt {floor.level} {floor.label || floor.name}</span>
           </span>
         </div>
       )}
 
       {/* lift (desktop) */}
       {scene === "inside" && !focus && !panel && walk === "off" && floors.length > 1 && (
-        <div className="absolute top-24 right-4 z-10 hidden flex-col items-center gap-1 rounded-full border border-[#d39a6a]/40 bg-[linear-gradient(180deg,#231d18,#12110e)] p-1.5 shadow-[0_14px_40px_-16px_rgba(0,0,0,.7)] md:flex" aria-label="Pilih lantai">
-          <ArrowUpDown size={14} className="my-1 text-[#d39a6a]" />
+        <div className="absolute top-24 right-4 z-10 hidden flex-col items-center gap-1 rounded-full border border-[#f2b84b]/40 bg-[linear-gradient(180deg,#1c2418,#0f130d)] p-1.5 shadow-[0_14px_40px_-16px_rgba(0,0,0,.7)] md:flex" aria-label="Pilih lantai">
+          <ArrowUpDown size={14} className="my-1 text-[#f2b84b]" />
           {floors.slice().reverse().map((f) => (
             <button key={f.id} type="button" onClick={() => { setFloorId(f.id); play("tap"); }} aria-current={f.id === floor.id ? "true" : undefined} title={f.label || f.name}
-              className={cx("grid size-9 place-items-center rounded-full text-[0.8125rem] font-semibold transition-all num", f.id === floor.id ? "bg-[linear-gradient(135deg,#f3e1c9,#b9814f)] text-[#2a180c] shadow" : "text-[#f6efe3]/75 hover:bg-white/10")}>{f.level}</button>
+              className={cx("grid size-9 place-items-center rounded-full text-[0.8125rem] font-semibold transition-all num", f.id === floor.id ? "bg-[linear-gradient(135deg,#fff1c9,#d9a12e)] text-[#2a180c] shadow" : "text-[#fbfdf6]/75 hover:bg-white/10")}>{f.level}</button>
           ))}
         </div>
       )}
@@ -195,12 +195,12 @@ export default function Room({ panel = false }: { panel?: boolean }) {
       {scene === "inside" && walk !== "off" && !panel && (
         <>
           {coarse && <div className="absolute bottom-24 left-4 z-10"><Joystick out={joy} /></div>}
-          <p className="pointer-events-none absolute inset-x-0 bottom-[92px] z-10 mx-auto w-max max-w-[calc(100%-24px)] rounded-full bg-[#12110e]/80 px-4 py-2 text-center text-[0.75rem] text-[#f6efe3]/90 backdrop-blur max-sm:hidden">
-            {coarse ? "Joystick: berjalan · Geser layar: menoleh · Ketuk benda: buka fitur" : <>WASD atau panah: berjalan · Seret mouse: menoleh · <b className="text-[#f3e1c9]">V</b> ganti kamera · <b className="text-[#f3e1c9]">E</b> / klik benda: buka fitur · Shift: lari</>}
+          <p className="pointer-events-none absolute inset-x-0 bottom-[92px] z-10 mx-auto w-max max-w-[calc(100%-24px)] rounded-full bg-[#0f130d]/80 px-4 py-2 text-center text-[0.75rem] text-[#fbfdf6]/90 backdrop-blur max-sm:hidden">
+            {coarse ? "Joystick: berjalan · Geser layar: menoleh · Ketuk benda: buka fitur" : <>WASD atau panah: berjalan · Seret mouse: menoleh · <b className="text-[#fff1c9]">V</b> ganti kamera · <b className="text-[#fff1c9]">E</b> / klik benda: buka fitur · Shift: lari</>}
           </p>
           {near && (
-            <div className="absolute right-4 bottom-24 z-10 flex max-w-[280px] items-center gap-3 rounded-2xl border border-[#d39a6a]/40 bg-[linear-gradient(135deg,#231d18,#12110e)] px-3.5 py-3 text-[#f6efe3] shadow-2xl anim-rise">
-              <div className="min-w-0"><p className="truncate font-semibold">{near.kind === "spot" ? near.spot.label : `Meja ${near.table.table.code}`}</p><p className="truncate text-[0.75rem] text-[#f6efe3]/65">{near.kind === "spot" ? near.spot.desc : `${near.table.seats} kursi`}</p></div>
+            <div className="absolute right-4 bottom-24 z-10 flex max-w-[280px] items-center gap-3 rounded-2xl border border-[#f2b84b]/40 bg-[linear-gradient(135deg,#1c2418,#0f130d)] px-3.5 py-3 text-[#fbfdf6] shadow-2xl anim-rise">
+              <div className="min-w-0"><p className="truncate font-semibold">{near.kind === "spot" ? near.spot.label : `Meja ${near.table.table.code}`}</p><p className="truncate text-[0.75rem] text-[#fbfdf6]/65">{near.kind === "spot" ? near.spot.desc : `${near.table.seats} kursi`}</p></div>
               <button type="button" onClick={useNear} className="h-10 shrink-0 rounded-full bg-brass px-4 font-semibold text-[#2a180c] btn-shine">Buka{!coarse && <kbd className="ml-1.5 rounded bg-black/15 px-1 text-[0.6875rem]">E</kbd>}</button>
             </div>
           )}
@@ -210,7 +210,7 @@ export default function Room({ panel = false }: { panel?: boolean }) {
       {/* bilah alat bawah */}
       {scene === "inside" && !busy && !focus && !panel && (
         <div className="absolute inset-x-0 bottom-4 z-10 flex justify-center px-3">
-          <div role="toolbar" aria-label="Kendali kamera" className="flex max-w-full items-center gap-1 overflow-x-auto rounded-full border border-[#d39a6a]/35 bg-[linear-gradient(135deg,#2a1320f2,#160b11f2)] p-1.5 text-[#f6efe3] shadow-[0_18px_50px_-18px_rgba(0,0,0,.8)] backdrop-blur no-scrollbar">
+          <div role="toolbar" aria-label="Kendali kamera" className="flex max-w-full items-center gap-1 overflow-x-auto rounded-full border border-[#f2b84b]/35 bg-[linear-gradient(135deg,#2a1320f2,#160b11f2)] p-1.5 text-[#fbfdf6] shadow-[0_18px_50px_-18px_rgba(0,0,0,.8)] backdrop-blur no-scrollbar">
             <Tool on={walk === "off" && !focus} onClick={() => { setWalk("off"); clearFocus(); }} icon={<Eye size={16} />} compact={walk !== "off"}><span className="max-[379px]:hidden">Lihat semua</span><span className="min-[380px]:hidden">Semua</span></Tool>
             <Tool on={walk !== "off"} onClick={() => { clearFocusSilently(); setWalk(walk === "off" ? "tps" : "off"); play("open"); }} icon={<Footprints size={16} />}><span className="max-[379px]:hidden">Mode jalan</span><span className="min-[380px]:hidden">Jalan</span></Tool>
             {walk !== "off" && <>
@@ -227,7 +227,7 @@ export default function Room({ panel = false }: { panel?: boolean }) {
       {/* perjalanan */}
       {scene === "trip" && trip && (
         <div className="absolute inset-x-0 top-20 z-20 flex flex-col items-center gap-3 text-center anim-rise">
-          <p className="rounded-full border border-white/25 bg-[#12110e]/55 px-5 py-2 font-display text-[1.25rem] italic text-white backdrop-blur">{trip.to === "market" ? "Menuju Grand Pangan Market…" : `Pulang ke ${ws.settings.name}…`}</p>
+          <p className="rounded-full border border-white/25 bg-[#0f130d]/55 px-5 py-2 font-display text-[1.25rem] italic text-white backdrop-blur">{trip.to === "market" ? "Menuju Grand Pangan Market…" : `Pulang ke ${ws.settings.name}…`}</p>
         </div>
       )}
       {(scene === "trip" || flash) && (
@@ -242,7 +242,7 @@ export default function Room({ panel = false }: { panel?: boolean }) {
 
       {/* panel lift (HP) */}
       {lift && createPortal(
-        <div className="fixed inset-0 z-[97] grid place-items-end bg-[#12110e]/40 p-3 pb-[calc(env(safe-area-inset-bottom)+12px)] backdrop-blur-sm anim-fade md:place-items-center" onClick={() => setLift(false)}>
+        <div className="fixed inset-0 z-[97] grid place-items-end bg-[#0f130d]/40 p-3 pb-[calc(env(safe-area-inset-bottom)+12px)] backdrop-blur-sm anim-fade md:place-items-center" onClick={() => setLift(false)}>
           <div role="dialog" aria-modal="true" aria-label="Lift: pilih lantai" className="w-full max-w-xs overflow-hidden rounded-3xl bg-card shadow-2xl anim-rise" onClick={(e) => e.stopPropagation()}>
             <div className="flex items-center justify-between border-b border-line px-5 py-4"><p className="font-display text-[1.2rem] italic">Lift · pilih lantai</p><button type="button" onClick={() => setLift(false)} aria-label="Tutup" className="grid size-9 place-items-center rounded-full hover:bg-paper"><X size={17} /></button></div>
             <FloorList floors={floors} current={floor.id} onPick={(id) => { setFloorId(id); setLift(false); play("tap"); }} />
@@ -254,7 +254,7 @@ export default function Room({ panel = false }: { panel?: boolean }) {
 }
 
 function Loading({ night }: { night: boolean }) {
-  return <div className={cx("grid h-full place-items-center font-display text-[1.25rem] italic", night ? "text-[#f6efe3]/80" : "text-ink-2")}><span className="anim-pulse">Menata ruang…</span></div>;
+  return <div className={cx("grid h-full place-items-center font-display text-[1.25rem] italic", night ? "text-[#fbfdf6]/80" : "text-ink-2")}><span className="anim-pulse">Menata ruang…</span></div>;
 }
 
 /** Kartu fokus fitur: judul, keterangan, angka penting, tombol Kembali & Buka. */
@@ -270,24 +270,24 @@ function FocusCard({ spot, role, badges, night, onBack, onOpen, onPick, onShop, 
   const b = item ? badges[item.area] : undefined;
   const tone = item ? TONE[item.area as Area] : null;
   return (
-    <section aria-label={`Fokus: ${spot.label}`} className="absolute bottom-4 left-4 z-20 w-[min(400px,calc(100%-32px))] overflow-hidden rounded-3xl border border-[#d39a6a]/40 bg-[linear-gradient(150deg,#2a1320f5,#160b11f7)] text-[#f6efe3] shadow-[0_30px_80px_-30px_rgba(0,0,0,.9)] backdrop-blur-xl anim-rise max-md:bottom-3 max-md:left-3 max-md:w-[calc(100%-24px)]">
-      <div className="h-1 w-full bg-[linear-gradient(90deg,#f3e1c9,#b9814f,#3f5d4a)]" />
+    <section aria-label={`Fokus: ${spot.label}`} className="absolute bottom-4 left-4 z-20 w-[min(400px,calc(100%-32px))] overflow-hidden rounded-3xl border border-[#f2b84b]/40 bg-[linear-gradient(150deg,#2a1320f5,#160b11f7)] text-[#fbfdf6] shadow-[0_30px_80px_-30px_rgba(0,0,0,.9)] backdrop-blur-xl anim-rise max-md:bottom-3 max-md:left-3 max-md:w-[calc(100%-24px)]">
+      <div className="h-1 w-full bg-[linear-gradient(90deg,#fff1c9,#d9a12e,#4f8f3a)]" />
       <div className="p-5">
         <div className="flex items-start gap-3">
           {item && <span className="mt-0.5 shrink-0"><IconTile area={item.area} icon={item.icon} active size={44} /></span>}
-          {!item && <span className="grid size-11 shrink-0 place-items-center rounded-2xl bg-[linear-gradient(135deg,#f3e1c9,#b9814f)] text-[#2a180c]">{spot.area === "lift" ? <ArrowUpDown size={20} /> : spot.area === "exit" ? <Plane size={20} /> : spot.area === "kantor" ? <Briefcase size={20} /> : <Info size={20} />}</span>}
+          {!item && <span className="grid size-11 shrink-0 place-items-center rounded-2xl bg-[linear-gradient(135deg,#fff1c9,#d9a12e)] text-[#2a180c]">{spot.area === "lift" ? <ArrowUpDown size={20} /> : spot.area === "exit" ? <Plane size={20} /> : spot.area === "kantor" ? <Briefcase size={20} /> : <Info size={20} />}</span>}
           <div className="min-w-0 flex-1">
-            <p className="text-[0.68rem] font-semibold tracking-[0.22em] text-[#d39a6a] uppercase">{item ? GROUP_EYEBROW[item.group] : extra?.eyebrow} · {spot.label}</p>
+            <p className="text-[0.68rem] font-semibold tracking-[0.22em] text-[#f2b84b] uppercase">{item ? GROUP_EYEBROW[item.group] : extra?.eyebrow} · {spot.label}</p>
             <h2 className="mt-0.5 font-display text-[1.6rem] leading-tight italic">{item?.label || spot.label}</h2>
           </div>
           {!!b && <span className="shrink-0 rounded-full px-2.5 py-1 text-[0.75rem] font-bold text-white" style={{ background: tone?.[2] }}>{b} baru</span>}
         </div>
-        <p className="mt-3 text-[0.9rem] leading-relaxed text-[#f6efe3]/78">{item?.hint || extra?.text || spot.desc}</p>
-        {item && !allowed && <p className="mt-3 flex items-start gap-2 rounded-xl bg-white/6 px-3 py-2 text-[0.8125rem] text-[#f6efe3]/75"><Lock size={14} className="mt-0.5 shrink-0 text-[#d39a6a]" />Bagian ini tidak dipakai peran {ROLE_LABEL[role as keyof typeof ROLE_LABEL]?.toLowerCase()}. Ganti pengguna untuk membukanya.</p>}
+        <p className="mt-3 text-[0.9rem] leading-relaxed text-[#fbfdf6]/78">{item?.hint || extra?.text || spot.desc}</p>
+        {item && !allowed && <p className="mt-3 flex items-start gap-2 rounded-xl bg-white/6 px-3 py-2 text-[0.8125rem] text-[#fbfdf6]/75"><Lock size={14} className="mt-0.5 shrink-0 text-[#f2b84b]" />Bagian ini tidak dipakai peran {ROLE_LABEL[role as keyof typeof ROLE_LABEL]?.toLowerCase()}. Ganti pengguna untuk membukanya.</p>}
         {spot.area === "kantor" && (
           <div className="mt-3 grid grid-cols-2 gap-1.5">
             {NAV.filter((n) => ["ringkasan", "keuangan", "website", "tim", "pengaturan"].includes(n.area) && can(role as any, n.area)).map((n) => (
-              <button key={n.area} type="button" onClick={() => onPick(n.area)} className="flex items-center gap-2 rounded-2xl border border-white/12 px-2.5 py-2 text-left text-[0.8125rem] font-semibold transition-colors hover:border-[#d39a6a]/60 hover:bg-white/8">
+              <button key={n.area} type="button" onClick={() => onPick(n.area)} className="flex items-center gap-2 rounded-2xl border border-white/12 px-2.5 py-2 text-left text-[0.8125rem] font-semibold transition-colors hover:border-[#f2b84b]/60 hover:bg-white/8">
                 <IconTile area={n.area} icon={n.icon} size={28} />{n.short || n.label}
               </button>
             ))}
@@ -296,15 +296,15 @@ function FocusCard({ spot, role, badges, night, onBack, onOpen, onPick, onShop, 
         {spot.area === "lift" && (
           <div className="mt-3 flex flex-wrap gap-1.5">
             {floors.map((f) => <button key={f.id} type="button" onClick={() => onFloor(f.id)} aria-current={f.id === floorId ? "true" : undefined}
-              className={cx("h-9 rounded-full px-3.5 text-[0.8125rem] font-semibold transition-colors", f.id === floorId ? "bg-[linear-gradient(135deg,#f3e1c9,#b9814f)] text-[#2a180c]" : "border border-white/20 hover:bg-white/10")}>{`Lt ${f.level}${f.label ? ` · ${f.label}` : ""}`}</button>)}
+              className={cx("h-9 rounded-full px-3.5 text-[0.8125rem] font-semibold transition-colors", f.id === floorId ? "bg-[linear-gradient(135deg,#fff1c9,#d9a12e)] text-[#2a180c]" : "border border-white/20 hover:bg-white/10")}>{`Lt ${f.level}${f.label ? ` · ${f.label}` : ""}`}</button>)}
           </div>
         )}
         <div className="mt-5 flex flex-wrap items-center gap-2">
           <button type="button" onClick={onBack} className="inline-flex h-11 items-center gap-2 rounded-full border border-white/20 px-4 text-[0.875rem] font-semibold transition-colors hover:bg-white/10"><ArrowLeft size={16} />Kembali</button>
           {item && allowed && <button ref={openRef} type="button" onClick={() => onOpen(item.to)} className="inline-flex h-11 flex-1 items-center justify-center gap-2 rounded-full bg-brass px-5 text-[0.9rem] font-semibold text-[#2a180c] ring-gold btn-shine">Buka {item.short || item.label}<ArrowRight size={16} /></button>}
-          {(spot.id === "belanja" || spot.area === "exit") && onShop && <button type="button" onClick={onShop} className="inline-flex h-11 items-center gap-2 rounded-full border border-[#d39a6a]/50 px-4 text-[0.875rem] font-semibold text-[#f3e1c9] hover:bg-white/10"><ShoppingBasket size={16} />Ke supermarket</button>}
+          {(spot.id === "belanja" || spot.area === "exit") && onShop && <button type="button" onClick={onShop} className="inline-flex h-11 items-center gap-2 rounded-full border border-[#f2b84b]/50 px-4 text-[0.875rem] font-semibold text-[#fff1c9] hover:bg-white/10"><ShoppingBasket size={16} />Ke supermarket</button>}
         </div>
-        <p className="mt-3 text-[0.72rem] text-[#f6efe3]/45">Seret untuk memutar kamera · Esc untuk kembali{night ? "" : ""}</p>
+        <p className="mt-3 text-[0.72rem] text-[#fbfdf6]/45">Seret untuk memutar kamera · Esc untuk kembali{night ? "" : ""}</p>
       </div>
     </section>
   );
@@ -333,6 +333,6 @@ function FloorList({ floors, current, onPick }: { floors: { id: string; level: n
 
 function Tool({ on, onClick, icon, children, disabled, className, compact }: { on: boolean; onClick: () => void; icon: React.ReactNode; children: React.ReactNode; disabled?: boolean; className?: string; compact?: boolean }) {
   return <button type="button" onClick={onClick} disabled={disabled} aria-pressed={on} title={typeof children === "string" ? children : undefined}
-    className={cx("inline-flex h-10 shrink-0 items-center gap-1.5 rounded-full px-3.5 text-[0.8125rem] font-semibold whitespace-nowrap transition-all disabled:opacity-40 max-sm:gap-1 max-sm:px-2.5", compact && "max-sm:px-2.5", on ? "bg-[linear-gradient(135deg,#f3e1c9,#b9814f)] text-[#2a180c] shadow-[0_6px_18px_-8px_rgba(212,168,87,.8)]" : "text-[#f6efe3]/80 hover:bg-white/10 hover:text-white", className)}>
+    className={cx("inline-flex h-10 shrink-0 items-center gap-1.5 rounded-full px-3.5 text-[0.8125rem] font-semibold whitespace-nowrap transition-all disabled:opacity-40 max-sm:gap-1 max-sm:px-2.5", compact && "max-sm:px-2.5", on ? "bg-[linear-gradient(135deg,#fff1c9,#d9a12e)] text-[#2a180c] shadow-[0_6px_18px_-8px_rgba(212,168,87,.8)]" : "text-[#fbfdf6]/80 hover:bg-white/10 hover:text-white", className)}>
     {icon}<span className={compact ? "max-sm:sr-only" : undefined}>{children}</span></button>;
 }

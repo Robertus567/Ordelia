@@ -8,21 +8,23 @@ export interface NavItem { area: Area; to: string; label: string; short?: string
 /** Warna tiap bagian: [latar lembut, warna ikon, warna padat saat aktif].
  *  Semua diambil dari benda di kedai (daun, teh, kayu, karamel, bata, tinta), diredam agar tenang
  *  dan tetap bisa dibedakan satu sama lain. */
+/** Warna tiap bagian: [latar pastel, warna ikon (lebih pekat, kontras AA), warna cerah untuk gradasi aktif].
+ *  Palet "Kebun Matcha": setiap bagian punya warnanya sendiri supaya mudah dikenali sekilas. */
 export const TONE: Record<Area, [string, string, string]> = {
-  ruang: ["#e5ece3", "#3f5d4a", "#3f5d4a"],
-  ringkasan: ["#f6e9da", "#9a5f30", "#a2683a"],
-  pesanan: ["#e2ecef", "#35596b", "#3d6478"],
-  dapur: ["#f7e3da", "#a4492e", "#b5553a"],
-  meja: ["#e6eee0", "#4d6a35", "#5b7a40"],
-  kasir: ["#efe6d8", "#5a4030", "#5a4030"],
-  menu: ["#f8ecd3", "#8d5f12", "#a06d1a"],
-  persediaan: ["#e1ecea", "#2f6660", "#36736c"],
-  keuangan: ["#e6e8f0", "#3e4a77", "#46538a"],
-  loyalitas: ["#f5e4e0", "#9a4a45", "#a8534d"],
-  tim: ["#ece6ef", "#5e4a70", "#6a5580"],
-  website: ["#e3ebf1", "#365d7f", "#3e6a90"],
-  pengaturan: ["#ebe7e1", "#5b5148", "#6a5f54"],
-  notifikasi: ["#f7e3da", "#a4492e", "#b5553a"],
+  ruang: ["#e9f1e5", "#487834", "#5f9e45"],
+  ringkasan: ["#fbf2e0", "#aa7a18", "#e0a020"],
+  pesanan: ["#e6edf9", "#3861a3", "#4a7fd6"],
+  dapur: ["#fcebe8", "#b25446", "#ea6f5c"],
+  meja: ["#e3f4f7", "#298695", "#36b0c4"],
+  kasir: ["#fdefe4", "#b6692e", "#ef8a3c"],
+  menu: ["#e2f2ef", "#247d6d", "#2fa58f"],
+  persediaan: ["#efebf8", "#69549e", "#8a6fd0"],
+  keuangan: ["#fbeaf2", "#aa5279", "#e06c9f"],
+  loyalitas: ["#fbe7eb", "#ad4154", "#e4566e"],
+  tim: ["#f2e8f7", "#7c4595", "#a35bc4"],
+  website: ["#e8ebfa", "#4454a4", "#5a6fd8"],
+  pengaturan: ["#edefeb", "#5f6957", "#7d8a72"],
+  notifikasi: ["#fcebe8", "#b25446", "#ea6f5c"],
 };
 
 /** Halaman awal tampilan 2D untuk tiap peran */

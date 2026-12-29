@@ -2,7 +2,7 @@ import { useState } from "react";
 import { moneyShort, money, cx } from "../lib/format";
 
 /** Grafik batang ringan (SVG). Palet tervalidasi: masuk #1f7f5c, keluar #b5562a; identitas juga lewat legenda + tooltip + tabel. */
-export const SERIES = { in: "#1f7f5c", out: "#b5562a" };
+export const SERIES = { in: "#5f9e45", out: "#e4566e" };
 export interface BarDatum { label: string; full: string; values: number[] }
 
 export function Bars({ data, series, height = 200, highlightLast }: { data: BarDatum[]; series: { name: string; color: string }[]; height?: number; highlightLast?: boolean }) {
@@ -32,7 +32,7 @@ export function Bars({ data, series, height = 200, highlightLast }: { data: BarD
                   {hover === i && <div className="absolute inset-y-0 inset-x-[8%] rounded-sm bg-ink/[0.04]" />}
                   {d.values.map((v, k) => (
                     <div key={k} className="relative w-full max-w-[22px] rounded-t-[4px] transition-[height] duration-500"
-                      style={{ height: `${(v / nice) * 100}%`, minHeight: v > 0 ? 2 : 0, background: series[k].color, opacity: highlightLast && i !== data.length - 1 && hover !== i ? 0.55 : 1 }} />
+                      style={{ height: `${(v / nice) * 100}%`, minHeight: v > 0 ? 2 : 0, background: `linear-gradient(180deg, color-mix(in oklab, ${series[k].color} 70%, white), ${series[k].color})`, opacity: highlightLast && i !== data.length - 1 && hover !== i ? 0.5 : 1 }} />
                   ))}
                   {hover === i && (
                     <div role="tooltip" className={cx("pointer-events-none absolute bottom-full z-10 mb-2 w-max rounded-md bg-ink px-3 py-2 text-[0.75rem] text-white shadow-lg", i > data.length / 2 ? "right-0" : "left-0")}>
