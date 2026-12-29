@@ -9,7 +9,7 @@ export function useCanvasTex(w: number, h: number, draw: (g: CanvasRenderingCont
     c.width = w; c.height = h;
     const t = new THREE.CanvasTexture(c);
     t.colorSpace = THREE.SRGBColorSpace;
-    t.anisotropy = 4;
+    t.anisotropy = 8;
     if (mirror) { t.repeat.x = -1; t.offset.x = 1; }
     return t;
   }, [w, h, mirror]);

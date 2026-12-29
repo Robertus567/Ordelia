@@ -3,6 +3,8 @@ import * as THREE from "three";
 import { useFrame } from "@react-three/fiber";
 import { Chibi, lookFor } from "./chibi";
 import { MARKET } from "./City";
+import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
+import { blobTex } from "./cityfx";
 
 /* Perjalanan Ordelia ke pasar: bukan terbang di atas atap, tapi naik skuter pengantar di jalan raya
    (lajur kiri, khas jalan Indonesia), dengan kamera mengikuti dari belakang. */
@@ -14,7 +16,7 @@ const ROAD_Z = 16, ROAD2_Z = -60, ROAD_X = 44;
 const ROUTE: [number, number][] = [
   [-3, 12.4], [3, 13.6], [12, ROAD_Z - 1.5], [30, ROAD_Z - 1.5], [ROAD_X - 3.5, ROAD_Z - 2.2],
   [ROAD_X - 1.6, ROAD_Z - 7], [ROAD_X - 1.6, -10], [ROAD_X - 1.6, ROAD2_Z + 7], [ROAD_X + 3, ROAD2_Z - 1.6],
-  [64, ROAD2_Z - 1.6], [MARKET.x - 10, ROAD2_Z - 2.2], [MARKET.x - 3, ROAD2_Z - 5], [MARKET.x, ROAD2_Z - 7],
+  [64, ROAD2_Z - 1.6], [MARKET.x - 9, ROAD2_Z - 1.8], [MARKET.x - 1.6, ROAD2_Z - 4.4], [MARKET.x, ROAD2_Z - 7], [MARKET.x, ROAD2_Z - 9.6],
 ];
 
 export function ridePath(to: "market" | "inside") {
@@ -26,35 +28,58 @@ export function ridePath(to: "market" | "inside") {
   return { curve, goal, len: curve.getLength() };
 }
 
-const tmp = { f: new THREE.Vector3(), cam: new THREE.Vector3(), look: new THREE.Vector3() };
-/** Pose kamera kejar di titik e (0..1). Mengisi RIDE untuk skuter. Mengembalikan [posisi, arah pandang]. */
-export function ridePose(r: ReturnType<typeof ridePath>, e: number, t: number) {
+const tmp = { f: new THREE.Vector3(), cam: new THREE.Vector3(), look: new THREE.Vector3(), end: new THREE.Vector3() };
+/** Pose kamera kejar di titik e (0..1). Mengisi RIDE untuk skuter. Mengembalikan [posisi, arah pandang].
+    Di akhir kamera mundur & turun di bawah kanopi, sejauh yang perlu agar papan nama tujuan muat utuh di layar apa pun. */
+export function ridePose(r: ReturnType<typeof ridePath>, e: number, t: number, aspect = 1.6) {
   const p = r.curve.getPointAt(e);
   const f = r.curve.getTangentAt(Math.min(0.999, e)).normalize();
   const f2 = r.curve.getTangentAt(Math.min(0.999, e + 0.03)).normalize();
   const yaw = Math.atan2(f.x, f.z);
   const turn = Math.atan2(f.x * f2.z - f.z * f2.x, f.x * f2.x + f.z * f2.z);
-  RIDE.on = true; RIDE.p.copy(p); RIDE.yaw = yaw; RIDE.roll = THREE.MathUtils.clamp(-turn * 4, -0.35, 0.35); RIDE.bob = Math.sin(t * 22) * 0.015;
-  // kamera di belakang & sedikit di atas; di akhir naik pelan sambil menatap fasad tujuan
-  const end = THREE.MathUtils.smoothstep(e, 0.82, 1);
-  const back = 4.6 + end * 7, up = 2.1 + end * 2.4;
-  tmp.cam.copy(p).addScaledVector(f, -back); tmp.cam.y = up;
-  tmp.look.copy(p).addScaledVector(f, 6); tmp.look.y = 1.1;
-  tmp.look.lerp(r.goal, end);
+  RIDE.on = true; RIDE.p.copy(p); RIDE.yaw = yaw; RIDE.roll = THREE.MathUtils.clamp(-turn * 4, -0.35, 0.35); RIDE.bob = Math.sin(t * 22) * 0.012;
+  tmp.cam.copy(p).addScaledVector(f, -5.4); tmp.cam.y = 2.35;
+  tmp.look.copy(p).addScaledVector(f, 7); tmp.look.y = 1.25;
+  const end = THREE.MathUtils.smoothstep(e, 0.86, 1);
+  if (end > 0) {
+    // jarak agar lebar papan (pasar ±13 m, kedai ±7 m) muat: fov akhir 52°, tan(26°) ≈ 0,488
+    const market = r.goal.y > 4;
+    const half = market ? 14 : 8;
+    const dist = Math.max(market ? 26 : 15, half / (0.488 * Math.max(0.3, aspect)));
+    const fin = tmp.end.copy(r.goal);
+    const tall = aspect < 1;
+    if (market) fin.set(r.goal.x, tall ? 4.6 : 3.2, r.goal.z + dist + 2);
+    else fin.set(r.goal.x + Math.min(dist, 30) * 0.35, 2.3, r.goal.z + Math.min(dist, 30));
+    tmp.cam.lerp(fin, end);
+    tmp.look.lerp(market ? tmp.end.set(r.goal.x, tall ? 11 : 8.6, r.goal.z) : r.goal, end);
+  }
+  // pengaman: kamera tidak pernah menempel ke pengendara (min. 4,6 m mendatar)
+  const dx = tmp.cam.x - p.x, dz = tmp.cam.z - p.z, d = Math.hypot(dx, dz);
+  if (d < 4.6) { const k = d > 0.01 ? 4.6 / d : 0; if (k) { tmp.cam.x = p.x + dx * k; tmp.cam.z = p.z + dz * k; } else tmp.cam.addScaledVector(f, -4.6); }
   return [tmp.cam, tmp.look] as const;
 }
 
-/** Skuter matcha dengan kotak antar blush dan pengendara. */
-export function Scooter({ xmas }: { xmas: boolean }) {
+const rb = (w: number, h: number, d: number, r: number) => new RoundedBoxGeometry(w, h, d, 3, r);
+
+/** Skuter klasik bergaya vespa: bodi belakang membulat, pelindung kaki melengkung, spakbor depan, setang berspion,
+    jok cokelat, kotak antar blush di rak belakang, pengendara chibi, dan bayangan kontak di aspal. */
+export function Scooter({ xmas, night = false }: { xmas: boolean; night?: boolean }) {
   const g = useRef<THREE.Group>(null);
   const tilt = useRef<THREE.Group>(null);
   const m = useMemo(() => ({
-    body: new THREE.MeshStandardMaterial({ color: "#5fcf4e", roughness: 0.35, metalness: 0.15 }),
-    cream: new THREE.MeshStandardMaterial({ color: "#f7f1e3", roughness: 0.5 }),
-    dark: new THREE.MeshStandardMaterial({ color: "#26302a", roughness: 0.6 }),
-    box: new THREE.MeshStandardMaterial({ color: "#f49aa8", roughness: 0.5 }),
-    lamp: new THREE.MeshBasicMaterial({ color: "#fff3c4", toneMapped: false }),
-    chrome: new THREE.MeshStandardMaterial({ color: "#d9e2dd", metalness: 0.9, roughness: 0.25 }),
+    body: new THREE.MeshStandardMaterial({ color: "#6fd35c", roughness: 0.28, metalness: 0.1, envMapIntensity: 1.3 }),
+    cream: new THREE.MeshStandardMaterial({ color: "#fbf5e8", roughness: 0.4 }),
+    seat: new THREE.MeshStandardMaterial({ color: "#6b4a33", roughness: 0.55 }),
+    tire: new THREE.MeshStandardMaterial({ color: "#1f2422", roughness: 0.8 }),
+    box: new THREE.MeshStandardMaterial({ color: "#f49aa8", roughness: 0.45 }),
+    lamp: new THREE.MeshStandardMaterial({ color: "#fffbe6", emissive: new THREE.Color("#fff1c0"), emissiveIntensity: night ? 2.2 : 0.6 }),
+    tail: new THREE.MeshStandardMaterial({ color: "#e0405a", emissive: new THREE.Color("#ff2040"), emissiveIntensity: night ? 1.6 : 0.3 }),
+    chrome: new THREE.MeshStandardMaterial({ color: "#e4ebe8", metalness: 0.95, roughness: 0.18 }),
+    shade: new THREE.MeshBasicMaterial({ map: blobTex(), transparent: true, opacity: 0.55, depthWrite: false }),
+  }), [night]);
+  const geo = useMemo(() => ({
+    floor: rb(0.36, 0.07, 0.66, 0.03), shield: rb(0.46, 0.72, 0.08, 0.04), head: rb(0.34, 0.15, 0.2, 0.06),
+    seat: rb(0.3, 0.1, 0.62, 0.05), box: rb(0.44, 0.38, 0.42, 0.06), rack: rb(0.4, 0.03, 0.42, 0.01),
   }), []);
   const look = useMemo(() => lookFor("owner", 2, xmas), [xmas]);
   useFrame(() => {
@@ -65,29 +90,41 @@ export function Scooter({ xmas }: { xmas: boolean }) {
     if (tilt.current) tilt.current.rotation.z = RIDE.roll;
   });
   const wheel = (z: number) => (
-    <group position={[0, 0.27, z]}>
-      <mesh material={m.dark} rotation={[0, 0, Math.PI / 2]}><torusGeometry args={[0.2, 0.08, 10, 20]} /></mesh>
-      <mesh material={m.chrome} rotation={[0, 0, Math.PI / 2]}><cylinderGeometry args={[0.1, 0.1, 0.1, 12]} /></mesh>
+    <group position={[0, 0.24, z]}>
+      <mesh material={m.tire} rotation={[0, Math.PI / 2, 0]} castShadow><torusGeometry args={[0.17, 0.075, 12, 24]} /></mesh>
+      <mesh material={m.chrome} rotation={[0, 0, Math.PI / 2]}><cylinderGeometry args={[0.12, 0.12, 0.09, 16]} /></mesh>
+      <mesh material={m.body} rotation={[0, 0, Math.PI / 2]}><cylinderGeometry args={[0.05, 0.05, 0.11, 10]} /></mesh>
     </group>
   );
   return (
     <group ref={g} visible={false}>
+      <mesh material={m.shade} rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.03, -0.05]} renderOrder={1}><planeGeometry args={[1.1, 2.2]} /></mesh>
       <group ref={tilt}>
-        {wheel(0.62)}{wheel(-0.6)}
-        {/* dek & bodi belakang */}
-        <mesh material={m.body} position={[0, 0.38, -0.05]} castShadow><boxGeometry args={[0.36, 0.12, 0.9]} /></mesh>
-        <mesh material={m.body} position={[0, 0.58, -0.42]} castShadow><capsuleGeometry args={[0.2, 0.42, 6, 12]} /></mesh>
-        <mesh material={m.cream} position={[0, 0.86, -0.38]}><boxGeometry args={[0.32, 0.08, 0.6]} /></mesh>
-        {/* tiang depan, perisai, setang, lampu */}
-        <mesh material={m.body} position={[0, 0.72, 0.5]} rotation={[-0.32, 0, 0]} castShadow><boxGeometry args={[0.4, 0.78, 0.12]} /></mesh>
-        <mesh material={m.chrome} position={[0, 1.12, 0.6]} rotation={[0, 0, Math.PI / 2]}><cylinderGeometry args={[0.025, 0.025, 0.66, 8]} /></mesh>
-        <mesh material={m.lamp} position={[0, 1.02, 0.68]}><sphereGeometry args={[0.08, 12, 10]} /></mesh>
-        <mesh material={m.body} position={[0, 0.5, 0.64]}><boxGeometry args={[0.24, 0.12, 0.34]} /></mesh>
-        {/* kotak antar belakang */}
-        <mesh material={m.box} position={[0, 1.13, -0.74]} castShadow><boxGeometry args={[0.5, 0.42, 0.44]} /></mesh>
-        <mesh material={m.cream} position={[0, 1.13, -0.965]}><circleGeometry args={[0.12, 16]} /></mesh>
-        <mesh material={m.body} position={[0, 1.13, -0.968]} rotation={[0, 0, 0.6]}><circleGeometry args={[0.06, 3]} /></mesh>
-        <Chibi look={look} p={[0, 0.5, -0.32]} sit auto="none" />
+        {wheel(0.6)}{wheel(-0.58)}
+        {/* dek kaki & bodi belakang membulat (khas vespa) */}
+        <mesh geometry={geo.floor} material={m.cream} position={[0, 0.33, 0.06]} castShadow />
+        <mesh material={m.body} position={[0, 0.52, -0.42]} scale={[0.27, 0.24, 0.46]} castShadow><sphereGeometry args={[1, 24, 16]} /></mesh>
+        <mesh material={m.cream} position={[0, 0.5, -0.12]} scale={[0.2, 0.12, 0.08]}><sphereGeometry args={[1, 16, 10]} /></mesh>
+        <mesh geometry={geo.seat} material={m.seat} position={[0, 0.8, -0.34]} castShadow />
+        {/* pelindung kaki, spakbor depan, tiang kemudi */}
+        <mesh geometry={geo.shield} material={m.body} position={[0, 0.66, 0.42]} rotation={[-0.22, 0, 0]} castShadow />
+        <mesh material={m.body} position={[0, 0.4, 0.6]} scale={[0.15, 0.12, 0.28]} castShadow><sphereGeometry args={[1, 18, 12, 0, Math.PI * 2, 0, Math.PI / 2]} /></mesh>
+        <mesh material={m.chrome} position={[0, 0.78, 0.56]} rotation={[-0.22, 0, 0]}><cylinderGeometry args={[0.035, 0.035, 0.62, 10]} /></mesh>
+        <mesh geometry={geo.head} material={m.body} position={[0, 1.1, 0.6]} castShadow />
+        <mesh material={m.chrome} position={[0, 1.13, 0.58]} rotation={[0, 0, Math.PI / 2]}><cylinderGeometry args={[0.02, 0.02, 0.72, 8]} /></mesh>
+        {[-1, 1].map((k) => <group key={k}>
+          <mesh material={m.tire} position={[k * 0.33, 1.13, 0.58]} rotation={[0, 0, Math.PI / 2]}><cylinderGeometry args={[0.032, 0.032, 0.11, 8]} /></mesh>
+          <mesh material={m.chrome} position={[k * 0.22, 1.27, 0.6]} rotation={[0, 0, k * 0.3]}><cylinderGeometry args={[0.01, 0.01, 0.26, 6]} /></mesh>
+          <mesh material={m.chrome} position={[k * 0.26, 1.4, 0.6]} rotation={[Math.PI / 2, 0, 0]}><cylinderGeometry args={[0.06, 0.06, 0.02, 14]} /></mesh>
+        </group>)}
+        <mesh material={m.lamp} position={[0, 1.1, 0.71]} rotation={[Math.PI / 2, 0, 0]}><cylinderGeometry args={[0.075, 0.075, 0.04, 16]} /></mesh>
+        <mesh material={m.tail} position={[0, 0.6, -0.89]}><boxGeometry args={[0.14, 0.06, 0.03]} /></mesh>
+        {/* rak & kotak antar */}
+        <mesh geometry={geo.rack} material={m.chrome} position={[0, 0.89, -0.78]} />
+        <mesh geometry={geo.box} material={m.box} position={[0, 1.1, -0.8]} castShadow />
+        <mesh material={m.cream} position={[0, 1.12, -1.012]}><circleGeometry args={[0.1, 20]} /></mesh>
+        <mesh material={m.body} position={[0, 1.12, -1.014]} rotation={[0, Math.PI, 0]}><circleGeometry args={[0.05, 16]} /></mesh>
+        <Chibi look={look} p={[0, 0.47, -0.26]} sit auto="none" />
       </group>
     </group>
   );

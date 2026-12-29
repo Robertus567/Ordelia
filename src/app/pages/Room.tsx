@@ -33,7 +33,7 @@ const EXTRA: Record<string, { eyebrow: string; text: string }> = {
   kantor: { eyebrow: "Ruang keuangan", text: "Brankas & buku kas, layar ringkasan, komputer website, papan tim, dan lemari pengaturan. Pilih bendanya:" },
   lounge: { eyebrow: "Fasilitas tamu", text: "Ruang keluarga di lantai 2: sofa empuk, kursi sage, dan sudut baca untuk rombongan keluarga yang ingin lebih tenang." },
   akuarium: { eyebrow: "Kebun kedai", text: "Rak kebun mini berisi daun mint, kemangi, serai, dan daun teh yang dipetik segar oleh dapur. Tamu sering berfoto di sini." },
-  exit: { eyebrow: "Pintu depan", text: "Keluar ke jalan. Dari sini kamu bisa naik skuter ke Segar Sentosa Market untuk belanja bahan." },
+  exit: { eyebrow: "Pintu depan", text: "Keluar ke jalan. Dari sini kamu bisa naik skuter ke Greenhouse Grand Market untuk belanja bahan." },
 };
 const GROUP_EYEBROW: Record<string, string> = { layan: "Layanan", usaha: "Usaha", tamu: "Tamu & promosi", lain: "Pengelolaan", ruang: "Ringkasan" };
 const greet = (d = new Date()) => { const h = d.getHours(); return h < 11 ? "Selamat pagi" : h < 15 ? "Selamat siang" : h < 18 ? "Selamat sore" : "Selamat malam"; };
@@ -228,7 +228,7 @@ export default function Room({ panel = false }: { panel?: boolean }) {
       {/* perjalanan */}
       {scene === "trip" && trip && (
         <div className="absolute inset-x-0 top-20 z-20 flex flex-col items-center gap-3 text-center anim-rise">
-          <p className="rounded-full border border-white/25 bg-[#0b3d2a]/55 px-5 py-2 font-display text-[1.25rem] text-white backdrop-blur">{trip.to === "market" ? "Naik skuter ke Segar Sentosa Market…" : `Pulang ke ${ws.settings.name}…`}</p>
+          <p className="rounded-full border border-white/25 bg-[#0b3d2a]/55 px-5 py-2 font-display text-[1.25rem] text-white backdrop-blur">{trip.to === "market" ? "Naik skuter ke Greenhouse Grand Market…" : `Pulang ke ${ws.settings.name}…`}</p>
         </div>
       )}
       {(scene === "trip" || flash) && (

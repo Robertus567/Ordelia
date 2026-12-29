@@ -1,13 +1,14 @@
 import { useLayoutEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
 import { useFrame } from "@react-three/fiber";
-import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { B, C, mat } from "./parts";
 import { useCanvasTex, SERIF, SANS } from "./tex";
 import { STOREY } from "./layout";
 import { StreetLamps, StringLights, Wreath, XmasTree } from "./decor";
 import { Stroll } from "./MarketInside";
 import { lookFor } from "./chibi";
+import { ctex } from "./luxe";
+import { blobMat, buildingMaterial, carGeos, crownGeo, grassTex, pavingTex, roadTex } from "./cityfx";
 
 /* Kota di sekitar rumah makan. Semua yang berulang memakai InstancedMesh: ratusan benda, belasan draw call. */
 export const MARKET = { x: 92, z: -96 }; // pusat supermarket
@@ -15,40 +16,73 @@ const ROAD_Z = 16, ROAD2_Z = -60, ROAD_X = 44;
 
 function rng(seed: number) { return () => ((seed = (seed * 16807) % 2147483647) - 1) / 2147483646; }
 
-export function City({ quality, night = false, xmas = false }: { floors: number; name: string; quality: "low" | "high"; night?: boolean; xmas?: boolean }) {
-  const lamps = useMemo(() => { const o: [number, number][] = []; for (let x = -260; x <= 260; x += 18) { o.push([x + 3, ROAD_Z - 4.6], [x + 12, ROAD_Z + 4.6], [x + 6, ROAD2_Z + 4.6]); } for (let z = -260; z <= 120; z += 18) o.push([ROAD_X - 4.6, z]); return o; }, []);
+export function City({ quality, night = false, xmas = false, shadows = false }: { floors: number; name: string; quality: "low" | "high"; night?: boolean; xmas?: boolean; shadows?: boolean }) {
+  const lamps = useMemo(() => { const o: [number, number][] = []; for (let x = -260; x <= 260; x += 18) { o.push([x + 3, ROAD_Z - 4.6], [x + 12, ROAD_Z + 4.6]); if (Math.abs(x + 6 - MARKET.x) > 16) o.push([x + 6, ROAD2_Z + 4.6]); } for (let z = -260; z <= 120; z += 18) o.push([ROAD_X - 4.6, z]); return o; }, []);
   return (
     <group>
-      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.02, 0]} receiveShadow material={mat(xmas ? "#eef2f6" : night ? "#2f4a36" : "#a8dc95")}><planeGeometry args={[2400, 2400]} /></mesh>
-      <Roads xmas={xmas} />
-      <Blocks quality={quality} night={night} xmas={xmas} />
-      <Trees xmas={xmas} />
+      <Ground xmas={xmas} night={night} />
+      <Roads xmas={xmas} night={night} />
+      <Blocks quality={quality} night={night} xmas={xmas} shadows={shadows} />
+      <Trees xmas={xmas} shadows={shadows} />
       <StreetLamps pts={lamps} night={night} />
-      <Cars count={quality === "high" ? 26 : 14} />
+      <Cars count={quality === "high" ? 26 : 14} night={night} shadows={shadows} />
       <Walkers count={quality === "high" ? 10 : 5} xmas={xmas} />
-      <Market />
+      <Market night={night} xmas={xmas} />
     </group>
   );
 }
 
-function Roads({ xmas }: { xmas: boolean }) {
-  const walk = xmas ? "#e6ebf1" : "#f1e6d0";
-  const dash = useMemo(() => Array.from({ length: 70 }, (_, i) => -350 + i * 10), []);
+function Ground({ xmas, night }: { xmas: boolean; night: boolean }) {
+  const m = useMemo(() => { const t = grassTex(xmas).clone(); t.needsUpdate = true; t.repeat.set(240, 240); return new THREE.MeshStandardMaterial({ map: t, roughness: 1, color: night ? "#6f8f74" : "#ffffff" }); }, [xmas, night]);
+  return <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.02, 0]} receiveShadow material={m}><planeGeometry args={[2400, 2400]} /></mesh>;
+}
+
+/** Jalan bertekstur aspal bermarka + trotoar paving berkanstin yang terputus rapi di simpang. */
+function Roads({ xmas, night }: { xmas: boolean; night: boolean }) {
+  const tint = night ? "#8c97a0" : "#ffffff";
+  const road = useMemo(() => { const t = roadTex(xmas).clone(); t.needsUpdate = true; t.repeat.set(140, 1); return new THREE.MeshStandardMaterial({ map: t, roughness: 0.92, color: tint }); }, [xmas, tint]);
+  const roadV = useMemo(() => { const m = road.clone(); m.map = road.map!.clone(); m.map.needsUpdate = true; m.map.center.set(0.5, 0.5); m.map.rotation = Math.PI / 2; m.map.repeat.set(140, 1); return m; }, [road]);
+  const plain = useMemo(() => new THREE.MeshStandardMaterial({ color: night ? "#3f4544" : "#4b5150", roughness: 0.95 }), [night]);
+  const curb = mat(xmas ? "#f2f4f6" : "#d9d6cf", { rough: 0.8 });
+  // ruas trotoar: [pusat, panjang, posisi silang, mendatar?]
+  const segs = useMemo(() => {
+    const out: { c: number; len: number; at: number; h: boolean }[] = [];
+    const cut = (a: number, b: number, at: number, h: boolean, gaps: number[]) => {
+      let s0 = a;
+      for (const g of [...gaps].sort((x, y) => x - y)) { if (g - 4 > s0) out.push({ c: (s0 + g - 4) / 2, len: g - 4 - s0, at, h }); s0 = g + 4; }
+      if (b > s0) out.push({ c: (s0 + b) / 2, len: b - s0, at, h });
+    };
+    for (const z of [ROAD_Z, ROAD2_Z]) for (const k of [-1, 1]) cut(-700, 700, z + k * 5.75, true, [ROAD_X]);
+    for (const k of [-1, 1]) cut(-760, 640, ROAD_X + k * 5.75, false, [ROAD_Z, ROAD2_Z]);
+    return out;
+  }, []);
+  const paveMats = useMemo(() => segs.map((sg) => {
+    const t = pavingTex(xmas).clone(); t.needsUpdate = true;
+    if (!sg.h) { t.center.set(0.5, 0.5); t.rotation = Math.PI / 2; }
+    t.repeat.set(sg.len / 4, 1.75);
+    return new THREE.MeshStandardMaterial({ map: t, roughness: 0.9, color: tint });
+  }), [segs, xmas, tint]);
   return (
     <group>
-      {/* jalan depan, jalan belakang, jalan melintang */}
-      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0, ROAD_Z]} material={mat("#5d6460", { rough: 0.95 })}><planeGeometry args={[1400, 8]} /></mesh>
-      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0, ROAD2_Z]} material={mat("#5d6460", { rough: 0.95 })}><planeGeometry args={[1400, 8]} /></mesh>
-      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[ROAD_X, 0.002, -60]} material={mat("#5d6460", { rough: 0.95 })}><planeGeometry args={[8, 1400]} /></mesh>
-      {dash.map((x) => <mesh key={x} rotation={[-Math.PI / 2, 0, 0]} position={[x, 0.01, ROAD_Z]} material={mat("#efe9d8")}><planeGeometry args={[3, 0.18]} /></mesh>)}
-      {dash.map((x) => <mesh key={"b" + x} rotation={[-Math.PI / 2, 0, 0]} position={[x, 0.01, ROAD2_Z]} material={mat("#efe9d8")}><planeGeometry args={[3, 0.18]} /></mesh>)}
-      {/* trotoar */}
-      <B p={[0, 0, ROAD_Z - 5.75]} s={[1400, 0.14, 3.5]} c={walk} cast={false} />
-      <B p={[0, 0, ROAD_Z + 5.75]} s={[1400, 0.14, 3.5]} c={walk} cast={false} />
-      <B p={[0, 0, ROAD2_Z - 5.75]} s={[1400, 0.14, 3.5]} c={walk} cast={false} />
-      <B p={[0, 0, ROAD2_Z + 5.75]} s={[1400, 0.14, 3.5]} c={walk} cast={false} />
-      {/* zebra cross di depan rumah makan */}
-      {Array.from({ length: 8 }).map((_, i) => <mesh key={i} rotation={[-Math.PI / 2, 0, 0]} position={[-3.5 + i, 0.012, ROAD_Z]} material={mat("#f3efe4")}><planeGeometry args={[0.5, 7]} /></mesh>)}
+      {[ROAD_Z, ROAD2_Z].map((z) => <mesh key={z} rotation={[-Math.PI / 2, 0, 0]} position={[0, 0, z]} material={road} receiveShadow><planeGeometry args={[1400, 8]} /></mesh>)}
+      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[ROAD_X, 0.002, -60]} material={roadV} receiveShadow><planeGeometry args={[8, 1400]} /></mesh>
+      {segs.map((sg, i) => {
+        const side = sg.h ? Math.sign(sg.at - (Math.abs(sg.at - ROAD_Z) < 7 ? ROAD_Z : ROAD2_Z)) : Math.sign(sg.at - ROAD_X);
+        const curbAt = sg.at - side * 1.65;
+        return (
+          <group key={i}>
+            <mesh position={sg.h ? [sg.c, 0.07, sg.at] : [sg.at, 0.07, sg.c]} material={paveMats[i]} receiveShadow><boxGeometry args={sg.h ? [sg.len, 0.14, 3.5] : [3.5, 0.14, sg.len]} /></mesh>
+            <mesh position={sg.h ? [sg.c, 0.09, curbAt] : [curbAt, 0.09, sg.c]} material={curb} receiveShadow><boxGeometry args={sg.h ? [sg.len, 0.18, 0.22] : [0.22, 0.18, sg.len]} /></mesh>
+          </group>
+        );
+      })}
+      {/* simpang: aspal polos menutup marka yang berpotongan */}
+      {[ROAD_Z, ROAD2_Z].map((z) => <mesh key={"x" + z} rotation={[-Math.PI / 2, 0, 0]} position={[ROAD_X, 0.004, z]} material={plain} receiveShadow><planeGeometry args={[8, 8]} /></mesh>)}
+      {[ROAD_Z, ROAD2_Z].map((z) => [-1, 1].map((k) => <mesh key={"c" + z + k} rotation={[-Math.PI / 2, 0, 0]} position={[ROAD_X, 0.003, z + k * 5.75]} material={plain} receiveShadow><planeGeometry args={[8, 3.5]} /></mesh>))}
+      {[ROAD_Z, ROAD2_Z].map((z) => [-1, 1].map((k) => <mesh key={"v" + z + k} rotation={[-Math.PI / 2, 0, 0]} position={[ROAD_X + k * 5.75, 0.003, z]} material={plain} receiveShadow><planeGeometry args={[3.5, 8]} /></mesh>))}
+      {/* zebra cross di depan rumah makan & di simpang */}
+      {Array.from({ length: 8 }).map((_, i) => <mesh key={i} rotation={[-Math.PI / 2, 0, 0]} position={[-3.5 + i, 0.012, ROAD_Z]} material={mat("#f3efe4", { rough: 0.6 })}><planeGeometry args={[0.5, 7]} /></mesh>)}
+      {[ROAD_Z, ROAD2_Z].map((z) => Array.from({ length: 7 }).map((_, i) => <mesh key={"zx" + z + i} rotation={[-Math.PI / 2, 0, 0]} position={[ROAD_X - 6.6, 0.012, z - 3 + i]} material={mat("#f3efe4", { rough: 0.6 })}><planeGeometry args={[2.4, 0.5]} /></mesh>))}
     </group>
   );
 }
@@ -125,7 +159,7 @@ export function Building({ floors, name, base, night = false, xmas = false }: { 
   );
 }
 
-function Blocks({ quality, night, xmas }: { quality: "low" | "high"; night: boolean; xmas: boolean }) {
+function Blocks({ quality, night, xmas, shadows }: { quality: "low" | "high"; night: boolean; xmas: boolean; shadows: boolean }) {
   const ref = useRef<THREE.InstancedMesh>(null);
   const caps = useRef<THREE.InstancedMesh>(null);
   const items = useMemo(() => {
@@ -142,25 +176,14 @@ function Blocks({ quality, night, xmas }: { quality: "low" | "high"; night: bool
         if (x > -16 && x < 70 && z > 12 && z < 80) continue; // sudut pandang kamera ke gedung tetap terbuka
         if (x > MARKET.x - 44 && x < MARKET.x + 44 && z > MARKET.z - 40 && z < ROAD2_Z - 6) continue;
         if (x > 0 && x < 90 && z > -70 && z < 20 && Math.abs(z - ROAD2_Z) < 16) continue;
+        if (x > MARKET.x - 26 && x < MARKET.x + 26 && z > ROAD2_Z && z < 4) continue; // taman depan pasar: kamera tiba melihat fasad utuh
         const w = 8 + r() * 5, d = 8 + r() * 5;
         const far = Math.hypot(x - 40, z + 40) > 120;
         out.push({ x: x + (r() - 0.5) * 2, z: z + (r() - 0.5) * 2, w, d, h: (far ? 10 : 5) + r() * (far ? 40 : 16), c: new THREE.Color(tones[Math.floor(r() * tones.length)]) });
       }
     return out;
   }, [quality]);
-  const tex = useCanvasTex(64, 128, (g) => {
-    g.fillStyle = "#ffffff"; g.fillRect(0, 0, 64, 128);
-    for (let y = 8; y < 128; y += 32) for (let x = 6; x < 64; x += 20) {
-      g.fillStyle = "#c9a26f"; g.fillRect(x - 2, y - 2, 16, 20);
-      g.fillStyle = "#7fb7c2"; g.fillRect(x, y, 12, 16);
-      g.fillStyle = "#f49aa8"; g.fillRect(x - 2, y + 15, 16, 3);
-    }
-  }, []);
-  const lit = useCanvasTex(64, 128, (g) => {
-    g.fillStyle = "#000000"; g.fillRect(0, 0, 64, 128);
-    let k = 0;
-    for (let y = 8; y < 128; y += 32) for (let x = 6; x < 64; x += 20) { k++; if (k % 5 !== 2) { g.fillStyle = k % 3 ? "#ffd27a" : "#ffe9b8"; g.fillRect(x, y, 12, 16); } }
-  }, []);
+  const bmat = useMemo(() => buildingMaterial(night), [night]);
   useLayoutEffect(() => {
     const m = ref.current!; const o = new THREE.Object3D();
     const dim = new THREE.Color("#2c3e4a");
@@ -169,65 +192,72 @@ function Blocks({ quality, night, xmas }: { quality: "low" | "high"; night: bool
       m.setColorAt(i, night ? b.c.clone().lerp(dim, 0.62) : b.c);
       if (caps.current) {
         // atap genteng warna-warni (salju putih saat Natal)
-        o.position.set(b.x, b.h + 0.25, b.z); o.scale.set(b.w + 0.5, 0.5, b.d + 0.5); o.updateMatrix(); caps.current.setMatrixAt(i, o.matrix);
+        o.position.set(b.x, b.h + 0.2, b.z); o.scale.set(b.w + 0.36, 0.4, b.d + 0.36); o.updateMatrix(); caps.current.setMatrixAt(i, o.matrix);
         caps.current.setColorAt(i, new THREE.Color(xmas ? "#ffffff" : ["#3f9a63", "#e0566e", "#f2a93b", "#0b8580", "#c4703f"][i % 5]));
       }
     });
     m.instanceMatrix.needsUpdate = true; if (m.instanceColor) m.instanceColor.needsUpdate = true;
     if (caps.current) { caps.current.instanceMatrix.needsUpdate = true; if (caps.current.instanceColor) caps.current.instanceColor.needsUpdate = true; }
-    for (const t of [tex, lit]) { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(2, 3); }
-  }, [items, tex, lit, night, xmas]);
+  }, [items, night, xmas]);
   return (
     <group>
-      <instancedMesh ref={ref} args={[undefined, undefined, items.length]} castShadow={false} receiveShadow><boxGeometry /><meshStandardMaterial map={tex} roughness={0.9} emissiveMap={lit} emissive={night ? "#ffcf7a" : "#000000"} emissiveIntensity={night ? 1.1 : 0} /></instancedMesh>
-      <instancedMesh ref={caps} args={[undefined, undefined, items.length]}><boxGeometry /><meshStandardMaterial roughness={0.7} /></instancedMesh>
+      <instancedMesh key={night ? "n" : "d"} ref={ref} args={[undefined, bmat, items.length]} castShadow={shadows} receiveShadow><boxGeometry /></instancedMesh>
+      <instancedMesh ref={caps} args={[undefined, undefined, items.length]} castShadow={shadows} receiveShadow><boxGeometry /><meshStandardMaterial roughness={0.7} /></instancedMesh>
     </group>
   );
 }
 
-function Trees({ xmas }: { xmas: boolean }) {
+function Trees({ xmas, shadows }: { xmas: boolean; shadows: boolean }) {
   const trunk = useRef<THREE.InstancedMesh>(null);
   const crown = useRef<THREE.InstancedMesh>(null);
   const snow = useRef<THREE.InstancedMesh>(null);
+  const shade = useRef<THREE.InstancedMesh>(null);
+  const geo = useMemo(crownGeo, []);
+  const leaf = useMemo(() => new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9 }), []);
+  const blob = useMemo(() => blobMat(0.42), []);
   const pts = useMemo(() => {
     const out: [number, number][] = [];
     for (let x = -260; x <= 260; x += 12) { if (Math.abs(x) > 14) out.push([x, ROAD_Z - 6.6]); out.push([x + 6, ROAD_Z + 6.6]); if (Math.abs(x - MARKET.x) > 26) out.push([x, ROAD2_Z + 6.6]); }
+    // taman depan pasar
+    for (const [dx, dz] of [[-20, 14], [-12, 26], [12, 22], [20, 12], [-22, 36], [18, 40], [0, 44]]) out.push([MARKET.x + dx, ROAD2_Z + 10 + dz]);
     return out;
   }, []);
   useLayoutEffect(() => {
     const o = new THREE.Object3D();
     pts.forEach(([x, z], i) => {
-      o.position.set(x, 1, z); o.scale.set(0.18, 2, 0.18); o.updateMatrix(); trunk.current!.setMatrixAt(i, o.matrix);
-      const sc = 1.3 + ((i * 37) % 10) / 20;
-      o.position.set(x, 2.8, z); o.scale.setScalar(sc); o.updateMatrix(); crown.current!.setMatrixAt(i, o.matrix);
-      crown.current!.setColorAt(i, new THREE.Color(xmas ? (i % 2 ? "#2f6a46" : "#3a7a52") : ["#5fcf4e", "#3f9a63", "#7cc68c", "#9bd36a", "#f39bb0"][i % 5]));
-      if (snow.current) { o.position.set(x, 2.8 + sc * 0.55, z); o.scale.set(sc * 0.8, sc * 0.35, sc * 0.8); o.updateMatrix(); snow.current.setMatrixAt(i, o.matrix); }
+      const sc = 1.25 + ((i * 37) % 10) / 18;
+      o.rotation.set(0, (i * 1.7) % 6.28, 0);
+      o.position.set(x, 1.1, z); o.scale.set(0.2, 2.2, 0.2); o.updateMatrix(); trunk.current!.setMatrixAt(i, o.matrix);
+      o.position.set(x, 2.55 + sc * 0.55, z); o.scale.set(sc, sc * 0.92, sc); o.updateMatrix(); crown.current!.setMatrixAt(i, o.matrix);
+      crown.current!.setColorAt(i, new THREE.Color(xmas ? (i % 2 ? "#2f6a46" : "#3a7a52") : ["#5fbf4e", "#3f9a63", "#6cc07c", "#8cc95e", "#f39bb0"][i % 5]));
+      if (snow.current) { o.position.set(x, 2.55 + sc * 1.05, z); o.scale.set(sc * 0.85, sc * 0.4, sc * 0.85); o.updateMatrix(); snow.current.setMatrixAt(i, o.matrix); }
+      o.rotation.set(-Math.PI / 2, 0, 0); o.position.set(x + 0.5, 0.03, z + 0.35); o.scale.set(sc * 3.6, sc * 3.6, 1); o.updateMatrix(); shade.current!.setMatrixAt(i, o.matrix);
     });
-    trunk.current!.instanceMatrix.needsUpdate = crown.current!.instanceMatrix.needsUpdate = true;
+    trunk.current!.instanceMatrix.needsUpdate = crown.current!.instanceMatrix.needsUpdate = shade.current!.instanceMatrix.needsUpdate = true;
     crown.current!.instanceColor!.needsUpdate = true;
     if (snow.current) snow.current.instanceMatrix.needsUpdate = true;
   }, [pts, xmas]);
   return (
     <group>
-      <instancedMesh ref={trunk} args={[undefined, mat("#6b4b33"), pts.length]}><cylinderGeometry args={[1, 1, 1, 6]} /></instancedMesh>
-      <instancedMesh ref={crown} args={[undefined, undefined, pts.length]}><sphereGeometry args={[1, 12, 9]} /><meshStandardMaterial roughness={0.85} /></instancedMesh>
-      {xmas && <instancedMesh ref={snow} args={[undefined, mat("#ffffff", { rough: 1 }), pts.length]}><sphereGeometry args={[1, 8, 6]} /></instancedMesh>}
+      <instancedMesh ref={trunk} args={[undefined, mat("#7a5638", { rough: 0.95 }), pts.length]} castShadow={shadows}><cylinderGeometry args={[0.7, 1, 1, 7]} /></instancedMesh>
+      <instancedMesh ref={crown} args={[geo, leaf, pts.length]} castShadow={shadows} receiveShadow />
+      {xmas && <instancedMesh ref={snow} args={[undefined, mat("#ffffff", { rough: 1 }), pts.length]}><sphereGeometry args={[1, 10, 6]} /></instancedMesh>}
+      <instancedMesh ref={shade} args={[undefined, blob, pts.length]} renderOrder={1}><planeGeometry /></instancedMesh>
     </group>
   );
 }
 
-/* Mobil low-poly: bodi (diwarnai per instance) + kabin/roda gelap. */
-function carGeo() {
-  const body = mergeGeometries([new THREE.BoxGeometry(1.8, 0.6, 4).translate(0, 0.6, 0), new THREE.BoxGeometry(1.6, 0.55, 2).translate(0, 1.15, 0.2)].map((g) => g.toNonIndexed()));
-  const wheels: THREE.BufferGeometry[] = [];
-  for (const x of [-0.85, 0.85]) for (const z of [-1.3, 1.3]) wheels.push(new THREE.CylinderGeometry(0.33, 0.33, 0.25, 10).rotateZ(Math.PI / 2).translate(x, 0.33, z).toNonIndexed());
-  wheels.push(new THREE.BoxGeometry(1.62, 0.45, 2.02).translate(0, 1.15, 0.2).toNonIndexed());
-  return { body, dark: mergeGeometries(wheels) };
-}
-function Cars({ count }: { count: number }) {
-  const geo = useMemo(carGeo, []);
+/* Mobil: bodi membulat diwarnai per instance, kaca & roda gelap, pelek, lampu; bayangan kontak ikut berjalan. */
+function Cars({ count, night, shadows }: { count: number; night: boolean; shadows: boolean }) {
+  const geo = useMemo(carGeos, []);
   const body = useRef<THREE.InstancedMesh>(null);
   const dark = useRef<THREE.InstancedMesh>(null);
+  const rims = useRef<THREE.InstancedMesh>(null);
+  const head = useRef<THREE.InstancedMesh>(null);
+  const tail = useRef<THREE.InstancedMesh>(null);
+  const shade = useRef<THREE.InstancedMesh>(null);
+  const blob = useMemo(() => blobMat(0.5), []);
+  const shadeGeo = useMemo(() => new THREE.PlaneGeometry(2.8, 5.2).rotateX(-Math.PI / 2).translate(0, 0.03, 0), []);
   const cars = useMemo(() => {
     const r = rng(11);
     const tones = ["#9fd6a6", "#f7f1e3", "#f49aa8", "#7cc2f0", "#ffd977", "#5fcf4e", "#ffb38a", "#c9b2e6"];
@@ -240,6 +270,7 @@ function Cars({ count }: { count: number }) {
   const o = useMemo(() => new THREE.Object3D(), []);
   useFrame((_, dt) => {
     const d = Math.min(dt, 0.05);
+    const all = [body.current, dark.current, rims.current, head.current, tail.current, shade.current];
     cars.forEach((c, i) => {
       c.t = (c.t + c.speed * d) % 700;
       const s = c.t - 350;
@@ -249,14 +280,18 @@ function Cars({ count }: { count: number }) {
       else if (c.lane === 3) { o.position.set(ROAD_X - 2, 0, -s - 60); o.rotation.y = Math.PI; }
       else { o.position.set(ROAD_X + 2, 0, s - 60); o.rotation.y = 0; }
       o.updateMatrix();
-      body.current!.setMatrixAt(i, o.matrix); dark.current!.setMatrixAt(i, o.matrix);
+      for (const m of all) m?.setMatrixAt(i, o.matrix);
     });
-    body.current!.instanceMatrix.needsUpdate = dark.current!.instanceMatrix.needsUpdate = true;
+    for (const m of all) if (m) m.instanceMatrix.needsUpdate = true;
   });
   return (
     <group>
-      <instancedMesh ref={body} args={[geo.body, undefined, cars.length]} frustumCulled={false}><meshStandardMaterial roughness={0.45} metalness={0.3} /></instancedMesh>
-      <instancedMesh ref={dark} args={[geo.dark, mat("#24292c", { rough: 0.5 }), cars.length]} frustumCulled={false} />
+      <instancedMesh ref={body} args={[geo.body, undefined, cars.length]} frustumCulled={false} castShadow={shadows}><meshStandardMaterial roughness={0.32} metalness={0.25} envMapIntensity={1.2} /></instancedMesh>
+      <instancedMesh ref={dark} args={[geo.dark, mat("#1d2427", { rough: 0.18, metal: 0.4 }), cars.length]} frustumCulled={false} />
+      <instancedMesh ref={rims} args={[geo.rims, mat("#cfd6d6", { rough: 0.3, metal: 0.8 }), cars.length]} frustumCulled={false} />
+      <instancedMesh ref={head} args={[geo.head, mat("#fffbe8", { emissive: night ? "#fff1c0" : "#8a8470" }), cars.length]} frustumCulled={false} />
+      <instancedMesh ref={tail} args={[geo.tail, mat("#e0405a", { emissive: night ? "#ff3048" : "#5a1018" }), cars.length]} frustumCulled={false} />
+      <instancedMesh ref={shade} args={[shadeGeo, blob, cars.length]} frustumCulled={false} renderOrder={1} />
     </group>
   );
 }
@@ -276,39 +311,188 @@ function Walkers({ count, xmas }: { count: number; xmas: boolean }) {
   return <>{routes.map((w) => <Stroll key={w.i} a={w.a} b={w.b} look={lookFor(w.i % 2 ? "dress" : w.i % 3 ? "casual" : "suit", 50 + w.i * 11, xmas)} speed={1 + (w.i % 3) * 0.15} />)}</>;
 }
 
-/** Segar Sentosa Market: gedung putih berbingkai hijau dengan atap rumah kaca melengkung, kanopi bergaris, dan parkir sepeda. */
-export function Market() {
-  const sign = useCanvasTex(1024, 200, (g) => {
-    g.fillStyle = "#ffffff"; g.beginPath(); g.roundRect(0, 0, 1024, 200, 100); g.fill();
-    g.strokeStyle = "#17a463"; g.lineWidth = 10; g.beginPath(); g.roundRect(8, 8, 1008, 184, 92); g.stroke();
-    g.fillStyle = "#0b3d2a"; g.font = `400 86px ${SERIF}`; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText("Segar Sentosa", 512, 84);
-    g.fillStyle = "#e0566e"; g.font = `800 28px ${SANS}`; g.fillText("PASAR SEGAR · SAYUR · DAGING · BUMBU", 512, 152);
+/** Greenhouse Grand Market: gedung belanja bertingkat bergaya grand hall. Podium tiga lantai berdinding kaca di antara pilaster batu,
+    list kuningan, menara sudut berkubah tembaga, dua lantai atas yang mundur bertingkat dengan teras taman berbalustrade,
+    atap rumah kaca di puncak, portiko berpilar di pintu masuk, dan papan nama hijau-emas. Kaca memantulkan langit (env map),
+    semua massa memberi & menerima bayangan matahari. */
+export function Market({ night = false, xmas = false }: { night?: boolean; xmas?: boolean }) {
+  const sign = useCanvasTex(1024, 256, (g) => {
+    const gr = g.createLinearGradient(0, 0, 0, 256); gr.addColorStop(0, "#14684a"); gr.addColorStop(1, "#0a3f2d");
+    g.fillStyle = gr; g.beginPath(); g.roundRect(6, 6, 1012, 244, 40); g.fill();
+    const br = g.createLinearGradient(0, 0, 1024, 0); br.addColorStop(0, "#b8893c"); br.addColorStop(0.5, "#f5dc9a"); br.addColorStop(1, "#b8893c");
+    g.strokeStyle = br; g.lineWidth = 10; g.beginPath(); g.roundRect(10, 10, 1004, 236, 36); g.stroke();
+    g.lineWidth = 2; g.beginPath(); g.roundRect(26, 26, 972, 204, 26); g.stroke();
+    g.fillStyle = "#fbf3df"; g.font = `400 104px ${SERIF}`; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText("Greenhouse", 512, 112);
+    g.fillStyle = br; g.font = `800 30px ${SANS}`; g.fillText("G R A N D   M A R K E T   ·   E S T .  2 0 2 6", 512, 196);
   }, []);
+  const plate = useCanvasTex(1024, 96, (g) => {
+    g.fillStyle = "#f4ecdc"; g.fillRect(0, 0, 1024, 96);
+    g.fillStyle = "#8a6a2c"; g.font = `800 40px ${SANS}`; g.textAlign = "center"; g.textBaseline = "middle";
+    const t = "FRESH PRODUCE  ·  BUTCHERY  ·  BAKERY  ·  PANTRY"; let f = 40;
+    while (g.measureText(t).width > 940 && f > 18) { f -= 2; g.font = `800 ${f}px ${SANS}`; }
+    g.fillText(t, 512, 50);
+  }, []);
+  const M = useMemo(() => {
+    const stoneT = ctex("mstone", 256, 256, (g, r) => {
+      g.fillStyle = "#f3ecdf"; g.fillRect(0, 0, 256, 256);
+      for (let i = 0; i < 1600; i++) { g.fillStyle = r() > 0.5 ? "rgba(120,100,70,.05)" : "rgba(255,255,255,.35)"; g.fillRect(r() * 256, r() * 256, 1 + r() * 2, 1 + r() * 2); }
+      g.fillStyle = "rgba(110,90,60,.12)"; for (let y = 0; y < 256; y += 32) g.fillRect(0, y, 256, 2);
+      for (let y = 0; y < 256; y += 32) for (let x = (y / 32) % 2 ? 0 : 64; x < 256; x += 128) g.fillRect(x, y, 2, 32);
+    });
+    stoneT.repeat.set(6, 3);
+    const glassT = ctex("mglass", 128, 256, (g, r) => {
+      const gr = g.createLinearGradient(0, 0, 0, 256); gr.addColorStop(0, "#e3f4f6"); gr.addColorStop(0.35, "#9fcfd6"); gr.addColorStop(0.7, "#5f9aa6"); gr.addColorStop(1, "#3f6f78");
+      g.fillStyle = gr; g.fillRect(0, 0, 128, 256);
+      g.fillStyle = "rgba(255,236,190,.35)"; g.fillRect(6, 150, 116, 10); // lampu interior
+      for (let x = 8; x < 120; x += 22) { g.fillStyle = "rgba(40,70,60,.28)"; g.fillRect(x, 190, 14, 60); } // siluet rak
+      g.fillStyle = "rgba(255,255,255,.28)"; g.beginPath(); g.moveTo(0, 60); g.lineTo(60, 0); g.lineTo(90, 0); g.lineTo(0, 100); g.closePath(); g.fill();
+      g.fillStyle = "#1c6b4d"; g.fillRect(0, 0, 4, 256); g.fillRect(124, 0, 4, 256); g.fillRect(0, 0, 128, 4); g.fillRect(0, 252, 128, 4); g.fillRect(0, 126, 128, 3);
+      for (let i = 0; i < 200; i++) { g.fillStyle = "rgba(255,255,255,.05)"; g.fillRect(r() * 128, r() * 256, 1, 6); }
+    });
+    const glassLit = ctex("mglassLit", 128, 256, (g) => {
+      g.fillStyle = "#000"; g.fillRect(0, 0, 128, 256);
+      const gr = g.createLinearGradient(0, 130, 0, 256); gr.addColorStop(0, "#ffe3a8"); gr.addColorStop(1, "#c98a3a");
+      g.fillStyle = gr; g.fillRect(4, 130, 120, 122); g.fillStyle = "#fff2cc"; g.fillRect(6, 150, 116, 10);
+    });
+    const glass = (rx: number, ry: number) => { const t = glassT.clone(); t.needsUpdate = true; t.repeat.set(rx, ry); const e = glassLit.clone(); e.needsUpdate = true; e.repeat.set(rx, ry);
+      return new THREE.MeshStandardMaterial({ map: t, metalness: 0.55, roughness: 0.08, envMapIntensity: 1.5, emissiveMap: e, emissive: new THREE.Color(night ? "#ffd38a" : "#000000"), emissiveIntensity: night ? 1.2 : 0 }); };
+    return {
+      stone: new THREE.MeshStandardMaterial({ map: stoneT, color: night ? "#cfc6b8" : "#ffffff", roughness: 0.78 }),
+      stoneD: new THREE.MeshStandardMaterial({ color: night ? "#a9a091" : "#e4d8c4", roughness: 0.85 }),
+      brass: new THREE.MeshStandardMaterial({ color: "#d2ab5f", metalness: 0.9, roughness: 0.26, envMapIntensity: 1.4 }),
+      green: new THREE.MeshStandardMaterial({ color: "#17704f", metalness: 0.35, roughness: 0.38 }),
+      copper: new THREE.MeshStandardMaterial({ color: xmas ? "#f4f7fa" : "#3f9a73", metalness: 0.45, roughness: 0.42, envMapIntensity: 1.2 }),
+      roofGlass: new THREE.MeshStandardMaterial({ color: "#cdeee2", metalness: 0.4, roughness: 0.05, transparent: true, opacity: 0.55, envMapIntensity: 1.6, side: THREE.DoubleSide }),
+      revolve: new THREE.MeshStandardMaterial({ color: "#a9d6cc", metalness: 0.5, roughness: 0.05, transparent: true, opacity: 0.45, envMapIntensity: 1.6, side: THREE.DoubleSide }),
+      door: new THREE.MeshStandardMaterial({ color: "#3d5c55", metalness: 0.7, roughness: 0.12, envMapIntensity: 1.5, emissive: new THREE.Color(night ? "#ffcf86" : "#000"), emissiveIntensity: night ? 0.6 : 0 }),
+      awning: new THREE.MeshStandardMaterial({ color: "#0f5f42", roughness: 0.7 }),
+      water: new THREE.MeshStandardMaterial({ color: "#7cc8d8", metalness: 0.6, roughness: 0.05, envMapIntensity: 1.8 }),
+      spray: new THREE.MeshStandardMaterial({ color: "#e8f7fb", transparent: true, opacity: 0.45, roughness: 0.1, side: THREE.DoubleSide, depthWrite: false }),
+      blossomP: new THREE.MeshStandardMaterial({ color: "#f49aa8", roughness: 0.8 }),
+      blossomY: new THREE.MeshStandardMaterial({ color: "#ffd977", roughness: 0.8 }),
+      wood: new THREE.MeshStandardMaterial({ color: "#b98a5a", roughness: 0.7 }),
+      leaf: new THREE.MeshStandardMaterial({ color: xmas ? "#2f6a46" : "#4fae5c", roughness: 0.85 }),
+      podGlass: glass(10, 3), upGlass: glass(9, 2), topGlass: glass(6, 1),
+    };
+  }, [night, xmas]);
+  const car = useMemo(carGeos, []);
+  const carShade = useMemo(() => blobMat(0.5), []);
+  const plaza = useMemo(() => { const t = pavingTex(xmas).clone(); t.needsUpdate = true; t.repeat.set(15, 9); return new THREE.MeshStandardMaterial({ map: t, roughness: 0.9 }); }, [xmas]);
+  const balRef = useRef<THREE.InstancedMesh>(null);
+  const balPts = useMemo(() => { const o: [number, number, number][] = []; for (let x = -27; x <= 27.01; x += 1.2) o.push([x, 16.45, 17.4]); for (let x = -22; x <= 22.01; x += 1.2) o.push([x, 26.35, 8.4]); return o; }, []);
+  useLayoutEffect(() => {
+    const o = new THREE.Object3D();
+    balPts.forEach(([x, y, z], i) => { o.position.set(x, y, z); o.scale.set(0.16, 0.9, 0.16); o.updateMatrix(); balRef.current!.setMatrixAt(i, o.matrix); });
+    balRef.current!.instanceMatrix.needsUpdate = true;
+  }, [balPts]);
   const { x, z } = MARKET;
-  const frame = "#17a463";
+  const S = (p: [number, number, number], s: [number, number, number], m: THREE.Material, cast = true) =>
+    <mesh position={p} scale={s} material={m} castShadow={cast} receiveShadow><boxGeometry /></mesh>;
   return (
     <group position={[x, 0, z]}>
-      {[0, 1, 2].map((lv) => (
-        <group key={lv} position={[0, lv * 5.5, 0]}>
-          <B p={[0, 0, 0]} s={[56, 5.5, 36]} c="#fbf8f1" />
-          <B p={[0, 0, 18.05]} s={[50, lv === 0 ? 4.2 : 3.8, 0.12]} c="#cdeee0" o={{ opacity: 0.7, rough: 0.05, metal: 0.2 }} cast={false} />
-          {Array.from({ length: 11 }).map((_, k) => <B key={k} p={[-25 + k * 5, 0, 18.15]} s={[0.22, 5.5, 0.22]} c={frame} cast={false} />)}
-          <B p={[0, lv === 0 ? 4.25 : 3.85, 18.12]} s={[56.2, 0.3, 0.4]} c={frame} cast={false} />
-          <B p={[0, 5.3, 18.2]} s={[56.4, 0.2, 0.5]} c="#f7f1e3" cast={false} />
+      {/* podium tiga lantai */}
+      {S([0, 0.3, 0], [60.6, 0.6, 36.6], M.stoneD)}
+      {S([0, 7.8, 0], [58, 15, 36], M.stone)}
+      <mesh position={[0, 7.6, 18.03]} material={M.podGlass} receiveShadow><planeGeometry args={[50, 14.2]} /></mesh>
+      {Array.from({ length: 11 }).map((_, k) => <group key={k}>{S([-25 + k * 5, 7.8, 18.3], [0.7, 15, 0.7], M.stone)}</group>)}
+      {[5.3, 10.3].map((y) => <group key={y}>{S([0, y, 18.45], [56.6, 0.28, 0.5], M.brass, false)}</group>)}
+      {S([0, 15.5, 0.2], [59.4, 1, 37], M.stone)}
+      {S([0, 16.05, 18.55], [59.6, 0.12, 0.4], M.brass, false)}
+      {/* menara sudut berkubah */}
+      {[-1, 1].map((k) => (
+        <group key={k} position={[k * 29.2, 0, 15.6]}>
+          <mesh position={[0, 9.5, 0]} material={M.stone} castShadow receiveShadow><cylinderGeometry args={[3.2, 3.4, 19, 28]} /></mesh>
+          {[5.3, 10.3, 15.3, 19].map((y) => <mesh key={y} position={[0, y, 0]} material={M.brass} rotation={[Math.PI / 2, 0, 0]}><torusGeometry args={[3.32, 0.12, 8, 36]} /></mesh>)}
+          <mesh position={[0, 19, 0]} material={M.copper} castShadow><sphereGeometry args={[3.35, 28, 14, 0, Math.PI * 2, 0, Math.PI / 2]} /></mesh>
+          <mesh position={[0, 22.6, 0]} material={M.brass}><coneGeometry args={[0.3, 1.6, 10]} /></mesh>
+          <mesh position={[0, 23.5, 0]} material={M.brass}><sphereGeometry args={[0.22, 12, 10]} /></mesh>
         </group>
       ))}
-      {/* atap rumah kaca melengkung */}
-      <mesh position={[0, 16.5, 0]} rotation={[0, 0, Math.PI / 2]} material={mat("#bfe8d2", { opacity: 0.8, rough: 0.1, metal: 0.1 })}><cylinderGeometry args={[18, 18, 56, 24, 1, false, Math.PI / 2, Math.PI]} /></mesh>
-      {Array.from({ length: 8 }).map((_, k) => <mesh key={k} position={[-24.5 + k * 7, 16.5, 0]} rotation={[0, Math.PI / 2, 0]} material={mat(frame)}><torusGeometry args={[18, 0.18, 6, 24, Math.PI]} /></mesh>)}
-      <mesh position={[0, 13.9, 18.4]}><planeGeometry args={[24, 4.7]} /><meshBasicMaterial map={sign} toneMapped={false} transparent /></mesh>
-      {/* kanopi pintu masuk bergaris pink-krem */}
-      {Array.from({ length: 18 }).map((_, k) => <B key={k} p={[-8.5 + k, 4.4, 21.5]} s={[1, 0.22, 7]} c={k % 2 ? "#fbf8f1" : "#f49aa8"} />)}
-      {[-8.6, 8.6].map((px) => <B key={px} p={[px, 0, 24.6]} s={[0.3, 4.4, 0.3]} c={frame} />)}
-      {/* pelataran, parkir, pot pohon */}
-      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.01, 27]} material={mat("#efe6d4", { rough: 0.9 })}><planeGeometry args={[60, 18]} /></mesh>
-      {Array.from({ length: 12 }).map((_, i) => <mesh key={i} rotation={[-Math.PI / 2, 0, 0]} position={[-27 + i * 5, 0.02, 31]} material={mat("#9fd6a6")}><planeGeometry args={[0.15, 6]} /></mesh>)}
-      {[-22, -12, 13, 23].map((px, i) => <B key={px} p={[px, 0, 31]} s={[1.8, 1.4, 4]} c={["#f7f1e3", "#7cc2f0", "#ffd977", "#f49aa8"][i]} />)}
-      {[-14, -6, 6, 14].map((px, i) => <group key={"p" + px}><B p={[px, 0, 22.5]} s={[1.2, 0.6, 1.2]} c={i % 2 ? "#fff1c9" : "#fde3e8"} /><mesh position={[px, 1.15, 22.5]} material={mat("#5fcf4e")}><sphereGeometry args={[0.7, 12, 10]} /></mesh></group>)}
+      {/* teras taman di atap podium */}
+      <instancedMesh ref={balRef} args={[undefined, M.stone, balPts.length]} castShadow><cylinderGeometry args={[1, 1, 1, 8]} /></instancedMesh>
+      {S([0, 16.95, 17.4], [55, 0.14, 0.3], M.stone, false)}
+      {S([0, 26.85, 8.4], [45, 0.14, 0.3], M.stone, false)}
+      {[-20, -12, 12, 20].map((px) => <group key={px}>{S([px, 16.4, 13.5], [3, 0.8, 1.4], M.stoneD)}<mesh position={[px, 17.3, 13.5]} scale={[1.6, 0.9, 0.8]} material={M.leaf} castShadow><sphereGeometry args={[1, 16, 12]} /></mesh></group>)}
+      {/* dua lantai atas yang mundur bertingkat */}
+      {S([0, 20.5, -4], [46, 10, 26], M.stone)}
+      <mesh position={[0, 20.6, 9.03]} material={M.upGlass} receiveShadow><planeGeometry args={[42, 9]} /></mesh>
+      {Array.from({ length: 10 }).map((_, k) => <group key={k}>{S([-21 + k * (42 / 9), 20.6, 9.2], [0.32, 9.2, 0.32], M.green, false)}</group>)}
+      {S([0, 25.6, -3.8], [46.8, 0.6, 26.8], M.stone)}
+      {S([0, 25.95, 9.6], [46.8, 0.12, 0.3], M.brass, false)}
+      {S([0, 28.9, -6], [30, 6, 18], M.stone)}
+      <mesh position={[0, 28.9, 3.03]} material={M.topGlass}><planeGeometry args={[27, 5.2]} /></mesh>
+      {S([0, 32, -6], [30.8, 0.5, 18.8], M.stone)}
+      {/* atap rumah kaca di puncak */}
+      <mesh position={[0, 32.2, -6]} rotation={[0, 0, Math.PI / 2]} material={M.roofGlass}><cylinderGeometry args={[7, 7, 28, 28, 1, true, 0, Math.PI]} /></mesh>
+      {Array.from({ length: 9 }).map((_, k) => <mesh key={k} position={[-14 + k * 3.5, 32.2, -6]} rotation={[0, Math.PI / 2, 0]} material={M.green}><torusGeometry args={[7, 0.14, 6, 28, Math.PI]} /></mesh>)}
+      <mesh position={[0, 39.2, -6]} rotation={[0, 0, Math.PI / 2]} material={M.brass}><cylinderGeometry args={[0.18, 0.18, 28, 8]} /></mesh>
+      <mesh position={[0, 41.2, -6]} material={M.brass}><coneGeometry args={[0.35, 3.2, 10]} /></mesh>
+      {/* papan nama hijau-emas */}
+      {S([0, 14.3, 18.8], [23, 6, 0.3], M.brass)}
+      <mesh position={[0, 14.3, 18.97]}><planeGeometry args={[22.4, 5.6]} /><meshBasicMaterial map={sign} toneMapped={false} transparent /></mesh>
+      {/* portiko berpilar di pintu masuk */}
+      {[-9, -3.6, 3.6, 9].map((px) => (
+        <group key={px} position={[px, 0, 23.6]}>
+          {S([0, 0.75, 0], [1.3, 0.5, 1.3], M.stoneD)}
+          <mesh position={[0, 4.15, 0]} material={M.stone} castShadow receiveShadow><cylinderGeometry args={[0.38, 0.46, 6.4, 20]} /></mesh>
+          {S([0, 7.5, 0], [1.2, 0.35, 1.2], M.brass)}
+        </group>
+      ))}
+      {S([0, 8.3, 21.1], [21.6, 1.3, 6.4], M.stone)}
+      {S([0, 9.0, 21.1], [22.2, 0.14, 7], M.brass, false)}
+      <mesh position={[0, 8.3, 24.32]}><planeGeometry args={[18, 1.0]} /><meshStandardMaterial map={plate} roughness={0.6} /></mesh>
+      {S([0, 0.25, 21.3], [22, 0.5, 6.6], M.stoneD)}
+      {S([0, 0.12, 25.1], [23, 0.25, 1.2], M.stoneD)}
+      <mesh position={[0, 2.6, 18.8]} material={M.revolve}><cylinderGeometry args={[1.7, 1.7, 4.2, 28, 1, true]} /></mesh>
+      <mesh position={[0, 4.8, 18.8]} material={M.brass} castShadow><cylinderGeometry args={[1.85, 1.85, 0.3, 28]} /></mesh>
+      {[0, 1].map((k) => <mesh key={k} position={[0, 2.6, 18.8]} rotation={[0, k * Math.PI / 2 + 0.4, 0]} material={M.brass}><boxGeometry args={[3.3, 4.1, 0.05]} /></mesh>)}
+      {[-5.5, 5.5].map((px) => <mesh key={px} position={[px, 2.6, 18.2]} material={M.door}><planeGeometry args={[4, 4.2]} /></mesh>)}
+      {/* kanopi hijau tua di jendela lantai dasar */}
+      {[-22.5, -17.5, -12.5, 12.5, 17.5, 22.5].map((px) => <mesh key={px} position={[px, 4.5, 19.3]} rotation={[0.5, 0, 0]} material={M.awning} castShadow><boxGeometry args={[4.4, 0.08, 2.2]} /></mesh>)}
+      {/* pelataran, parkir, pot topiari */}
+      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.012, 27]} material={plaza} receiveShadow><planeGeometry args={[60, 18]} /></mesh>
+      {Array.from({ length: 12 }).map((_, i) => <mesh key={i} rotation={[-Math.PI / 2, 0, 0]} position={[-27 + i * 5, 0.02, 31]} material={mat("#f7f3ea")}><planeGeometry args={[0.15, 6]} /></mesh>)}
+      {[-22, -12, 13, 23].map((px, i) => (
+        <group key={px} position={[px + 2.5, 0, 31]}>
+          <mesh geometry={car.body} material={mat(["#f7f1e3", "#7cc2f0", "#ffd977", "#f49aa8"][i], { rough: 0.32, metal: 0.25 })} castShadow receiveShadow />
+          <mesh geometry={car.dark} material={mat("#1d2427", { rough: 0.18, metal: 0.4 })} />
+          <mesh geometry={car.rims} material={mat("#cfd6d6", { rough: 0.3, metal: 0.8 })} />
+          <mesh geometry={car.head} material={mat("#fffbe8")} /><mesh geometry={car.tail} material={mat("#e0405a")} />
+          <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.03, 0]} material={carShade} renderOrder={1}><planeGeometry args={[2.8, 5.2]} /></mesh>
+        </group>
+      ))}
+      {/* taman kota di seberang jalan: boulevard paving, air mancur, bedeng bunga, bangku */}
+      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.015, 62]} material={plaza} receiveShadow><planeGeometry args={[7, 32]} /></mesh>
+      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[-13, 0.016, 64]} material={plaza} receiveShadow><circleGeometry args={[8, 40]} /></mesh>
+      <group position={[-13, 0, 64]}>
+        <mesh position={[0, 0.35, 0]} material={M.stone} castShadow receiveShadow><cylinderGeometry args={[3.6, 3.8, 0.7, 36]} /></mesh>
+        <mesh position={[0, 0.66, 0]} material={M.water} rotation={[-Math.PI / 2, 0, 0]}><circleGeometry args={[3.3, 36]} /></mesh>
+        <mesh position={[0, 1.1, 0]} material={M.stone} castShadow><cylinderGeometry args={[0.35, 0.5, 1.4, 16]} /></mesh>
+        <mesh position={[0, 1.85, 0]} material={M.stone} castShadow><cylinderGeometry args={[1.4, 0.4, 0.35, 28]} /></mesh>
+        <mesh position={[0, 2.03, 0]} material={M.water} rotation={[-Math.PI / 2, 0, 0]}><circleGeometry args={[1.25, 28]} /></mesh>
+        <mesh position={[0, 2.5, 0]} material={M.brass}><sphereGeometry args={[0.28, 16, 12]} /></mesh>
+        <mesh position={[0, 3.1, 0]} material={M.spray}><coneGeometry args={[0.5, 1.4, 16, 1, true]} /></mesh>
+      </group>
+      {[[-24, 56], [-24, 72], [-3.5, 54], [6.5, 56], [6.5, 70], [-3.5, 72]].map(([bx, bz], i) => (
+        <group key={"bed" + i} position={[bx, 0, bz]}>
+          <mesh position={[0, 0.2, 0]} material={M.stoneD} receiveShadow><boxGeometry args={[4.4, 0.4, 2.2]} /></mesh>
+          {Array.from({ length: 8 }).map((_, k) => <mesh key={k} position={[-1.6 + (k % 4) * 1.07, 0.62, k < 4 ? -0.45 : 0.45]} material={k % 3 === 0 ? M.blossomY : k % 2 ? M.blossomP : M.leaf} castShadow><sphereGeometry args={[0.42, 12, 10]} /></mesh>)}
+        </group>
+      ))}
+      {[[-6.2, 60], [-6.2, 66], [9, 63]].map(([bx, bz], i) => (
+        <group key={"bench" + i} position={[bx, 0, bz]} rotation={[0, bx < 0 ? Math.PI / 2 : -Math.PI / 2, 0]}>
+          <mesh position={[0, 0.48, 0]} material={M.wood} castShadow><boxGeometry args={[2, 0.08, 0.5]} /></mesh>
+          <mesh position={[0, 0.82, -0.22]} material={M.wood} castShadow><boxGeometry args={[2, 0.4, 0.06]} /></mesh>
+          {[-0.85, 0.85].map((lx) => <mesh key={lx} position={[lx, 0.24, 0]} material={M.green}><boxGeometry args={[0.08, 0.48, 0.5]} /></mesh>)}
+        </group>
+      ))}
+      {[-16, -12.5, 12.5, 16].map((px) => (
+        <group key={"p" + px} position={[px, 0, 22.8]}>
+          {S([0, 0.45, 0], [1.3, 0.9, 1.3], M.stoneD)}
+          {S([0, 0.92, 0], [1.4, 0.06, 1.4], M.brass, false)}
+          <mesh position={[0, 2.1, 0]} material={M.leaf} castShadow><coneGeometry args={[0.75, 2.4, 14]} /></mesh>
+        </group>
+      ))}
     </group>
   );
 }

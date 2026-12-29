@@ -18,7 +18,7 @@ export function ctex(key: string, w: number, h: number, draw: (g: CanvasRenderin
   t = new THREE.CanvasTexture(c);
   if (color) t.colorSpace = THREE.SRGBColorSpace;
   t.wrapS = t.wrapT = THREE.RepeatWrapping;
-  t.anisotropy = 8;
+  t.anisotropy = 16;
   texCache.set(key, t);
   return t;
 }

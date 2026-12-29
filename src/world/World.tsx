@@ -13,6 +13,7 @@ import { Snow } from "./decor";
 import { ParisBackdrop, SkyDome } from "./paris";
 import { Chibi, lookFor, type ChibiHandle } from "./chibi";
 import { RIDE, Scooter, ridePath, ridePose } from "./ride";
+import { DPR_MAX, SHADOW_SIZE, ShadowPump, initialTier, type Tier } from "./gfx";
 import { LabelLayer, Projector, type Anchor, type Registry } from "./labels";
 import { openBillOfTable, tableState, TABLE_STATE_LABEL, ingredientState } from "../domain/logic";
 import type { Area } from "../domain/roles";
@@ -75,18 +76,26 @@ export function World(p: WorldProps) {
 }
 
 function WorldCanvas(p: WorldProps & { reg: MutableRefObject<Registry>; ver: string }) {
-  const [dpr, setDpr] = useState<number>(p.quality === "high" ? Math.min(window.devicePixelRatio, 1.75) : Math.min(window.devicePixelRatio, 1.3));
+  // DEV: kunci tingkat grafis lewat localStorage "od:gfx" (untuk tangkapan layar di peramban uji)
+  const lock = import.meta.env.DEV ? Number(localStorage.getItem("od:gfx") ?? NaN) : NaN;
+  const locked = lock >= 0 && lock <= 3;
+  const [tier, setTier] = useState<Tier>(() => (locked ? lock as Tier : initialTier(p.quality)));
+  const [dpr, setDpr] = useState<number>(() => Math.min(window.devicePixelRatio || 1, DPR_MAX[initialTier(p.quality)]));
+  // turunkan resolusi dulu; bila sudah 1× dan masih berat, turunkan tingkat grafis
+  const decline = () => !locked && setDpr((d) => { if (d > 1.01) return Math.max(1, d - 0.25); setTier((t) => (t > 0 ? ((t - 1) as Tier) : t)); return tier <= 1 ? Math.max(0.8, d - 0.1) : d; });
+  const incline = () => setDpr((d) => Math.min(DPR_MAX[tier], window.devicePixelRatio || 1, d + 0.15));
   const scene = p.scene ?? "inside";
   const walking = (p.walk ?? "off") !== "off";
   const fade = scene === "market" ? 16 : walking ? 9 : undefined;
   return (
-    <Canvas dpr={dpr} shadows={p.quality === "high"} frameloop="always"
+    <Canvas dpr={dpr} shadows={{ enabled: true, type: THREE.PCFShadowMap }} frameloop="always"
       camera={{ fov: 40, near: 0.1, far: 1800, position: [0, 30, 30] }}
-      gl={{ antialias: p.quality === "high", powerPreference: "high-performance", alpha: true, toneMapping: THREE.ACESFilmicToneMapping, toneMappingExposure: 1.08 }}
+      gl={{ antialias: true, powerPreference: "high-performance", alpha: true, toneMapping: THREE.ACESFilmicToneMapping, toneMappingExposure: 1.1 }}
       onPointerMissed={() => (document.body.style.cursor = "")}>
-      <PerformanceMonitor onDecline={() => setDpr((d) => Math.max(0.75, d - 0.25))} onIncline={() => setDpr((d) => Math.min(p.quality === "high" ? 1.75 : 1.3, d + 0.15))} />
+      <PerformanceMonitor onDecline={decline} onIncline={incline} />
+      <ShadowPump tier={tier} />
       <Env />
-      <Suspense fallback={null}><Stage {...p} /></Suspense>
+      <Suspense fallback={null}><Stage {...p} tier={tier} /></Suspense>
       <Projector reg={p.reg} ver={p.ver} fade={fade} />
     </Canvas>
   );
@@ -108,22 +117,25 @@ function Env() {
 function Atmos({ kind, night, xmas }: { kind: "diorama" | "walk" | "city" | "market"; night: boolean; xmas: boolean }) {
   const { scene } = useThree();
   useEffect(() => {
-    (scene as any).environmentIntensity = kind === "diorama" ? 0.55 : kind === "walk" ? 0.45 : kind === "market" ? 0.42 : 0.7;
+    (scene as any).environmentIntensity = kind === "diorama" ? 0.3 : kind === "walk" ? 0.38 : kind === "market" ? 0.42 : 0.7;
     if (kind === "diorama") { scene.background = null; scene.fog = null; return; }
-    const col = new THREE.Color(kind === "market" ? "#e7f4ea" : night ? "#1f3340" : xmas ? "#eef0f2" : "#dff1f6");
+    const col = new THREE.Color(kind === "market" ? "#e7f4ea" : night ? "#2a4b54" : xmas ? "#eceae4" : "#e3f3ea");
     scene.background = kind === "market" ? col : null;
-    scene.fog = kind === "city" ? new THREE.Fog(col, 160, 520) : kind === "walk" ? null : null;
+    // kabut sewarna cakrawala: gedung jauh memudar seperti udara sungguhan (perspektif atmosfer)
+    scene.fog = kind === "city" ? new THREE.Fog(col, 110, 470) : null;
   }, [kind, night, xmas, scene]);
   return null;
 }
 
-function Stage(p: WorldProps) {
+function Stage(p: WorldProps & { tier: Tier }) {
   const { night, xmas } = useMood();
   const scene = p.scene ?? "inside";
   const walk = p.walk ?? "off";
   const floor = p.ws.floors.find((f) => f.id === p.floorId) || p.ws.floors[0];
   const plan = useMemo(() => planFor(floor, p.ws.tables.filter((t) => t.floorId === floor.id)), [floor, p.ws.tables]);
   const hi = p.quality === "high";
+  const tier = p.tier;
+  const sh = tier > 0; // peta bayangan aktif
   const tall = walk !== "off";
   const kind = scene === "trip" ? "city" : scene === "market" ? "market" : tall ? "walk" : "diorama";
   return (
@@ -131,9 +143,12 @@ function Stage(p: WorldProps) {
       <Atmos kind={kind} night={night} xmas={xmas} />
       {scene === "inside" && (
         <>
-          <hemisphereLight args={["#fff6e0", "#5c7a48", tall ? 0.6 : 0.8]} />
-          <ambientLight color="#ffd9b0" intensity={tall ? 0.18 : 0.25} />
-          <directionalLight position={[8, 18, 14]} color="#fff0dc" intensity={tall ? 0.5 : 1.15} castShadow={hi} shadow-mapSize={[1536, 1536]} shadow-camera-left={-16} shadow-camera-right={16} shadow-camera-top={plan.H + 2} shadow-camera-bottom={-10} shadow-bias={-0.0004} />
+          <hemisphereLight args={[night ? "#cfd8ff" : "#fff6e0", night ? "#3a3326" : "#5c7a48", tall ? 0.5 : 0.46]} />
+          <ambientLight color="#ffd9b0" intensity={tall ? 0.12 : 0.12} />
+          {/* matahari hangat berbayangan lembut + cahaya isi dingin dari sisi berlawanan agar bentuk benda terasa bervolume */}
+          <directionalLight key={"sun" + tier} position={[13, 15, 15]} color={night ? "#ffd9a8" : "#fff0dc"} intensity={tall ? 0.85 : 2.75} castShadow={sh}
+            shadow-mapSize={[SHADOW_SIZE[tier], SHADOW_SIZE[tier]]} shadow-camera-left={-17} shadow-camera-right={17} shadow-camera-top={plan.H + 3} shadow-camera-bottom={-12} shadow-camera-near={1} shadow-camera-far={60} shadow-bias={-0.0003} shadow-normalBias={0.025} shadow-radius={tier > 1 ? 4 : 2} shadow-blurSamples={tier > 1 ? 12 : 6} />
+          <directionalLight position={[-12, 9, -6]} color={night ? "#8fa3ff" : "#cfe8ff"} intensity={tall ? 0.18 : 0.32} />
           <Resto ws={p.ws} plan={plan} viewer={p.viewer} onTable={p.onTable} quality={p.quality} pickTable={p.pickTable} openTable={p.openTable} pickAny={p.pickAny} liftOpen={p.liftOpen} night={night} xmas={xmas} tall={tall} />
           {!tall && <Plinth plan={plan} night={night} />}
           {tall && <ParisBackdrop night={night} xmas={xmas} depth={plan.H + BACK_H} />}
@@ -145,11 +160,11 @@ function Stage(p: WorldProps) {
       {scene === "trip" && (
         <>
           <SkyDome night={night} xmas={xmas} />
-          <hemisphereLight args={night ? ["#9fa0ff", "#2a1d2a", 0.7] : ["#fff6ea", "#a89a8c", 1.1]} />
-          <directionalLight position={night ? [-30, 40, 20] : [40, 60, 30]} color={night ? "#b8b4ff" : "#fff2dc"} intensity={night ? 0.6 : 1.6} />
-          <City floors={p.ws.floors.length} name={p.ws.settings.name} quality={p.quality} night={night} xmas={xmas} />
+          <hemisphereLight args={night ? ["#9fa0ff", "#2a1d2a", 0.65] : ["#eaf6ff", "#8a9a6c", 0.95]} />
+          <Sun night={night} tier={tier} />
+          <City floors={p.ws.floors.length} name={p.ws.settings.name} quality={p.quality} night={night} xmas={xmas} shadows={sh} />
           <Building floors={p.ws.floors.length} name={p.ws.settings.name} night={night} xmas={xmas} />
-          <Scooter xmas={xmas} />
+          <Scooter xmas={xmas} night={night} />
           {xmas && <Snow count={hi ? 1600 : 700} area={[260, 70, 260]} center={[40, 0, -40]} />}
         </>
       )}
@@ -163,6 +178,27 @@ function Stage(p: WorldProps) {
       <Rig {...p} plan={plan} />
     </group>
   );
+}
+
+/** Matahari kota yang mengikuti skuter/kamera: peta bayangan kecil tapi tajam di sekitar penonton, ringan di semua perangkat. */
+function Sun({ night, tier }: { night: boolean; tier: Tier }) {
+  const l = useRef<THREE.DirectionalLight>(null);
+  const scene = useThree((s) => s.scene);
+  const off = useMemo(() => new THREE.Vector3(...(night ? [-28, 46, 22] : [34, 52, 26]) as [number, number, number]), [night]);
+  const c = useMemo(() => new THREE.Vector3(), []);
+  useEffect(() => { const t = l.current!.target; scene.add(t); return () => { scene.remove(t); }; }, [scene]);
+  useFrame(({ camera }) => {
+    if (!l.current) return;
+    if (RIDE.on) c.copy(RIDE.p); else { camera.getWorldDirection(c); c.multiplyScalar(30).add(camera.position); c.y = 0; }
+    // kunci ke kisi 0,5 m supaya tepi bayangan tidak berkedip saat bergerak
+    c.set(Math.round(c.x * 2) / 2, 0, Math.round(c.z * 2) / 2);
+    l.current.position.copy(c).add(off);
+    l.current.target.position.copy(c);
+    l.current.target.updateMatrixWorld();
+  });
+  const s = SHADOW_SIZE[tier];
+  return <directionalLight key={"city" + tier} ref={l} color={night ? "#b8b4ff" : "#fff1d6"} intensity={night ? 0.55 : 1.75} castShadow={tier > 0}
+    shadow-mapSize={[s, s]} shadow-camera-left={-34} shadow-camera-right={34} shadow-camera-top={34} shadow-camera-bottom={-34} shadow-camera-near={5} shadow-camera-far={160} shadow-bias={-0.0004} shadow-normalBias={0.05} shadow-radius={tier > 1 ? 3 : 1.5} />;
 }
 
 /** Bayangan lembut di bawah diorama (gradasi memudar, bukan lingkaran berbatas tegas). */
@@ -319,14 +355,15 @@ function Rig(p: WorldProps & { plan: FloorPlan }) {
     if (!p.trip) return;
     const ride = ridePath(p.trip.to);
     fly.current = { ride, t0: performance.now(), d: THREE.MathUtils.clamp(ride.len / 30, 6, 8), to: p.trip.to };
-    const [cp, lk] = ridePose(ride, 0, 0);
+    const [cp, lk] = ridePose(ride, 0, 0, size.width / Math.max(1, size.height));
     cam.position.copy(cp); cam.lookAt(lk);
     anim.current = null;
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [p.trip?.key]);
 
   // saat fokus: lensa lebih lebar & komposisi digeser ke kanan (kartu fitur ada di kiri bawah)
-  const wantFov = walk === "tps" ? 58 : walk === "fps" ? 66 : p.focus ? 50 : scene === "market" ? 52 : 40;
+  const wantFov = walk === "tps" ? 58 : walk === "fps" ? 66 : p.focus ? 50 : scene === "market" || scene === "trip" ? 52 : 40;
+  useEffect(() => { if (scene !== "trip") RIDE.on = false; }, [scene]);
   useEffect(() => {
     if (p.focus && size.width >= 768) cam.setViewOffset(size.width, size.height, -size.width * 0.13, size.height * 0.03, size.width, size.height);
     // fokus meja: meja digeser ke kiri (layar lebar) atau ke atas (HP) agar kartu booking punya tempat di sampingnya
@@ -340,13 +377,17 @@ function Rig(p: WorldProps & { plan: FloorPlan }) {
     if (!fly.current && Math.abs(cam.fov - wantFov) > 0.05) { cam.fov += (wantFov - cam.fov) * 0.08; cam.updateProjectionMatrix(); }
     if (fly.current) {
       const f = fly.current;
-      const t = Math.min(1, (now - f.t0) / (f.d * 1000));
+      // khusus pengembangan: window.__odTripT membekukan waktu perjalanan untuk uji tangkapan layar
+      const dbg = import.meta.env.DEV ? (window as any).__odTripT : undefined;
+      const t = typeof dbg === "number" ? dbg : Math.min(1, (now - f.t0) / (f.d * 1000));
       // gas pelan, melaju, lalu mengerem halus di tujuan
       const e = t < 0.18 ? (t / 0.18) ** 2 * 0.09 : t > 0.8 ? 1 - ((1 - t) / 0.2) ** 2 * 0.11 : 0.09 + ((t - 0.18) / 0.62) * 0.8;
-      const [cp, lk] = ridePose(f.ride, Math.min(1, e), now / 1000);
+      const [cp, lk] = ridePose(f.ride, Math.min(1, e), now / 1000, size.width / Math.max(1, size.height));
       cam.position.copy(cp); cam.lookAt(lk);
+      const dc = import.meta.env.DEV ? (window as any).__odCam : undefined;
+      if (Array.isArray(dc)) { cam.position.set(dc[0], dc[1], dc[2]); cam.lookAt(dc[3], dc[4], dc[5]); }
       cam.fov = 52 + Math.sin(t * Math.PI) * 8; cam.updateProjectionMatrix();
-      if (t >= 1) { fly.current = null; RIDE.on = false; cam.fov = 40; cam.updateProjectionMatrix(); p.onTripDone?.(f.to); }
+      if (t >= 1 && typeof dbg !== "number") { fly.current = null; p.onTripDone?.(f.to); } // skuter tetap terparkir & lensa tetap sampai tirai daun menutup
       return;
     }
     if (anim.current) {

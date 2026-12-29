@@ -8,7 +8,7 @@ import { LM, X, Cy, S, Glow, GEO, Topiary, uvBox, ctex } from "./luxe";
 import { Chibi, lookFor, type ChibiHandle } from "./chibi";
 import type { CamPose } from "./layout";
 
-/* Segar Sentosa Market: supermarket dua lantai (lantai dasar + mezanin) dengan atrium, eskalator,
+/* Greenhouse Grand Market: supermarket dua lantai (lantai dasar + mezanin) dengan atrium, eskalator,
    lorong per kategori. Kamera bergerak setinggi mata: ke lorong, ke rak produk, dan ke kasir. */
 
 export type MarketFocus = null | { kind: "product"; id: string } | { kind: "aisle"; cat: string } | { kind: "cashier" };

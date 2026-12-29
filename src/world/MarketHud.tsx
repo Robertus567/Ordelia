@@ -44,11 +44,11 @@ export function MarketHud({ ws, onBack, canBuy, focus, onFocus }: { ws: Workspac
         <ChevronDown size={15} className="pointer-events-none shrink-0 opacity-70" />
       </label>
 
-      <aside aria-label="Belanja di Segar Sentosa Market" className="pointer-events-auto absolute inset-x-2 bottom-2 z-20 flex max-h-[58%] flex-col overflow-hidden rounded-3xl bg-card/96 text-ink shadow-[0_30px_70px_-30px_rgba(30,70,30,.65)] ring-1 ring-line backdrop-blur-xl md:inset-x-auto md:top-20 md:right-4 md:bottom-4 md:max-h-none md:w-[336px] anim-rise">
+      <aside aria-label="Belanja di Greenhouse Grand Market" className="pointer-events-auto absolute inset-x-2 bottom-2 z-20 flex max-h-[58%] flex-col overflow-hidden rounded-3xl bg-card/96 text-ink shadow-[0_30px_70px_-30px_rgba(30,70,30,.65)] ring-1 ring-line backdrop-blur-xl md:inset-x-auto md:top-20 md:right-4 md:bottom-4 md:max-h-none md:w-[336px] anim-rise">
         <div className="relative overflow-hidden bg-[linear-gradient(120deg,#5fcf4e,#17a463_55%,#0b8580)] px-4 py-3.5 text-white">
           <div className="flex items-start gap-3">
             <div className="min-w-0 flex-1">
-              <p className="text-[0.75rem] font-bold text-white/85">Segar Sentosa Market</p>
+              <p className="text-[0.75rem] font-bold text-white/85">Greenhouse Grand Market</p>
               <p className="mt-0.5 font-display text-[1.2rem] leading-tight">Belanja bahan {ws.settings.name}</p>
             </div>
             <button type="button" onClick={() => setOpen(!open)} className="grid size-9 place-items-center rounded-full hover:bg-white/15 md:hidden" aria-label={open ? "Kecilkan panel" : "Buka panel"}>{open ? <ChevronDown size={18} /> : <ChevronUp size={18} />}</button>
@@ -60,7 +60,7 @@ export function MarketHud({ ws, onBack, canBuy, focus, onFocus }: { ws: Workspac
           {atCashier ? (
             <>
               <p className="mb-2 text-[0.8125rem] font-semibold text-ink-2">Di kasir · periksa lalu bayar</p>
-              {canBuy ? <CartPanel ws={ws} supplier="Segar Sentosa Market" via="supermarket" onDone={() => onFocus(null)} /> : <p className="text-[0.8125rem] text-ink-3">{count} kemasan · {money(total)}</p>}
+              {canBuy ? <CartPanel ws={ws} supplier="Greenhouse Grand Market" via="supermarket" onDone={() => onFocus(null)} /> : <p className="text-[0.8125rem] text-ink-3">{count} kemasan · {money(total)}</p>}
             </>
           ) : (
             <>
