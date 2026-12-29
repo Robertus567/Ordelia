@@ -7,7 +7,7 @@ const H = 3600000, M = 60000, D = 86400000;
 export const DEMO_NAME = "Le Calme";
 export const DEMO_DOMAIN = "lecalme.id";
 /** Versi data contoh. Naikkan bila isi contoh berubah, supaya demo lama di perangkat diganti yang baru. */
-export const SEED_REV = 3;
+export const SEED_REV = 4;
 /** Awal hari dalam WIB (UTC+7), dalam milidetik UTC: sama di server (UTC) maupun di HP. */
 const wibDayStart = (t: number) => t - ((t + 7 * 3_600_000) % 86_400_000);
 
@@ -415,6 +415,10 @@ export function seedDemo(id: string, now = Date.now()): WorkspaceState {
       finance.push({ id: `f-p${d}`, type: "out", category: "Belanja bahan", amount: total, method: "transfer", note: `B-${String(purchaseNo).padStart(4, "0")} · Greenhouse Grand Market`, ref: `pu-${d}`, at: day.getTime() - 3 * H, by: "s-owner", auto: true });
     }
     if (d === 10) finance.push({ id: "f-listrik", type: "out", category: "Listrik & air", amount: 1_250_000, method: "transfer", note: "Token listrik dan PDAM bulan ini", at: day.getTime(), by: "s-owner", auto: false });
+    if (d === 13) finance.push({ id: "f-sewa", type: "out", category: "Sewa", amount: 4_500_000, method: "transfer", note: "Sewa ruko bulan ini", at: day.getTime() - 2 * H, by: "s-owner", auto: false });
+    if (d === 5) finance.push({ id: "f-gaji", type: "out", category: "Gaji", amount: 3_600_000, method: "transfer", note: "Gaji mingguan 6 karyawan", at: day.getTime() + 6 * H, by: "s-owner", auto: false });
+    if (d === 3) finance.push({ id: "f-servis", type: "out", category: "Perawatan", amount: 350_000, method: "cash", note: "Servis kompor & ganti selang gas", at: day.getTime() + 2 * H, by: "s-deputy", auto: false });
+    if (d === 2) finance.push({ id: "f-galon", type: "out", category: "Lainnya", amount: 200_000, method: "cash", note: "Galon air minum 10 buah", at: day.getTime() + 1 * H, by: "s-deputy", auto: false });
     if (d === 7) finance.push({ id: "f-gas", type: "out", category: "Gas", amount: 420_000, method: "cash", note: "Isi ulang 2 tabung gas 12 kg", at: day.getTime(), by: "s-deputy", auto: false });
   }
   // Meja B5: baru saja lunas, tamu masih di meja (tinggal ditandai pulang)
