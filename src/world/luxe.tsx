@@ -2,8 +2,8 @@ import { useMemo, useRef, type ReactNode } from "react";
 import * as THREE from "three";
 import { useFrame } from "@react-three/fiber";
 
-/* Bahan & perabot interior "brasserie" gelap-mewah: parket chevron walnut, marmer Calacatta & Nero,
-   dinding beludru damask bordeaux, panel walnut berlis emas, lampu gantung kristal kuningan.
+/* Bahan & perabot interior "Kebun Matcha" Ordelia: parket herringbone oak muda, terrazzo krem bertabur hijau-pink,
+   dinding plester sage bercorak daun, panel kayu bilah, kursi beludru blush & sage, lampu gantung rotan.
    Semua tekstur digambar sendiri di kanvas (tanpa aset luar) dan dipakai bersama lewat cache. */
 
 type V3 = [number, number, number];
@@ -49,77 +49,87 @@ export const TEX = {
   get parquet() {
     return ctex("parquet", 512, 512, (g, r) => {
       const S = 64, T = 32;
-      const tones = ["#5a3421", "#4c2b1b", "#663d27", "#3f2416", "#6d432b", "#553220"];
-      g.fillStyle = "#2a160d"; g.fillRect(0, 0, 512, 512);
+      const tones = ["#dcb98f", "#d2ad80", "#e4c49b", "#caa275", "#dfbd93", "#d6b186"];
+      g.fillStyle = "#a9835b"; g.fillRect(0, 0, 512, 512);
       for (let s = 0; s < 8; s++) {
         const x0 = s * S, up = s % 2 === 0;
         for (let y = -S - T; y < 512 + S; y += T) {
           const yl = up ? y : y - S, yr = up ? y - S : y;
           g.fillStyle = tones[Math.floor(r() * tones.length)];
           g.beginPath(); g.moveTo(x0 + 1, yl + 1); g.lineTo(x0 + S - 1, yr + 1); g.lineTo(x0 + S - 1, yr + T - 1); g.lineTo(x0 + 1, yl + T - 1); g.closePath(); g.fill();
-          g.strokeStyle = "rgba(20,8,4,.35)"; g.lineWidth = 0.8;
+          g.strokeStyle = "rgba(140,96,54,.28)"; g.lineWidth = 0.8;
           for (let k = 0; k < 3; k++) { const o = 6 + r() * (T - 12); g.beginPath(); g.moveTo(x0 + 3, yl + o); g.lineTo(x0 + S - 3, yr + o + (r() - 0.5) * 3); g.stroke(); }
-          g.fillStyle = "rgba(255,220,180,.05)"; g.beginPath(); g.moveTo(x0 + 1, yl + 1); g.lineTo(x0 + S - 1, yr + 1); g.lineTo(x0 + S - 1, yr + 5); g.lineTo(x0 + 1, yl + 5); g.fill();
+          g.fillStyle = "rgba(255,248,232,.12)"; g.beginPath(); g.moveTo(x0 + 1, yl + 1); g.lineTo(x0 + S - 1, yr + 1); g.lineTo(x0 + S - 1, yr + 5); g.lineTo(x0 + 1, yl + 5); g.fill();
         }
       }
     });
   },
   get marbleW() { return marble(["#f3eee8", "#e2d9cf"], "#8d8177", "W"); },
-  get marbleN() { return marble(["#1d1a1c", "#121012"], "#d8cfc4", "N"); },
-  get marbleG() { return marble(["#1f3a30", "#12251e"], "#cfe0d3", "G"); },
+  get marbleN() {
+    // terrazzo krem bertabur serpih hijau matcha, pink, dan mentega (meja kasir, konter, lift)
+    return ctex("terrazzo", 512, 512, (g, r) => {
+      g.fillStyle = "#f3ecdf"; g.fillRect(0, 0, 512, 512);
+      const chips = ["#5fb07a", "#2f8a5c", "#f2a3b5", "#f3cf6e", "#c9d9c0", "#e8b89a"];
+      for (let i = 0; i < 900; i++) {
+        g.fillStyle = chips[Math.floor(r() * chips.length)]; g.globalAlpha = 0.55 + r() * 0.45;
+        const x = r() * 512, y = r() * 512, s = 2 + r() * (r() < 0.12 ? 11 : 5);
+        g.beginPath(); g.moveTo(x, y - s); g.lineTo(x + s * (0.6 + r()), y); g.lineTo(x + s * 0.2, y + s); g.lineTo(x - s * (0.4 + r()), y + s * 0.3); g.closePath(); g.fill();
+      }
+      g.globalAlpha = 1;
+    });
+  },
+  get marbleG() { return marble(["#dcefd9", "#c6e2c4"], "#7fae86", "G"); },
   get marbleR() { return marble(["#e9cfcf", "#d8b5b8"], "#a07a80", "R"); },
   get bistro() {
     return ctex("bistro", 256, 256, (g) => {
-      g.fillStyle = "#1a1416"; g.fillRect(0, 0, 256, 256);
+      g.fillStyle = "#2f8a5c"; g.fillRect(0, 0, 256, 256);
       const s = 32, c = 9;
       for (let y = 0; y < 8; y++) for (let x = 0; x < 8; x++) {
         const px = x * s, py = y * s;
-        g.fillStyle = (x + y) % 7 === 0 ? "#e9dccc" : "#f4ede3";
+        g.fillStyle = (x + y) % 5 === 0 ? "#dcefd9" : "#f7f3ea";
         g.beginPath(); g.moveTo(px + c, py + 1); g.lineTo(px + s - c, py + 1); g.lineTo(px + s - 1, py + c); g.lineTo(px + s - 1, py + s - c); g.lineTo(px + s - c, py + s - 1); g.lineTo(px + c, py + s - 1); g.lineTo(px + 1, py + s - c); g.lineTo(px + 1, py + c); g.closePath(); g.fill();
       }
     });
   },
   get damask() {
-    return ctex("damask", 256, 256, (g, r) => {
-      g.fillStyle = "#4a1222"; g.fillRect(0, 0, 256, 256);
-      for (let i = 0; i < 1800; i++) { g.fillStyle = `rgba(${r() > 0.5 ? "255,200,210" : "0,0,0"},${r() * 0.05})`; g.fillRect(r() * 256, r() * 256, 2, 2); }
-      const motif = (cx: number, cy: number) => {
-        g.save(); g.translate(cx, cy);
-        g.fillStyle = "rgba(120,36,60,.55)"; g.strokeStyle = "rgba(214,170,100,.22)"; g.lineWidth = 1.2;
-        g.beginPath(); g.ellipse(0, 0, 14, 30, 0, 0, 7); g.fill(); g.stroke();
-        for (const sx of [-1, 1]) {
-          g.beginPath(); g.moveTo(0, 18); g.bezierCurveTo(sx * 30, 10, sx * 34, -22, sx * 12, -34); g.bezierCurveTo(sx * 24, -12, sx * 18, 6, 0, 18); g.fill(); g.stroke();
-          g.beginPath(); g.arc(sx * 30, 20, 5, 0, 7); g.fill();
-        }
-        g.beginPath(); g.moveTo(0, -38); g.lineTo(6, -48); g.lineTo(0, -58); g.lineTo(-6, -48); g.closePath(); g.fill(); g.stroke();
+    return ctex("sage-wall", 256, 256, (g, r) => {
+      g.fillStyle = "#cfe5c9"; g.fillRect(0, 0, 256, 256);
+      // plester kapur: bercak lembut terang-gelap
+      for (let i = 0; i < 140; i++) { g.fillStyle = `rgba(${r() > 0.5 ? "255,255,245" : "120,160,110"},${r() * 0.08})`; g.beginPath(); g.arc(r() * 256, r() * 256, 6 + r() * 30, 0, 7); g.fill(); }
+      // ranting daun kecil
+      const sprig = (cx: number, cy: number, a: number) => {
+        g.save(); g.translate(cx, cy); g.rotate(a);
+        g.strokeStyle = "rgba(70,130,85,.35)"; g.lineWidth = 1.4; g.beginPath(); g.moveTo(0, 14); g.quadraticCurveTo(2, 0, 0, -16); g.stroke();
+        g.fillStyle = "rgba(80,150,95,.28)";
+        for (let k = -1; k <= 1; k++) for (const sx of [-1, 1]) { g.beginPath(); g.ellipse(sx * 5, k * 8, 5, 2.4, sx * 0.6, 0, 7); g.fill(); }
         g.restore();
       };
-      for (const [x, y] of [[64, 70], [192, 198], [192, -58], [-64, 198], [320, 198], [64, 326]]) motif(x, y);
+      for (const [x, y, a] of [[64, 64, 0.3], [192, 192, -0.4], [192, 64, 2.6], [64, 192, -2.8]]) sprig(x, y, a);
     });
   },
   get wainscot() {
-    return ctex("wainscot", 256, 256, (g, r) => {
-      g.fillStyle = "#2e1a12"; g.fillRect(0, 0, 256, 256);
-      for (let i = 0; i < 90; i++) { g.strokeStyle = `rgba(${r() > 0.5 ? "90,55,35" : "20,10,6"},.35)`; g.lineWidth = 1; const y = r() * 256; g.beginPath(); g.moveTo(0, y); g.bezierCurveTo(80, y + 3, 170, y - 3, 256, y + (r() - 0.5) * 4); g.stroke(); }
-      g.strokeStyle = "#c9a25c"; g.lineWidth = 2; g.strokeRect(22, 26, 212, 204);
-      g.strokeStyle = "rgba(0,0,0,.55)"; g.lineWidth = 6; g.strokeRect(30, 34, 196, 188);
-      g.strokeStyle = "rgba(255,210,160,.08)"; g.lineWidth = 3; g.strokeRect(36, 40, 184, 176);
+    // panel bilah kayu oak (fluted) setinggi pinggang
+    return ctex("slat", 256, 256, (g, r) => {
+      g.fillStyle = "#d9bc92"; g.fillRect(0, 0, 256, 256);
+      for (let x = 0; x < 256; x += 16) {
+        const gr = g.createLinearGradient(x, 0, x + 16, 0);
+        gr.addColorStop(0, "rgba(120,80,40,.28)"); gr.addColorStop(0.25, "rgba(255,245,225,.22)"); gr.addColorStop(0.8, "rgba(255,245,225,0)"); gr.addColorStop(1, "rgba(120,80,40,.3)");
+        g.fillStyle = gr; g.fillRect(x, 0, 16, 256);
+      }
+      for (let i = 0; i < 60; i++) { g.strokeStyle = `rgba(150,105,60,${r() * 0.18})`; g.lineWidth = 0.6; const x = r() * 256; g.beginPath(); g.moveTo(x, 0); g.lineTo(x + (r() - 0.5) * 4, 256); g.stroke(); }
     });
   },
   get walnut() {
     return ctex("walnut", 256, 256, (g, r) => {
-      g.fillStyle = "#3b2216"; g.fillRect(0, 0, 256, 256);
-      for (let i = 0; i < 140; i++) { g.strokeStyle = `rgba(${r() > 0.5 ? "110,66,40" : "22,10,5"},${0.2 + r() * 0.3})`; g.lineWidth = 0.5 + r() * 1.4; const y = r() * 256; g.beginPath(); g.moveTo(0, y); g.bezierCurveTo(90, y + (r() - 0.5) * 12, 170, y + (r() - 0.5) * 12, 256, y); g.stroke(); }
+      g.fillStyle = "#cfa878"; g.fillRect(0, 0, 256, 256);
+      for (let i = 0; i < 140; i++) { g.strokeStyle = `rgba(${r() > 0.5 ? "232,200,150" : "140,98,58"},${0.2 + r() * 0.3})`; g.lineWidth = 0.5 + r() * 1.4; const y = r() * 256; g.beginPath(); g.moveTo(0, y); g.bezierCurveTo(90, y + (r() - 0.5) * 12, 170, y + (r() - 0.5) * 12, 256, y); g.stroke(); }
     });
   },
   get ceiling() {
-    return ctex("ceiling", 256, 256, (g) => {
-      g.fillStyle = "#24121a"; g.fillRect(0, 0, 256, 256);
-      g.fillStyle = "#2f1722"; g.fillRect(14, 14, 228, 228);
-      g.strokeStyle = "#b8904c"; g.lineWidth = 3; g.strokeRect(14, 14, 228, 228);
-      g.strokeStyle = "rgba(184,144,76,.5)"; g.lineWidth = 1; g.strokeRect(28, 28, 200, 200);
-      g.beginPath(); g.arc(128, 128, 26, 0, 7); g.stroke(); g.beginPath(); g.arc(128, 128, 14, 0, 7); g.stroke();
-      for (let k = 0; k < 8; k++) { const a = (k / 8) * Math.PI * 2; g.beginPath(); g.moveTo(128 + Math.cos(a) * 14, 128 + Math.sin(a) * 14); g.lineTo(128 + Math.cos(a) * 40, 128 + Math.sin(a) * 40); g.stroke(); }
+    return ctex("ceiling-oak", 256, 256, (g) => {
+      g.fillStyle = "#f8f3e8"; g.fillRect(0, 0, 256, 256);
+      g.fillStyle = "#d9bc92"; g.fillRect(0, 0, 256, 22); g.fillRect(0, 128, 256, 22);
+      g.fillStyle = "rgba(150,105,60,.25)"; g.fillRect(0, 20, 256, 2); g.fillRect(0, 148, 256, 2);
     });
   },
   get velvet() {
@@ -141,22 +151,22 @@ export const TEX = {
 const mc = new Map<string, THREE.Material>();
 function memo<T extends THREE.Material>(k: string, make: () => T): T { let m = mc.get(k) as T | undefined; if (!m) { m = make(); mc.set(k, m); } return m; }
 export const LM = {
-  get gold() { return memo("gold", () => new THREE.MeshStandardMaterial({ color: "#d4a857", metalness: 1, roughness: 0.28 })); },
-  get brass() { return memo("brass", () => new THREE.MeshStandardMaterial({ color: "#b8893f", metalness: 0.95, roughness: 0.36 })); },
+  get gold() { return memo("gold", () => new THREE.MeshStandardMaterial({ color: "#cfae74", metalness: 0.85, roughness: 0.34 })); },
+  get brass() { return memo("brass", () => new THREE.MeshStandardMaterial({ color: "#c09a5c", metalness: 0.85, roughness: 0.4 })); },
   get copper() { return memo("copper", () => new THREE.MeshStandardMaterial({ color: "#c56b3c", metalness: 1, roughness: 0.3 })); },
   get chrome() { return memo("chrome", () => new THREE.MeshStandardMaterial({ color: "#d9dde0", metalness: 1, roughness: 0.18 })); },
   get steel() { return memo("steel", () => new THREE.MeshStandardMaterial({ color: "#9aa1a5", metalness: 0.85, roughness: 0.38 })); },
-  get blackEnamel() { return memo("ben", () => new THREE.MeshStandardMaterial({ color: "#151214", metalness: 0.3, roughness: 0.25 })); },
-  get bordeauxEnamel() { return memo("bre", () => new THREE.MeshStandardMaterial({ color: "#5e1428", metalness: 0.35, roughness: 0.28 })); },
+  get blackEnamel() { return memo("ben", () => new THREE.MeshStandardMaterial({ color: "#1f4a35", metalness: 0.25, roughness: 0.3 })); },
+  get bordeauxEnamel() { return memo("bre", () => new THREE.MeshStandardMaterial({ color: "#2f8a5c", metalness: 0.3, roughness: 0.3 })); },
   get walnut() { return memo("walnut", () => new THREE.MeshStandardMaterial({ map: TEX.walnut, roughness: 0.55, color: "#ffffff" })); },
-  get walnutDark() { return memo("walnutD", () => new THREE.MeshStandardMaterial({ map: TEX.walnut, roughness: 0.5, color: "#a8a0a0" })); },
+  get walnutDark() { return memo("walnutD", () => new THREE.MeshStandardMaterial({ map: TEX.walnut, roughness: 0.5, color: "#d8c4ab" })); },
   get marbleW() { return memo("mW", () => new THREE.MeshStandardMaterial({ map: TEX.marbleW, roughness: 0.16, metalness: 0.02 })); },
-  get marbleN() { return memo("mN", () => new THREE.MeshStandardMaterial({ map: TEX.marbleN, roughness: 0.14, metalness: 0.05 })); },
+  get marbleN() { return memo("mN", () => new THREE.MeshStandardMaterial({ map: TEX.marbleN, roughness: 0.3, metalness: 0.02 })); },
   get marbleG() { return memo("mG", () => new THREE.MeshStandardMaterial({ map: TEX.marbleG, roughness: 0.16 })); },
   get marbleR() { return memo("mR", () => new THREE.MeshStandardMaterial({ map: TEX.marbleR, roughness: 0.18 })); },
-  get velvet() { return memo("velvet", () => new THREE.MeshPhysicalMaterial({ color: "#6e1830", roughness: 0.85, sheen: 1, sheenColor: new THREE.Color("#ff9ab0"), sheenRoughness: 0.45, map: TEX.velvet })); },
-  get velvetGreen() { return memo("velvetG", () => new THREE.MeshPhysicalMaterial({ color: "#1f4a3c", roughness: 0.85, sheen: 1, sheenColor: new THREE.Color("#9fe0c4"), sheenRoughness: 0.45, map: TEX.velvet })); },
-  get leather() { return memo("leather", () => new THREE.MeshStandardMaterial({ color: "#4a1a14", roughness: 0.42 })); },
+  get velvet() { return memo("velvet", () => new THREE.MeshPhysicalMaterial({ color: "#efa9b8", roughness: 0.85, sheen: 1, sheenColor: new THREE.Color("#ffe1e8"), sheenRoughness: 0.45, map: TEX.velvet })); },
+  get velvetGreen() { return memo("velvetG", () => new THREE.MeshPhysicalMaterial({ color: "#7fbf86", roughness: 0.85, sheen: 1, sheenColor: new THREE.Color("#dff5d8"), sheenRoughness: 0.45, map: TEX.velvet })); },
+  get leather() { return memo("leather", () => new THREE.MeshStandardMaterial({ color: "#c08a52", roughness: 0.48 })); },
   get linen() { return memo("linen", () => new THREE.MeshStandardMaterial({ color: "#f6efe4", roughness: 0.92 })); },
   get porcelain() { return memo("porc", () => new THREE.MeshStandardMaterial({ color: "#fbf8f2", roughness: 0.2 })); },
   get glass() { return memo("glass", () => new THREE.MeshStandardMaterial({ color: "#e8f1f2", roughness: 0.04, metalness: 0.1, transparent: true, opacity: 0.28, depthWrite: false })); },
@@ -165,8 +175,9 @@ export const LM = {
   get bulb() { return memo("bulb", () => new THREE.MeshBasicMaterial({ color: "#fff1d0", toneMapped: false })); },
   get flame() { return memo("flame", () => new THREE.MeshBasicMaterial({ color: "#ffd58a", toneMapped: false })); },
   get wax() { return memo("wax", () => new THREE.MeshStandardMaterial({ color: "#f5ecdc", roughness: 0.6, emissive: new THREE.Color("#ffb867"), emissiveIntensity: 0.12 })); },
-  get wine() { return memo("wine", () => new THREE.MeshStandardMaterial({ color: "#3a0c16", roughness: 0.12, metalness: 0.2 })); },
-  get bottleG() { return memo("botG", () => new THREE.MeshStandardMaterial({ color: "#1d3a24", roughness: 0.1, metalness: 0.3 })); },
+  get wine() { return memo("wine", () => new THREE.MeshStandardMaterial({ color: "#e78fa3", roughness: 0.3, metalness: 0.1 })); },
+  get bottleG() { return memo("botG", () => new THREE.MeshStandardMaterial({ color: "#3f9a63", roughness: 0.25, metalness: 0.15 })); },
+  get rattan() { return memo("rattan", () => new THREE.MeshStandardMaterial({ map: rattanTex(), color: "#ffffff", roughness: 0.8, side: THREE.DoubleSide })); },
 };
 
 /* ---------- geometri bersama ---------- */
@@ -234,35 +245,28 @@ export function Candle({ p, night }: { p: V3; night: boolean }) {
   );
 }
 
-/** Lampu gantung kristal kuningan dua tingkat. */
+function rattanTex() {
+  return ctex("rattan", 128, 128, (g) => {
+    g.fillStyle = "#c99b5e"; g.fillRect(0, 0, 128, 128);
+    g.strokeStyle = "#e9c98f"; g.lineWidth = 3;
+    for (let k = -128; k < 256; k += 12) { g.beginPath(); g.moveTo(k, 0); g.lineTo(k + 128, 128); g.stroke(); g.beginPath(); g.moveTo(k + 128, 0); g.lineTo(k, 128); g.stroke(); }
+    g.strokeStyle = "rgba(110,70,30,.35)"; g.lineWidth = 1;
+    for (let k = -128; k < 256; k += 12) { g.beginPath(); g.moveTo(k + 3, 0); g.lineTo(k + 131, 128); g.stroke(); }
+  });
+}
+/** Lampu gantung rotan anyaman berbentuk kubah dengan bola lampu hangat (pengganti lampu kristal). */
 export function Chandelier({ p, night, light, s = 1, ceil = 3.4 }: { p: V3; night: boolean; light?: boolean; s?: number; ceil?: number }) {
-  const arms = 8;
   const drop = ceil - p[1];
   return (
     <group position={p} scale={s}>
-      <mesh geometry={GEO.cyl8} material={LM.brass} position={[0, drop / 2, 0]} scale={[0.012, drop, 0.012]} />
-      <Cy p={[0, drop - 0.04, 0]} r={0.12} h={0.04} m={LM.gold} />
-      <Cy p={[0, -0.05, 0]} r={0.05} h={0.5} m={LM.gold} r2={0.03} />
-      <S p={[0, -0.08, 0]} r={0.07} m={LM.gold} />
-      <mesh geometry={GEO.torus} material={LM.gold} rotation={[Math.PI / 2, 0, 0]} position={[0, 0.02, 0]} scale={[0.48, 0.48, 0.48]} />
-      <mesh geometry={GEO.torus} material={LM.gold} rotation={[Math.PI / 2, 0, 0]} position={[0, 0.3, 0]} scale={[0.26, 0.26, 0.4]} />
-      {Array.from({ length: arms }).map((_, i) => {
-        const a = (i / arms) * Math.PI * 2, x = Math.cos(a) * 0.48, z = Math.sin(a) * 0.48;
-        return (
-          <group key={i}>
-            <Cy p={[x, 0.02, z]} r={0.022} h={0.02} m={LM.gold} />
-            <Cy p={[x, 0.04, z]} r={0.014} h={0.08} m={LM.wax} />
-            <mesh geometry={GEO.sph} material={LM.bulb} position={[x, 0.15, z]} scale={[0.022, 0.04, 0.022]} />
-            <mesh geometry={GEO.oct} material={LM.crystal} position={[Math.cos(a + 0.4) * 0.4, -0.12, Math.sin(a + 0.4) * 0.4]} scale={[0.025, 0.05, 0.025]} />
-            <mesh geometry={GEO.oct} material={LM.crystal} position={[Math.cos(a) * 0.3, -0.22, Math.sin(a) * 0.3]} scale={[0.02, 0.045, 0.02]} />
-            {i % 2 === 0 && <Glow p={[x, 0.16, z]} s={night ? 0.5 : 0.3} o={0.8} />}
-          </group>
-        );
-      })}
-      {Array.from({ length: 5 }).map((_, i) => { const a = (i / 5) * Math.PI * 2 + 0.3; return <mesh key={"t" + i} geometry={GEO.oct} material={LM.crystal} position={[Math.cos(a) * 0.18, 0.22, Math.sin(a) * 0.18]} scale={[0.018, 0.04, 0.018]} />; })}
-      <mesh geometry={GEO.oct} material={LM.crystal} position={[0, -0.36, 0]} scale={[0.05, 0.1, 0.05]} />
-      <Glow p={[0, 0.1, 0]} s={night ? 2.6 : 1.7} o={night ? 0.55 : 0.35} />
-      {light && <pointLight position={[0, 0.05, 0]} color="#ffcf8f" intensity={night ? 7 : 4} distance={8.5} decay={1.6} />}
+      <mesh geometry={GEO.cyl8} material={LM.blackEnamel} position={[0, drop / 2, 0]} scale={[0.008, drop, 0.008]} />
+      <Cy p={[0, drop - 0.03, 0]} r={0.07} h={0.03} m={LM.walnut} />
+      <mesh geometry={GEO.cloche} material={LM.rattan} position={[0, -0.12, 0]} scale={[0.5, 0.42, 0.5]} castShadow />
+      <mesh geometry={GEO.torus} material={LM.walnut} rotation={[Math.PI / 2, 0, 0]} position={[0, -0.12, 0]} scale={[0.5, 0.5, 0.5]} />
+      <Cy p={[0, 0.2, 0]} r={0.045} h={0.1} m={LM.walnut} />
+      <mesh geometry={GEO.sph} material={LM.bulb} position={[0, -0.04, 0]} scale={0.09} />
+      <Glow p={[0, -0.12, 0]} s={night ? 2.4 : 1.5} o={night ? 0.6 : 0.38} color="#ffe2a8" />
+      {light && <pointLight position={[0, -0.2, 0]} color="#ffe0a8" intensity={night ? 7 : 4} distance={8.5} decay={1.6} />}
     </group>
   );
 }

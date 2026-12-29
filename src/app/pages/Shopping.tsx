@@ -27,10 +27,10 @@ export default function Shopping() {
   const cart = (
     <>
       <div className="mb-4 grid gap-3">
-        <Segmented size="sm" label="Tempat belanja" value={via} onChange={(v) => { setVia(v); setSupplier(v === "supermarket" ? "Grand Pangan Market" : "Pasar Johar"); }} options={[{ value: "supermarket", label: "Supermarket" }, { value: "manual", label: "Pasar / pemasok" }]} />
+        <Segmented size="sm" label="Tempat belanja" value={via} onChange={(v) => { setVia(v); setSupplier(v === "supermarket" ? "Segar Sentosa Market" : "Pasar Johar"); }} options={[{ value: "supermarket", label: "Supermarket" }, { value: "manual", label: "Pasar / pemasok" }]} />
         {via === "manual" && <Field label="Nama pasar atau pemasok"><Input value={supplier} onChange={(e) => setSupplier(e.target.value)} maxLength={40} /></Field>}
       </div>
-      <CartPanel ws={ws} supplier={via === "supermarket" ? "Grand Pangan Market" : supplier || "Pemasok"} via={via} onDone={() => setCartOpen(false)} />
+      <CartPanel ws={ws} supplier={via === "supermarket" ? "Segar Sentosa Market" : supplier || "Pemasok"} via={via} onDone={() => setCartOpen(false)} />
     </>
   );
 

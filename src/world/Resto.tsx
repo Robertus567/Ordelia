@@ -3,9 +3,9 @@ import * as THREE from "three";
 import { useFrame } from "@react-three/fiber";
 import type { WorkspaceState } from "../domain/types";
 import { availabilityAll, ingredientState, openBillOfTable, tableState } from "../domain/logic";
-import { BACK, BK, STOREY, lockedFor, type FloorPlan, type PlacedTable, type Room, type Wall } from "./layout";
+import { BACK, BK, STOREY, MIRROR, mx, lockedFor, type FloorPlan, type PlacedTable, type Room, type Wall } from "./layout";
 import { SeatedWC, Urinal } from "./parts";
-import { Aquarium } from "./aquarium";
+import { Terrace, LoyaltyStand, HerbWall, PotPlant } from "./kebun";
 import { useCanvasTex, SERIF, SANS } from "./tex";
 import { XmasTree, Wreath } from "./decor";
 import { Chibi, lookFor, type ChibiHandle } from "./chibi";
@@ -31,7 +31,7 @@ export interface RestoProps {
   pickAny?: boolean;
 }
 
-const RING = { free: "#d6b56f", reserved: "#b48ae6", occupied: "#e0587a", requested: "#ffb43a", paid: "#7b9be8", dirty: "#9a8d84" } as const;
+const RING = { free: "#7cc98f", reserved: "#b48ae6", occupied: "#ff6f8e", requested: "#ffb43a", paid: "#6d9bff", dirty: "#b3a99c" } as const;
 
 /* ---------- bahan lantai & dinding ---------- */
 function floorMat(kind: Room["kind"]) {
@@ -185,9 +185,9 @@ function SideWindows({ z0, z1, tall, x }: { z0: number; z1: number; tall: boolea
             <mesh geometry={uvBox(0.14, 1.3, 1.5, 1.3)} material={damaskMat()} position={[0, 0.65, 0]} />
             <mesh geometry={uvBox(0.14, 0.5, 1.5, 1.3)} material={damaskMat()} position={[0, STOREY - 0.25, 0]} />
             <mesh material={LM.window} position={[0, 1.3 + (STOREY - 0.5 - 1.3) / 2, 0]} rotation={[0, -Math.PI / 2, 0]}><planeGeometry args={[1.5, STOREY - 1.8]} /></mesh>
-            <X p={[0, 1.3, 0]} s={[0.3, 0.05, 1.6]} m={LM.gold} cast={false} />
-            <X p={[0, 1.3, 0]} s={[0.06, STOREY - 1.8, 0.05]} m={LM.blackEnamel} cast={false} />
-            <X p={[0, 2.2, 0]} s={[0.06, 0.05, 1.5]} m={LM.blackEnamel} cast={false} />
+            <X p={[0, 1.3, 0]} s={[0.3, 0.05, 1.6]} m={LM.walnut} cast={false} />
+            <X p={[0, 1.3, 0]} s={[0.06, STOREY - 1.8, 0.05]} m={LM.walnut} cast={false} />
+            <X p={[0, 2.2, 0]} s={[0.06, 0.05, 1.5]} m={LM.walnut} cast={false} />
             {tall && <><Drape p={[-0.1, 0, -0.82]} r={-Math.PI / 2} h={STOREY - 0.3} side={-1} /><Drape p={[-0.1, 0, 0.82]} r={-Math.PI / 2} h={STOREY - 0.3} side={1} /></>}
           </group>
         );
@@ -211,9 +211,10 @@ export const Resto = memo(function Resto({ ws, plan, viewer, onTable, quality, p
     return { cooking: Math.min(3, items.filter((i) => i.status === "cooking").length), queued: items.filter((i) => i.status === "queued" || i.status === "cooking").length, ready: items.filter((i) => i.status === "ready").length, worst, fill };
   }, [ws.orders, ws.ingredients]);
 
-  // dinding: sisi kanan ruang makan diganti jendela, depan kaca
+  // dinding: sisi samping ruang makan (kiri pada denah cermin) diganti jendela, depan kaca
   const sideZ0 = -1.7;
-  const walls = plan.walls.filter((w) => !(w.outer && w.x0 === plan.W && w.x1 === plan.W));
+  const sideX = mx(plan.W);
+  const walls = plan.walls.filter((w) => !(w.outer && w.x0 === sideX && w.x1 === sideX));
   const chand = useMemo(() => {
     const d = plan.dining, pts: [number, number][] = [];
     const nx = Math.max(2, Math.round((d.x1 - d.x0) / 5.6)), nz = Math.max(1, Math.round((d.z1 - d.z0) / 5));
@@ -233,7 +234,8 @@ export const Resto = memo(function Resto({ ws, plan, viewer, onTable, quality, p
         : w.kind === "win" || w.kind === "hatch" ? <WindowPiece key={i} w={w} tall={tall && !!w.outer} hatch={w.kind === "hatch"} />
         : w.kind === "door" ? <DoorPiece key={i} w={w} tall={false} closed={locked.has(w.room || "")} />
         : <WallPiece key={i} w={w} tall={tall} />)}
-      {/* dinding kanan: bagian belakang solid, ruang makan berjendela */}
+      {/* perabot & ruang belakang digambar dengan koordinat susunan dasar lalu dicerminkan */}
+      <group scale={[MIRROR, 1, 1]}>
       <WallPiece w={{ x0: plan.W, z0: BK, x1: plan.W, z1: sideZ0, h: 3.4 }} tall={tall} />
       <SideWindows z0={sideZ0} z1={HH} tall={tall} x={plan.W} />
       {ground && <mesh geometry={uvBox(6.8, 1.15, 0.05, 0.5)} material={subwayMat()} position={[-8.5, 1.55, BK + 0.1]} />}
@@ -243,8 +245,6 @@ export const Resto = memo(function Resto({ ws, plan, viewer, onTable, quality, p
         <planeGeometry args={[plan.W * 2, HH - BK]} onUpdate={(g) => { const uv = g.attributes.uv as THREE.BufferAttribute; for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * plan.W * 2 / 2.4, uv.getY(i) * (HH - BK) / 2.4); uv.needsUpdate = true; }} />
       </mesh>}
 
-      {/* lampu gantung */}
-      {chand.map(([x, z], i) => <Chandelier key={i} p={[x, 2.55, z]} s={0.78} night={night} light={i < lights} />)}
       {/* lampu dinding */}
       {[0.8, 4.2, 7.6].filter((z) => z < HH - 0.5).map((z) => <Sconce key={"l" + z} p={[-11.92, 2.2, z]} r={Math.PI / 2} night={night} />)}
       {[ground ? -10.8 : -8.4, 8.6].map((x) => <Sconce key={"b" + x} p={[x, 2.25, BACK + 0.08]} night={night} />)}
@@ -255,7 +255,15 @@ export const Resto = memo(function Resto({ ws, plan, viewer, onTable, quality, p
       <Banquette p={[11.62, 0, (sideZ0 + HH - 0.5) / 2]} len={HH - 0.5 - sideZ0} r={-Math.PI / 2} />
       <LiftDoors p={[5.25, 0, -5.5]} open={liftOpen} />
       <Vanity p={ground ? [-1.0, 0, -5.18] : [-3.0, 0, BK + 0.32]} />
-      <Aquarium p={ground ? [-11.62, 0, -0.9] : [1.0, 0, BK + 0.42]} r={ground ? Math.PI / 2 : 0} night={night} />
+      <HerbWall p={ground ? [-11.62, 0, -0.9] : [1.0, 0, BK + 0.42]} r={ground ? Math.PI / 2 : 0} night={night} />
+      <Staff ws={ws} plan={plan} guest={guest} xmas={xmas} />
+      <Topiary p={[11.4, 0, HH - 0.45]} />
+      {!ground && <Topiary p={[-11.4, 0, HH - 0.45]} />}
+      <Xmas on={xmas} ground={ground} night={night} HH={HH} hi={hi} tall={!!tall} />
+      </group>
+
+      {/* lampu gantung rotan di atas ruang makan */}
+      {chand.map(([x, z], i) => <Chandelier key={i} p={[x, 2.55, z]} s={0.78} night={night} light={i < lights} />)}
 
       {/* meja & tamu */}
       {plan.tables.map((pt) => {
@@ -274,12 +282,8 @@ export const Resto = memo(function Resto({ ws, plan, viewer, onTable, quality, p
         );
       })}
       <SeatedGuests ws={ws} plan={plan} xmas={xmas} max={hi ? 14 : 6} />
-      <Staff ws={ws} plan={plan} guest={guest} xmas={xmas} />
-
-      <Topiary p={[11.4, 0, HH - 0.45]} />
       {ground && <><Topiary p={[-1.7, 0, HH - 0.5]} s={0.9} /><Topiary p={[1.7, 0, HH - 0.5]} s={0.9} /></>}
-      {!ground && <Topiary p={[-11.4, 0, HH - 0.45]} />}
-      <Xmas on={xmas} ground={ground} night={night} HH={HH} hi={hi} tall={!!tall} />
+      {ground && !tall && <Terrace HH={HH} night={night} />}
     </group>
   );
 });
@@ -289,12 +293,13 @@ function Rug({ x0, x1, z0, z1 }: { x0: number; x1: number; z0: number; z1: numbe
   const w = x1 - x0, d = z1 - z0;
   const tex = useCanvasTex(512, Math.round(512 * (d / w)), (g) => {
     const W = 512, H = Math.round(512 * (d / w));
-    g.fillStyle = "#3a0e1c"; g.fillRect(0, 0, W, H);
-    g.strokeStyle = "#b8904c"; g.lineWidth = 6; g.strokeRect(10, 10, W - 20, H - 20);
-    g.strokeStyle = "rgba(184,144,76,.6)"; g.lineWidth = 2; g.strokeRect(22, 22, W - 44, H - 44);
-    g.fillStyle = "#4f1426"; g.fillRect(30, 30, W - 60, H - 60);
-    g.strokeStyle = "rgba(214,170,100,.18)"; g.lineWidth = 1.5;
-    for (let x = 60; x < W - 40; x += 48) for (let y = 60; y < H - 40; y += 48) { g.beginPath(); g.moveTo(x, y - 10); g.lineTo(x + 10, y); g.lineTo(x, y + 10); g.lineTo(x - 10, y); g.closePath(); g.stroke(); }
+    // karpet anyaman jute krem berpinggir sage & garis blush
+    g.fillStyle = "#8fc49a"; g.fillRect(0, 0, W, H);
+    g.fillStyle = "#f2e8d2"; g.fillRect(16, 16, W - 32, H - 32);
+    g.strokeStyle = "#f2a7b8"; g.lineWidth = 3; g.strokeRect(28, 28, W - 56, H - 56);
+    for (let y = 30; y < H - 30; y += 6) { g.strokeStyle = y % 12 ? "rgba(190,160,110,.18)" : "rgba(255,255,255,.25)"; g.lineWidth = 2; g.beginPath(); g.moveTo(30, y); g.lineTo(W - 30, y); g.stroke(); }
+    g.fillStyle = "rgba(95,176,122,.22)";
+    for (let x = 70; x < W - 50; x += 64) for (let y = 70; y < H - 50; y += 64) { g.beginPath(); g.ellipse(x, y, 9, 4, 0.6, 0, 7); g.fill(); g.beginPath(); g.ellipse(x + 8, y + 6, 9, 4, -0.6, 0, 7); g.fill(); }
   }, [w.toFixed(1), d.toFixed(1)]);
   return <mesh rotation={[-Math.PI / 2, 0, 0]} position={[(x0 + x1) / 2, 0.008, (z0 + z1) / 2]} receiveShadow><planeGeometry args={[w, d]} /><meshStandardMaterial map={tex} roughness={0.95} /></mesh>;
 }
@@ -333,6 +338,7 @@ function GroundRooms({ ws, live, hi, night, HH }: { ws: WorkspaceState; live: Li
       <Pass p={[-8, 0, -2.5]} ready={live.ready} tickets={Math.min(8, live.queued)} night={night} />
       <Kasir />
       <MenuBoard ws={ws} />
+      <LoyaltyStand p={[-5.7, 0, HH - 1.15]} r={Math.PI} ws={ws} />
       <Entrance HH={HH} night={night} />
       <OilPainting p={[-11.93, 2.0, 5.6]} r={Math.PI / 2} w={1.3} h={0.9} kind={0} />
     </group>
@@ -490,11 +496,12 @@ function Trolley({ p, r = 0 }: { p: [number, number, number]; r?: number }) {
 
 function OfficeRug() {
   const tex = useCanvasTex(256, 256, (g) => {
-    g.fillStyle = "#1d2a3a"; g.fillRect(0, 0, 256, 256);
-    g.strokeStyle = "#b8904c"; g.lineWidth = 8; g.strokeRect(10, 10, 236, 236);
-    g.fillStyle = "#6a1a2c"; g.fillRect(28, 28, 200, 200);
-    g.fillStyle = "#b8904c"; g.beginPath(); g.moveTo(128, 60); g.lineTo(196, 128); g.lineTo(128, 196); g.lineTo(60, 128); g.closePath(); g.fill();
-    g.fillStyle = "#1d2a3a"; g.beginPath(); g.moveTo(128, 82); g.lineTo(174, 128); g.lineTo(128, 174); g.lineTo(82, 128); g.closePath(); g.fill();
+    // karpet bulat-sudut sage dengan motif daun & pinggir blush
+    g.fillStyle = "#f6efe0"; g.fillRect(0, 0, 256, 256);
+    g.fillStyle = "#9fd6a6"; g.beginPath(); g.roundRect(12, 12, 232, 232, 40); g.fill();
+    g.strokeStyle = "#f2a7b8"; g.lineWidth = 5; g.beginPath(); g.roundRect(26, 26, 204, 204, 30); g.stroke();
+    g.fillStyle = "#5fb07a";
+    for (const [x, y, a] of [[128, 128, 0.6], [80, 90, -0.4], [176, 166, 2.4], [80, 170, 0.2], [176, 88, -2.2]]) { g.save(); g.translate(x, y); g.rotate(a); g.beginPath(); g.ellipse(0, 0, 22, 9, 0, 0, 7); g.fill(); g.restore(); }
   }, []);
   return <mesh rotation={[-Math.PI / 2, 0, 0]} position={[1.5, 0.012, -8.2]}><planeGeometry args={[3.4, 3.0]} /><meshStandardMaterial map={tex} roughness={0.95} /></mesh>;
 }
@@ -514,7 +521,7 @@ function SummaryTv({ ws }: { ws: WorkspaceState }) {
     g.font = `500 20px ${SANS}`; g.fillStyle = "rgba(251,241,226,.7)"; g.fillText("pemasukan", 36, 154);
     const box = (x: number, label: string, v: string) => { g.fillStyle = "rgba(255,255,255,.07)"; g.fillRect(x, 196, 176, 124); g.fillStyle = "#fbf1e2"; g.font = `600 40px ${SANS}`; g.fillText(v, x + 18, 262); g.fillStyle = "rgba(251,241,226,.65)"; g.font = `500 18px ${SANS}`; g.fillText(label, x + 18, 296); };
     box(36, "pesanan", String(orders)); box(232, "meja terisi", `${busy}/${ws.tables.length}`); box(428, "pengeluaran", money(outs).replace("Rp ", "Rp"));
-  }, [sales, outs, orders, busy, ws.tables.length]);
+  }, [sales, outs, orders, busy, ws.tables.length], true);
   return (
     <group position={[1.5, 1.6, BK + 0.12]}>
       <X p={[0, -0.5, 0]} s={[1.72, 1.0, 0.05]} m={LM.blackEnamel} cast={false} />
@@ -535,7 +542,7 @@ function ExecDesk({ p, ws, night }: { p: [number, number, number]; ws: Workspace
     g.fillStyle = "#fbf1e2"; g.font = `italic 600 30px ${SERIF}`; g.fillText(name.slice(0, 20), 18, 86);
     g.font = `500 13px ${SANS}`; g.fillText("Pesan meja · Lihat menu", 18, 112);
     for (let i = 0; i < 3; i++) { g.fillStyle = "#efe3d2"; g.fillRect(14 + i * 128, 150, 116, 84); g.fillStyle = ["#c4642f", "#e6c15a", "#8a3b22"][i]; g.beginPath(); g.arc(72 + i * 128, 186, 22, 0, 7); g.fill(); }
-  }, [name]);
+  }, [name], true);
   return (
     <group position={p}>
       <X p={[0, 0, 0]} s={[1.6, 0.74, 0.75]} m={LM.walnutDark} />
@@ -602,7 +609,7 @@ function TeamBoard({ ws }: { ws: WorkspaceState }) {
       g.fillStyle = "#c0354c"; g.beginPath(); g.arc(0, -42, 4, 0, 7); g.fill();
       g.restore();
     });
-  }, [staff.map((s) => s.name).join()]);
+  }, [staff.map((s) => s.name).join()], true);
   return (
     <group position={[3.9, 1.65, -8.4]} rotation={[0, -Math.PI / 2, 0]}>
       <X p={[0, -0.55, -0.02]} s={[1.38, 1.1, 0.04]} m={LM.gold} cast={false} />
@@ -627,7 +634,7 @@ function Cabinet({ p, r }: { p: [number, number, number]; r: number }) {
 
 /** Kasir: konter marmer dengan mesin kasir kuningan antik & etalase kue. */
 function Kasir() {
-  const reg = useCanvasTex(128, 64, (g) => { g.fillStyle = "#0c1a12"; g.fillRect(0, 0, 128, 64); g.fillStyle = "#7affb4"; g.font = `600 28px ${SANS}`; g.fillText("Rp ✓", 14, 42); }, []);
+  const reg = useCanvasTex(128, 64, (g) => { g.fillStyle = "#0c1a12"; g.fillRect(0, 0, 128, 64); g.fillStyle = "#7affb4"; g.font = `600 28px ${SANS}`; g.fillText("Rp ✓", 14, 42); }, [], true);
   return (
     <group>
       <group position={[-9, 0, 5.6]}>
@@ -685,7 +692,7 @@ function MenuBoard({ ws }: { ws: WorkspaceState }) {
       g.strokeStyle = "rgba(233,214,173,.18)"; g.setLineDash([2, 6]); g.beginPath(); g.moveTo(50, y + 14); g.lineTo(510, y + 14); g.stroke(); g.setLineDash([]);
       if (out) { g.strokeStyle = "#c0543f"; g.lineWidth = 2; g.beginPath(); g.moveTo(46, y - 8); g.lineTo(330, y - 8); g.stroke(); }
     });
-  }, [key]);
+  }, [key], true);
   return (
     <group position={[-11.92, 1.0, 2.6]} rotation={[0, Math.PI / 2, 0]}>
       <X p={[0, 0.0, -0.02]} s={[1.72, 2.12, 0.05]} m={LM.gold} cast={false} />
@@ -784,7 +791,7 @@ function Sign({ p, kind }: { p: [number, number, number]; kind: "m" | "f" }) {
     g.fillStyle = kind === "m" ? "#22324a" : "#5a1a2c"; g.fillRect(0, 0, 160, 80);
     g.strokeStyle = "#d9b46c"; g.lineWidth = 4; g.strokeRect(4, 4, 152, 72);
     g.fillStyle = "#f6e7bf"; g.font = `italic 600 30px ${SERIF}`; g.textAlign = "center"; g.fillText(kind === "m" ? "Messieurs" : "Mesdames", 80, 51);
-  }, [kind]);
+  }, [kind], true);
   return <mesh position={p}><planeGeometry args={[0.72, 0.36]} /><meshBasicMaterial map={tex} toneMapped={false} /></mesh>;
 }
 function Stall({ p, w, d }: { p: [number, number, number]; w: number; d: number }) {
@@ -858,7 +865,7 @@ function SeatedGuests({ ws, plan, xmas, max }: { ws: WorkspaceState; plan: Floor
     }
     return { seated, leaving };
   }, [ws.bills, ws.orders, plan.tables, max]);
-  const exit = plan.level === 1 ? [[0, plan.H - 0.9], [0, plan.H + 0.6]] : [[5.25, -1.4], [5.25, -5.0]];
+  const exit = plan.level === 1 ? [[0, plan.H - 0.9], [0, plan.H + 0.6]] : [[mx(5.25), -1.4], [mx(5.25), -5.0]];
   return (
     <>
       {seated.map((g) => (

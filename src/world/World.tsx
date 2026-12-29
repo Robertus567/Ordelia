@@ -4,7 +4,7 @@ import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { OrbitControls, PerformanceMonitor } from "@react-three/drei";
 import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
 import type { WorkspaceState, Ingredient } from "../domain/types";
-import { planFor, focusBox, colliders, spotAllowed, lockedFor, BACK, STOREY, W as HALF_W, H as BACK_H, TABLE_DOT, type FloorPlan, type PlacedTable, type Spot, type Box2, type CamPose } from "./layout";
+import { mx, planFor, focusBox, colliders, spotAllowed, lockedFor, BACK, STOREY, W as HALF_W, H as BACK_H, TABLE_DOT, type FloorPlan, type PlacedTable, type Spot, type Box2, type CamPose } from "./layout";
 import { Resto } from "./Resto";
 import { City, Building, MARKET } from "./City";
 import { MarketInside, marketLayout, type MarketFocus } from "./MarketInside";
@@ -12,14 +12,15 @@ import { useMood } from "./mood";
 import { Snow } from "./decor";
 import { ParisBackdrop, SkyDome } from "./paris";
 import { Chibi, lookFor, type ChibiHandle } from "./chibi";
+import { RIDE, Scooter, ridePath, ridePose } from "./ride";
 import { LabelLayer, Projector, type Anchor, type Registry } from "./labels";
 import { openBillOfTable, tableState, TABLE_STATE_LABEL, ingredientState } from "../domain/logic";
 import type { Area } from "../domain/roles";
 import { TONE } from "../app/nav";
-import { ArrowUpDown, Bath, Briefcase, DoorOpen, Droplets, Fish, Package, ChefHat, ClipboardList, Wallet, UtensilsCrossed, Sofa, type LucideIcon } from "lucide-react";
+import { ArrowUpDown, Bath, Briefcase, DoorOpen, Droplets, Sprout, HeartHandshake, Package, ChefHat, ClipboardList, Wallet, UtensilsCrossed, Sofa, type LucideIcon } from "lucide-react";
 
-const SPOT_ICON: Record<string, LucideIcon> = { dapur: ChefHat, pesanan: ClipboardList, persediaan: Package, kantor: Briefcase, kasir: Wallet, menu: UtensilsCrossed, lift: ArrowUpDown, toilet: Bath, wastafel: Droplets, exit: DoorOpen, akuarium: Fish, lounge: Sofa };
-const SPOT_TONE: Record<string, [string, string]> = { kantor: ["#4d6fd0", "#263f86"], lift: ["#d6a956", "#8c6420"], toilet: ["#6b8fb3", "#3d5f82"], wastafel: ["#6aa9b8", "#3d7685"], exit: ["#8a7b70", "#4f433c"], akuarium: ["#3fa3c9", "#1f6f96"] };
+const SPOT_ICON: Record<string, LucideIcon> = { dapur: ChefHat, pesanan: ClipboardList, persediaan: Package, kantor: Briefcase, kasir: Wallet, menu: UtensilsCrossed, lift: ArrowUpDown, toilet: Bath, wastafel: Droplets, exit: DoorOpen, akuarium: Sprout, loyalitas: HeartHandshake, lounge: Sofa };
+const SPOT_TONE: Record<string, [string, string]> = { kantor: ["#6d9bff", "#3d63d6"], lift: ["#ffd977", "#f2a93b"], toilet: ["#7cc2f0", "#3d8fc6"], wastafel: ["#6fd6cf", "#1f9c94"], exit: ["#b8a48f", "#7d6852"], akuarium: ["#5fcf4e", "#17a463"], loyalitas: ["#f49aa8", "#e0566e"] };
 
 export type Scene = "inside" | "trip" | "market";
 export type WalkMode = "off" | "tps" | "fps";
@@ -109,7 +110,7 @@ function Atmos({ kind, night, xmas }: { kind: "diorama" | "walk" | "city" | "mar
   useEffect(() => {
     (scene as any).environmentIntensity = kind === "diorama" ? 0.55 : kind === "walk" ? 0.45 : kind === "market" ? 0.42 : 0.7;
     if (kind === "diorama") { scene.background = null; scene.fog = null; return; }
-    const col = new THREE.Color(kind === "market" ? "#2a1a20" : night ? "#3a2240" : xmas ? "#eef0f2" : "#f3dcc6");
+    const col = new THREE.Color(kind === "market" ? "#e7f4ea" : night ? "#1f3340" : xmas ? "#eef0f2" : "#dff1f6");
     scene.background = kind === "market" ? col : null;
     scene.fog = kind === "city" ? new THREE.Fog(col, 160, 520) : kind === "walk" ? null : null;
   }, [kind, night, xmas, scene]);
@@ -130,7 +131,7 @@ function Stage(p: WorldProps) {
       <Atmos kind={kind} night={night} xmas={xmas} />
       {scene === "inside" && (
         <>
-          <hemisphereLight args={["#ffe9d2", "#3a1822", tall ? 0.55 : 0.75]} />
+          <hemisphereLight args={["#fff6e0", "#5c7a48", tall ? 0.6 : 0.8]} />
           <ambientLight color="#ffd9b0" intensity={tall ? 0.18 : 0.25} />
           <directionalLight position={[8, 18, 14]} color="#fff0dc" intensity={tall ? 0.5 : 1.15} castShadow={hi} shadow-mapSize={[1536, 1536]} shadow-camera-left={-16} shadow-camera-right={16} shadow-camera-top={plan.H + 2} shadow-camera-bottom={-10} shadow-bias={-0.0004} />
           <Resto ws={p.ws} plan={plan} viewer={p.viewer} onTable={p.onTable} quality={p.quality} pickTable={p.pickTable} openTable={p.openTable} pickAny={p.pickAny} liftOpen={p.liftOpen} night={night} xmas={xmas} tall={tall} />
@@ -148,6 +149,7 @@ function Stage(p: WorldProps) {
           <directionalLight position={night ? [-30, 40, 20] : [40, 60, 30]} color={night ? "#b8b4ff" : "#fff2dc"} intensity={night ? 0.6 : 1.6} />
           <City floors={p.ws.floors.length} name={p.ws.settings.name} quality={p.quality} night={night} xmas={xmas} />
           <Building floors={p.ws.floors.length} name={p.ws.settings.name} night={night} xmas={xmas} />
+          <Scooter xmas={xmas} />
           {xmas && <Snow count={hi ? 1600 : 700} area={[260, 70, 260]} center={[40, 0, -40]} />}
         </>
       )}
@@ -176,12 +178,14 @@ function softShadow() {
 
 /** Alas diorama: lempeng batu gelap berlis emas di bawah gedung. */
 function Plinth({ plan, night }: { plan: FloorPlan; night: boolean }) {
-  const w = plan.W * 2 + 1.4, d = plan.H + BACK_H + 1.4;
+  // alas taman: rumput di atas tanah krem; lantai dasar diperpanjang ke depan untuk teras
+  const front = plan.level === 1 ? 3.4 : 0.7;
+  const w = plan.W * 2 + 1.4, d = plan.H + BACK_H + 0.7 + front;
   return (
-    <group position={[0, 0, (plan.H - BACK_H) / 2]}>
-      <mesh position={[0, -0.42, 0]} receiveShadow><boxGeometry args={[w, 0.7, d]} /><meshStandardMaterial color={night ? "#1a0d14" : "#2a1620"} roughness={0.4} metalness={0.2} /></mesh>
-      <mesh position={[0, -0.045, 0]}><boxGeometry args={[w + 0.08, 0.05, d + 0.08]} /><meshStandardMaterial color="#d4a857" metalness={1} roughness={0.3} /></mesh>
-      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.72, 0]}><planeGeometry args={[w * 1.5, d * 1.6]} /><meshBasicMaterial map={softShadow()} transparent opacity={night ? 0.55 : 0.32} depthWrite={false} /></mesh>
+    <group position={[0, 0, (plan.H + front - BACK_H - 0.7) / 2]}>
+      <mesh position={[0, -0.42, 0]} receiveShadow><boxGeometry args={[w, 0.7, d]} /><meshStandardMaterial color={night ? "#5b4a3a" : "#e7d6b8"} roughness={0.9} /></mesh>
+      <mesh position={[0, -0.075, 0]} receiveShadow><boxGeometry args={[w + 0.12, 0.1, d + 0.12]} /><meshStandardMaterial color={night ? "#3f7a45" : "#8fd17f"} roughness={0.95} /></mesh>
+      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.72, 0]}><planeGeometry args={[w * 1.5, d * 1.6]} /><meshBasicMaterial map={softShadow()} transparent opacity={night ? 0.5 : 0.25} depthWrite={false} /></mesh>
     </group>
   );
 }
@@ -204,7 +208,7 @@ function SpotHits({ plan, viewer, onSpot }: { plan: FloorPlan; viewer: string; o
           <boxGeometry args={[1.25, Math.max(1.6, s.y), 1.25]} />
         </mesh>
       ))}
-      {h && <mesh ref={ring} rotation={[-Math.PI / 2, 0, 0]} position={[h.x, 0.03, h.z]}><ringGeometry args={[0.62, 0.72, 48]} /><meshBasicMaterial color="#f2cf7a" transparent opacity={0.9} toneMapped={false} depthWrite={false} /></mesh>}
+      {h && <mesh ref={ring} rotation={[-Math.PI / 2, 0, 0]} position={[h.x, 0.03, h.z]}><ringGeometry args={[0.62, 0.72, 48]} /><meshBasicMaterial color="#5fcf4e" transparent opacity={0.9} toneMapped={false} depthWrite={false} /></mesh>}
     </group>
   );
 }
@@ -251,18 +255,6 @@ const poseOf = (c: CamPose, aspect = 1.6) => {
   return { pos, target };
 };
 
-/** Jalur terbang di atas atap: naik dari jalan depan rumah makan, melintas tinggi, turun di atas jalan menuju supermarket. */
-function tripPath(to: "market" | "inside") {
-  const R = [new THREE.Vector3(0, 12, 42), new THREE.Vector3(4, 22, 40), new THREE.Vector3(18, 48, 10), new THREE.Vector3(48, 58, -34), new THREE.Vector3(66, 32, -60), new THREE.Vector3(80, 9, -63), new THREE.Vector3(MARKET.x, 4.2, MARKET.z + 46)];
-  const L = [new THREE.Vector3(0, 3.6, 8), new THREE.Vector3(0, 4, 8), new THREE.Vector3(40, 0, -40), new THREE.Vector3(MARKET.x, 0, MARKET.z), new THREE.Vector3(MARKET.x, 4, MARKET.z + 10), new THREE.Vector3(MARKET.x, 6, MARKET.z + 18), new THREE.Vector3(MARKET.x, 6, MARKET.z + 18)];
-  if (to === "inside") {
-    R.reverse();
-    const B = [[MARKET.x - 30, 5, -62], [55, 4, -60], [30, 0, -20], [6, 2, 6], [0, 3.6, 8], [0, 3.6, 8], [0, 3.6, 8]];
-    return { pos: new THREE.CatmullRomCurve3(R, false, "centripetal"), look: new THREE.CatmullRomCurve3(B.map(([x, y, z]) => new THREE.Vector3(x, y, z)), false, "centripetal") };
-  }
-  return { pos: new THREE.CatmullRomCurve3(R, false, "centripetal"), look: new THREE.CatmullRomCurve3(L, false, "centripetal") };
-}
-
 function Rig(p: WorldProps & { plan: FloorPlan }) {
   const { camera, size, gl } = useThree();
   const controls = useRef<any>(null);
@@ -281,7 +273,7 @@ function Rig(p: WorldProps & { plan: FloorPlan }) {
   }, [p.gentleWheel, gl]);
   const cam = camera as THREE.PerspectiveCamera;
   const anim = useRef<{ curve: THREE.QuadraticBezierCurve3; ft: THREE.Vector3; tt: THREE.Vector3; t0: number; d: number } | null>(null);
-  const fly = useRef<{ pos: THREE.CatmullRomCurve3; look: THREE.CatmullRomCurve3; t0: number; d: number; to: Trip["to"] } | null>(null);
+  const fly = useRef<{ ride: ReturnType<typeof ridePath>; t0: number; d: number; to: Trip["to"] } | null>(null);
   const [busy, setBusy] = useState(false);
   const scene = p.scene ?? "inside";
   const walk = p.walk ?? "off";
@@ -302,7 +294,10 @@ function Rig(p: WorldProps & { plan: FloorPlan }) {
     if (p.focus) return pose(p.focus.cam);
     const ft = p.tableFocus ? p.plan.tables.find((t) => t.table.id === p.tableFocus) : null;
     if (ft) return pose([ft.x + 0.4, 4.9, ft.z + 6.2, ft.x, 0.6, ft.z]);
-    return fitPose(focusBox(p.plan, p.viewer), size.width / Math.max(1, size.height), cam.fov);
+    const fb = focusBox(p.plan, p.viewer);
+    // lantai dasar: teras taman di depan ikut dibingkai agar tidak terpotong
+    const box = p.plan.level === 1 && fb.z1 >= p.plan.H - 1 ? { x0: fb.x0 - 0.9, x1: fb.x1 + 0.9, z0: fb.z0, z1: p.plan.H + 3.9 } : fb;
+    return fitPose(box, size.width / Math.max(1, size.height), cam.fov);
   };
 
   useEffect(() => {
@@ -322,9 +317,10 @@ function Rig(p: WorldProps & { plan: FloorPlan }) {
 
   useEffect(() => {
     if (!p.trip) return;
-    const c = tripPath(p.trip.to);
-    fly.current = { ...c, t0: performance.now(), d: 6.2, to: p.trip.to };
-    cam.position.copy(c.pos.getPoint(0)); cam.lookAt(c.look.getPoint(0));
+    const ride = ridePath(p.trip.to);
+    fly.current = { ride, t0: performance.now(), d: THREE.MathUtils.clamp(ride.len / 30, 6, 8), to: p.trip.to };
+    const [cp, lk] = ridePose(ride, 0, 0);
+    cam.position.copy(cp); cam.lookAt(lk);
     anim.current = null;
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [p.trip?.key]);
@@ -345,11 +341,12 @@ function Rig(p: WorldProps & { plan: FloorPlan }) {
     if (fly.current) {
       const f = fly.current;
       const t = Math.min(1, (now - f.t0) / (f.d * 1000));
-      const e = t < 0.5 ? 4 * t ** 3 : 1 - (-2 * t + 2) ** 3 / 2;
-      cam.position.copy(f.pos.getPoint(e));
-      cam.lookAt(f.look.getPoint(Math.min(1, e + 0.015)));
-      cam.fov = 40 + Math.sin(t * Math.PI) * 16; cam.updateProjectionMatrix();
-      if (t >= 1) { fly.current = null; cam.fov = 40; cam.updateProjectionMatrix(); p.onTripDone?.(f.to); }
+      // gas pelan, melaju, lalu mengerem halus di tujuan
+      const e = t < 0.18 ? (t / 0.18) ** 2 * 0.09 : t > 0.8 ? 1 - ((1 - t) / 0.2) ** 2 * 0.11 : 0.09 + ((t - 0.18) / 0.62) * 0.8;
+      const [cp, lk] = ridePose(f.ride, Math.min(1, e), now / 1000);
+      cam.position.copy(cp); cam.lookAt(lk);
+      cam.fov = 52 + Math.sin(t * Math.PI) * 8; cam.updateProjectionMatrix();
+      if (t >= 1) { fly.current = null; RIDE.on = false; cam.fov = 40; cam.updateProjectionMatrix(); p.onTripDone?.(f.to); }
       return;
     }
     if (anim.current) {
@@ -378,7 +375,7 @@ function Walker({ plan, viewer, mode, input, onNear, xmas, paused }: { plan: Flo
   const near = useRef<string>("");
   const walls = useMemo(() => colliders(plan, lockedFor(plan, viewer)), [plan, viewer]);
   const camWalls = useMemo(() => walls.filter((b) => b.x1 - b.x0 < 0.5 || b.z1 - b.z0 < 0.5), [walls]);
-  const start = useMemo(() => (plan.level === 1 ? new THREE.Vector3(0, 0, Math.max(1.5, plan.H - 3.2)) : new THREE.Vector3(5.25, 0, -3.6)), [plan.level, plan.H]);
+  const start = useMemo(() => (plan.level === 1 ? new THREE.Vector3(0, 0, Math.max(1.5, plan.H - 3.2)) : new THREE.Vector3(mx(5.25), 0, -3.6)), [plan.level, plan.H]);
   const pos = useRef(start.clone());
   const vel = useRef(new THREE.Vector3());
   const yaw = useRef(plan.level === 1 ? 0 : Math.PI);
@@ -506,35 +503,35 @@ function useAnchors(p: WorldProps): Anchor[] {
     // hanya penanda meja yang dipilih, label lain disembunyikan agar tidak bertabrakan dengan kartu booking
     const pt = plan.tables.find((t) => t.table.id === p.tableFocus);
     return pt ? [{ id: "tf" + pt.table.id, x: pt.x, y: 1.5, z: pt.z, z2: 5, node: (
-      <span className="pointer-events-none flex items-center gap-1.5 rounded-full border border-[#c09248] bg-brass px-2.5 py-1 text-[12px] font-bold whitespace-nowrap text-[#2a180c] shadow-[0_8px_20px_-8px_rgba(0,0,0,.6)]">
-        <span className="size-2 rounded-full bg-[#2a180c]" />{pt.table.code}</span>) }] : [];
+      <span className="pointer-events-none flex items-center gap-1.5 rounded-full border border-white/60 bg-[linear-gradient(120deg,#5fcf4e,#17a463)] px-2.5 py-1 text-[12px] font-bold whitespace-nowrap text-white shadow-[0_8px_20px_-8px_rgba(20,80,40,.6)]">
+        <span className="size-2 rounded-full bg-white" />{pt.table.code}</span>) }] : [];
   }
   const out: Anchor[] = [];
   // ruang berpintu tertutup untuk peran ini: papan nama kecil saja (tidak bisa diklik)
   const locked = lockedFor(plan, p.viewer);
-  plan.rooms.filter((r) => locked.has(r.id)).forEach((r) => out.push({ id: "cap" + r.id, x: (r.x0 + r.x1) / 2, y: 3.0, z: (r.z0 + r.z1) / 2, z2: 0, node: <span className="pointer-events-none flex items-center gap-1 rounded-full bg-[#22111a]/80 px-2 py-0.5 text-[10.5px] font-semibold whitespace-nowrap text-[#f6e7bf]/90 backdrop-blur-sm">🔒 {r.name}</span> }));
+  plan.rooms.filter((r) => locked.has(r.id)).forEach((r) => out.push({ id: "cap" + r.id, x: (r.x0 + r.x1) / 2, y: 3.0, z: (r.z0 + r.z1) / 2, z2: 0, node: <span className="pointer-events-none flex items-center gap-1 rounded-full bg-white/80 px-2 py-0.5 text-[10.5px] font-semibold whitespace-nowrap text-[#4f5a49] ring-1 ring-[#cfd8bd] backdrop-blur-sm">🔒 {r.name}</span> }));
   plan.tables.forEach((pt) => {
     const st = tableState(p.ws, pt.table);
     const chosen = p.pickTable === pt.table.id;
     const open = p.openTable ? p.openTable(pt.table) : st === "free";
     const canPick = !!p.onTable && (!guest || p.pickAny || open || chosen);
-    const dot = chosen ? "#d4a857" : guest ? (open ? "#2f8a5a" : st === "reserved" ? "#8b5cc8" : "#9a9387") : TABLE_DOT[st];
+    const dot = chosen ? "#ffffff" : guest ? (open ? "#2f8a5a" : st === "reserved" ? "#8b5cc8" : "#9a9387") : TABLE_DOT[st];
     const bill = !guest ? openBillOfTable(p.ws, pt.table.id) : null;
     out.push({ id: "t" + pt.table.id, x: pt.x, y: 1.45, z: pt.z, z2: 3, node: (
       <button type="button" onClick={() => canPick && p.onTable?.(pt)} disabled={!canPick}
         aria-label={`Meja ${pt.table.code}, ${pt.seats} kursi, ${guest ? (open ? "bisa dipilih" : st === "reserved" ? "dipesan" : "terisi") : TABLE_STATE_LABEL[st]}`}
-        className={"flex items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] font-semibold whitespace-nowrap shadow-sm transition-transform hover:scale-110 disabled:cursor-default disabled:hover:scale-100 " + (chosen ? "border-[#c09248] bg-brass text-[#2a180c]" : "border-white/15 bg-[#22111a]/85 text-[#fbf1e2]")}>
-        <span className="size-2 rounded-full" style={{ background: chosen ? "#2a180c" : dot }} />{pt.table.code}{bill?.guestName ? <span className="lbl-guest font-normal text-[#fbf1e2]/65">· {bill.guestName.split(" ")[0]}</span> : null}
+        className={"flex items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] font-semibold whitespace-nowrap shadow-sm transition-transform hover:scale-110 disabled:cursor-default disabled:hover:scale-100 " + (chosen ? "border-white/60 bg-[linear-gradient(120deg,#5fcf4e,#17a463)] text-white" : "border-[#cfd8bd] bg-white/92 text-[#1f2a1c]")}>
+        <span className="size-2 rounded-full" style={{ background: dot }} />{pt.table.code}{bill?.guestName ? <span className="lbl-guest font-normal text-[#717c6a]">· {bill.guestName.split(" ")[0]}</span> : null}
       </button>) });
   });
   plan.spots.filter((s) => spotAllowed(s, p.viewer) && s.area !== "meja" && !s.sub).forEach((s) => {
     const b = p.badges?.[s.area === "kantor" ? "keuangan" : s.area];
     const I = SPOT_ICON[s.id === "lounge" ? "lounge" : s.area] || Briefcase;
-    const tone = SPOT_TONE[s.area] || (TONE[s.area as Area] ? [TONE[s.area as Area][1], TONE[s.area as Area][1]] : ["#a6354f", "#5e1429"]);
-    const main = !["lift", "toilet", "wastafel", "exit", "akuarium"].includes(s.area);
+    const tone = SPOT_TONE[s.area] || (TONE[s.area as Area] ? [TONE[s.area as Area][1], TONE[s.area as Area][1]] : ["#5fcf4e", "#17a463"]);
+    const main = !["lift", "toilet", "wastafel", "exit", "akuarium", "loyalitas"].includes(s.area);
     out.push({ id: "s" + s.id, x: s.x, y: s.y + 0.45, z: s.z, z2: main ? 3 : 2, node: (
       <button type="button" onClick={() => p.onSpot?.(s)} disabled={!p.onSpot} title={s.desc} aria-label={`${s.label}: ${s.desc}`}
-        className={"flex items-center gap-1.5 rounded-full border border-white/15 bg-[#1c0e15]/88 py-[3px] pr-2.5 pl-[3px] font-medium whitespace-nowrap text-[#fbf1e2] shadow-[0_8px_20px_-10px_rgba(0,0,0,.7)] backdrop-blur-md transition-transform hover:scale-105 focus-visible:scale-105 disabled:cursor-default " + (main ? "text-[12px]" : "lbl-sec text-[11px] opacity-90")}>
+        className={"flex items-center gap-1.5 rounded-full border border-[#cfd8bd] bg-white/92 py-[3px] pr-2.5 pl-[3px] font-semibold whitespace-nowrap text-[#1f2a1c] shadow-[0_8px_20px_-10px_rgba(20,60,30,.55)] backdrop-blur-md transition-transform hover:scale-105 focus-visible:scale-105 disabled:cursor-default " + (main ? "text-[12px]" : "lbl-sec text-[11px] opacity-90")}>
         <span className="grid size-[20px] place-items-center rounded-full text-white" style={{ background: `linear-gradient(135deg,${tone[0]},${tone[1]})` }}><I size={11} strokeWidth={2.4} /></span><span className={main ? "" : "lbl-sec-text"}>{s.label}</span>
         {!!b && <span className="grid min-w-[18px] place-items-center rounded-full bg-chili px-1 text-[10px] leading-[18px] font-bold text-white">{b}</span>}
       </button>) });

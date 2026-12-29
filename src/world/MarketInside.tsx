@@ -8,7 +8,7 @@ import { LM, X, Cy, S, Glow, GEO, Topiary, uvBox, ctex } from "./luxe";
 import { Chibi, lookFor, type ChibiHandle } from "./chibi";
 import type { CamPose } from "./layout";
 
-/* Grand Pangan Market: supermarket dua lantai (lantai dasar + mezanin) dengan atrium, eskalator,
+/* Segar Sentosa Market: supermarket dua lantai (lantai dasar + mezanin) dengan atrium, eskalator,
    lorong per kategori. Kamera bergerak setinggi mata: ke lorong, ke rak produk, dan ke kasir. */
 
 export type MarketFocus = null | { kind: "product"; id: string } | { kind: "aisle"; cat: string } | { kind: "cashier" };
@@ -62,12 +62,12 @@ export const MarketInside = memo(function MarketInside({ ingredients, cart, onPi
   const lay = useMemo(() => marketLayout(ingredients), [ingredients]);
   const inCart = Object.values(cart).reduce((a, b) => a + b, 0);
   const floor = useMemo(() => new THREE.MeshStandardMaterial({ map: ctex("mkfloor2", 256, 256, (g, r) => {
-    g.fillStyle = "#2b2326"; g.fillRect(0, 0, 256, 256);
-    for (let y = 0; y < 2; y++) for (let x = 0; x < 2; x++) { const lit = (x + y) % 2 === 0; g.fillStyle = lit ? "#e9dfcf" : "#3a2c30"; g.fillRect(x * 128 + 1, y * 128 + 1, 126, 126);
+    g.fillStyle = "#cfe9d6"; g.fillRect(0, 0, 256, 256);
+    for (let y = 0; y < 2; y++) for (let x = 0; x < 2; x++) { const lit = (x + y) % 2 === 0; g.fillStyle = lit ? "#fbf8f1" : "#dff5e3"; g.fillRect(x * 128 + 1, y * 128 + 1, 126, 126);
       g.strokeStyle = lit ? "rgba(150,130,110,.25)" : "rgba(255,255,255,.06)"; g.lineWidth = 1; for (let v = 0; v < 5; v++) { g.beginPath(); g.moveTo(x * 128 + r() * 128, y * 128); g.bezierCurveTo(x * 128 + r() * 128, y * 128 + 40, x * 128 + r() * 128, y * 128 + 90, x * 128 + r() * 128, y * 128 + 128); g.stroke(); } }
     g.strokeStyle = "rgba(196,150,80,.7)"; g.lineWidth = 2; g.strokeRect(0, 0, 256, 256);
   }), roughness: 0.12, metalness: 0.05 }), []);
-  const wall = useMemo(() => new THREE.MeshStandardMaterial({ color: "#e6d6c2", roughness: 0.9 }), []);
+  const wall = useMemo(() => new THREE.MeshStandardMaterial({ color: "#f4f8ee", roughness: 0.9 }), []);
   const hi = quality === "high";
   return (
     <group position={[MARKET.x, 0, MARKET.z]}>
@@ -76,7 +76,7 @@ export const MarketInside = memo(function MarketInside({ ingredients, cart, onPi
       <mesh position={[0, 5.5, -18]} material={wall}><boxGeometry args={[56, 11, 0.3]} /></mesh>
       <mesh position={[-28, 5.5, 0]} material={wall}><boxGeometry args={[0.3, 11, 36]} /></mesh>
       <mesh position={[28, 5.5, 0]} material={wall}><boxGeometry args={[0.3, 11, 36]} /></mesh>
-      <mesh position={[0, 11, 0]} rotation={[Math.PI / 2, 0, 0]}><planeGeometry args={[56, 36]} /><meshStandardMaterial color="#3a2027" roughness={0.8} side={THREE.DoubleSide} /></mesh>
+      <mesh position={[0, 11, 0]} rotation={[Math.PI / 2, 0, 0]}><planeGeometry args={[56, 36]} /><meshStandardMaterial color="#e7f4ea" roughness={0.8} side={THREE.DoubleSide} /></mesh>
       {/* panel kayu bawah dinding */}
       {[[-27.8, 0, 0, 0.1, 36], [27.8, 0, 0, 0.1, 36], [0, 0, -17.8, 56, 0.1]].map(([x, , z, w, d], i) => <mesh key={i} geometry={uvBox(w, 2.2, d, 1.0)} material={LM.walnut} position={[x, 1.1, z]} />)}
       {/* depan: kaca & pintu */}
@@ -84,7 +84,7 @@ export const MarketInside = memo(function MarketInside({ ingredients, cart, onPi
       {Array.from({ length: 15 }).map((_, i) => <X key={i} p={[-28 + i * 4, 0, 18]} s={[0.14, 11, 0.14]} m={LM.blackEnamel} cast={false} />)}
       <X p={[0, 3.2, 18]} s={[56, 0.14, 0.16]} m={LM.blackEnamel} cast={false} />
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.01, 16.5]} material={LM.blackEnamel}><planeGeometry args={[5, 2.4]} /></mesh>
-      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.02, 30]}><planeGeometry args={[120, 24]} /><meshStandardMaterial color={xmas ? "#eef1f4" : night ? "#2a2630" : "#bdb4a8"} /></mesh>
+      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.02, 30]}><planeGeometry args={[120, 24]} /><meshStandardMaterial color={xmas ? "#eef1f4" : night ? "#2c3a30" : "#e9dcc3"} /></mesh>
 
       {/* mezanin */}
       <Deck />
@@ -172,9 +172,9 @@ function Signs({ cats }: { cats: MarketLayout["cats"] }) {
 }
 function AisleSign({ cat, x, y }: { cat: string; x: number; y: number }) {
   const tex = useCanvasTex(512, 128, (g) => {
-    g.fillStyle = "#1d1418"; g.fillRect(0, 0, 512, 128);
-    g.strokeStyle = "#d4a857"; g.lineWidth = 4; g.strokeRect(8, 8, 496, 112);
-    g.fillStyle = "#f6e7bf"; g.font = `italic 600 52px ${SERIF}`; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText(cat, 256, 66);
+    const gr = g.createLinearGradient(0, 0, 512, 0); gr.addColorStop(0, "#5fcf4e"); gr.addColorStop(1, "#0b8580");
+    g.fillStyle = gr; g.beginPath(); g.roundRect(0, 0, 512, 128, 64); g.fill();
+    g.fillStyle = "#ffffff"; g.font = `400 52px ${SERIF}`; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText(cat, 256, 66);
   }, [cat]);
   return (
     <group position={[x, y, -9.5]} rotation={[0, Math.PI / 2, 0]}>
@@ -261,7 +261,7 @@ const chillMat = () => (_ch ??= new THREE.MeshBasicMaterial({ color: "#dff4ff", 
 
 /** Kasir: tiga meja walnut-marmer berban berjalan; barang di keranjang tampil di atas ban. */
 function Checkout({ items, xmas }: { items: number; xmas: boolean }) {
-  const screen = useCanvasTex(256, 128, (g) => { g.fillStyle = "#1d1418"; g.fillRect(0, 0, 256, 128); g.fillStyle = "#f6e7bf"; g.font = `600 22px ${SANS}`; g.fillText("KASIR", 18, 38); g.font = `500 18px ${SANS}`; g.fillStyle = "#d4a857"; g.fillText(`${items} kemasan`, 18, 78); }, [items]);
+  const screen = useCanvasTex(256, 128, (g) => { g.fillStyle = "#0b3d2a"; g.fillRect(0, 0, 256, 128); g.fillStyle = "#c8f5cf"; g.font = `600 22px ${SANS}`; g.fillText("KASIR", 18, 38); g.font = `500 18px ${SANS}`; g.fillStyle = "#d4a857"; g.fillText(`${items} kemasan`, 18, 78); }, [items]);
   return (
     <group>
       {[-14, -6, 2].map((x, k) => (
@@ -284,14 +284,14 @@ function Checkout({ items, xmas }: { items: number; xmas: boolean }) {
 
 function LaneSign({ n, p }: { n: number; p: [number, number, number] }) {
   const tex = useCanvasTex(128, 128, (g) => {
-    g.fillStyle = "#1d1418"; g.beginPath(); g.arc(64, 64, 62, 0, Math.PI * 2); g.fill();
-    g.strokeStyle = "#d4a857"; g.lineWidth = 6; g.beginPath(); g.arc(64, 64, 54, 0, Math.PI * 2); g.stroke();
-    g.fillStyle = "#f6e7bf"; g.font = `italic 600 64px ${SERIF}`; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText(String(n), 64, 70);
+    g.fillStyle = "#17a463"; g.beginPath(); g.arc(64, 64, 62, 0, Math.PI * 2); g.fill();
+    g.strokeStyle = "#ffffff"; g.lineWidth = 6; g.beginPath(); g.arc(64, 64, 54, 0, Math.PI * 2); g.stroke();
+    g.fillStyle = "#ffffff"; g.font = `400 64px ${SERIF}`; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText(String(n), 64, 70);
   }, [n]);
   return (
     <group position={p}>
       <mesh rotation={[0, Math.PI / 2, 0]}><circleGeometry args={[0.24, 28]} /><meshBasicMaterial map={tex} toneMapped={false} side={THREE.DoubleSide} /></mesh>
-      <mesh rotation={[0, Math.PI / 2, 0]} position={[0, 0, 0]}><torusGeometry args={[0.245, 0.02, 8, 28]} /><meshStandardMaterial color="#c09248" metalness={0.8} roughness={0.3} /></mesh>
+      <mesh rotation={[0, Math.PI / 2, 0]} position={[0, 0, 0]}><torusGeometry args={[0.245, 0.02, 8, 28]} /><meshStandardMaterial color="#17a463" metalness={0.3} roughness={0.4} /></mesh>
     </group>
   );
 }
@@ -299,9 +299,9 @@ function LaneSign({ n, p }: { n: number; p: [number, number, number] }) {
 /** Meja promosi bundar di area atrium: tumpukan produk + papan harga. */
 function PromoTable({ p, tone, label }: { p: [number, number, number]; tone: string[]; label: string }) {
   const tex = useCanvasTex(256, 96, (g) => {
-    g.fillStyle = "#fbf1e2"; g.fillRect(0, 0, 256, 96); g.strokeStyle = "#c09248"; g.lineWidth = 4; g.strokeRect(4, 4, 248, 88);
-    g.fillStyle = "#7a1f3a"; g.font = `italic 600 30px ${SERIF}`; g.textAlign = "center"; g.fillText(label, 128, 44);
-    g.fillStyle = "#6b5a4a"; g.font = `600 18px ${SANS}`; g.fillText("PILIHAN MINGGU INI", 128, 76);
+    g.fillStyle = "#fff8ec"; g.fillRect(0, 0, 256, 96); g.strokeStyle = "#f49aa8"; g.lineWidth = 4; g.strokeRect(4, 4, 248, 88);
+    g.fillStyle = "#0b3d2a"; g.font = `400 30px ${SERIF}`; g.textAlign = "center"; g.fillText(label, 128, 44);
+    g.fillStyle = "#e0566e"; g.font = `800 18px ${SANS}`; g.fillText("PILIHAN MINGGU INI", 128, 76);
   }, [label]);
   return (
     <group position={p}>
@@ -316,7 +316,7 @@ function PromoTable({ p, tone, label }: { p: [number, number, number]; tone: str
 
 /** Rak roti dengan kanopi bergaris dan keranjang rotan. */
 function BakeryStand({ p, r = 0 }: { p: [number, number, number]; r?: number }) {
-  const awn = useMemo(() => new THREE.MeshStandardMaterial({ map: ctex("awn-mk", 128, 32, (g) => { for (let i = 0; i < 8; i++) { g.fillStyle = i % 2 ? "#fbf1e2" : "#7a1f3a"; g.fillRect(i * 16, 0, 16, 32); } }), roughness: 0.8, side: THREE.DoubleSide }), []);
+  const awn = useMemo(() => new THREE.MeshStandardMaterial({ map: ctex("awn-mk", 128, 32, (g) => { for (let i = 0; i < 8; i++) { g.fillStyle = i % 2 ? "#fff8ec" : "#17a463"; g.fillRect(i * 16, 0, 16, 32); } }), roughness: 0.8, side: THREE.DoubleSide }), []);
   return (
     <group position={p} rotation={[0, r, 0]}>
       <X p={[0, 0, 0]} s={[2.6, 0.9, 1.0]} m={LM.walnut} />

@@ -270,9 +270,7 @@ export function Shell() {
                 {/* keterangan hanya muncul bila ruangnya cukup, supaya tidak pernah terpotong */}
                 <p className="hidden text-[0.75rem] whitespace-nowrap text-ink-3 xl:block">{current?.hint}</p>
               </>}
-              {immersive && <div className="pointer-events-auto hidden w-fit rounded-full bg-paper/85 px-4 py-1.5 ring-1 ring-line backdrop-blur-xl sm:block">
-                <p className="font-display text-[0.98rem] leading-tight">{greeting(now)}, {firstName(me.name)}</p>
-              </div>}
+              {/* di ruang 3D, sapaan tampil di kartu judul milik halaman Denah (tidak dobel/bertumpuk) */}
             </div>
             <div className={cx("pointer-events-auto flex items-center gap-1 rounded-full p-1", immersive ? "bg-card/92 shadow-[0_12px_30px_-18px_rgba(40,60,30,.6)] ring-1 ring-line backdrop-blur-xl" : "bg-card ring-1 ring-line")}>
               <ViewSwitch is3d={immersive} on3d={go3d} on2d={go2d} />

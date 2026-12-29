@@ -411,8 +411,8 @@ export function seedDemo(id: string, now = Date.now()): WorkspaceState {
     } else finance.push({ id: `f-s${d}`, type: "in", category: "Penjualan", amount: sales, method: "cash", note: `Rekap penjualan ${weekend ? "akhir pekan" : "harian"} (${Math.round(sales / 52000)} tagihan)`, at: day.getTime() + 9 * H, by: "s-cashier", auto: true, cost: Math.round(sales * costRate(d)) });
     if (d % 3 === 0) {
       const total = 640_000 + ((d * 53) % 9) * 45_000;
-      purchases.push({ id: `pu-${d}`, no: `B-${String(++purchaseNo).padStart(4, "0")}`, supplier: "Grand Pangan Market", lines: [{ ingredientId: "i-ayam", packs: 6, packSize: 1000, packPrice: 38000 }, { ingredientId: "i-beras", packs: 2, packSize: 5000, packPrice: 70000 }], total, method: "transfer", at: day.getTime() - 3 * H, by: "s-owner", via: "supermarket" });
-      finance.push({ id: `f-p${d}`, type: "out", category: "Belanja bahan", amount: total, method: "transfer", note: `B-${String(purchaseNo).padStart(4, "0")} · Grand Pangan Market`, ref: `pu-${d}`, at: day.getTime() - 3 * H, by: "s-owner", auto: true });
+      purchases.push({ id: `pu-${d}`, no: `B-${String(++purchaseNo).padStart(4, "0")}`, supplier: "Segar Sentosa Market", lines: [{ ingredientId: "i-ayam", packs: 6, packSize: 1000, packPrice: 38000 }, { ingredientId: "i-beras", packs: 2, packSize: 5000, packPrice: 70000 }], total, method: "transfer", at: day.getTime() - 3 * H, by: "s-owner", via: "supermarket" });
+      finance.push({ id: `f-p${d}`, type: "out", category: "Belanja bahan", amount: total, method: "transfer", note: `B-${String(purchaseNo).padStart(4, "0")} · Segar Sentosa Market`, ref: `pu-${d}`, at: day.getTime() - 3 * H, by: "s-owner", auto: true });
     }
     if (d === 10) finance.push({ id: "f-listrik", type: "out", category: "Listrik & air", amount: 1_250_000, method: "transfer", note: "Token listrik dan PDAM bulan ini", at: day.getTime(), by: "s-owner", auto: false });
     if (d === 7) finance.push({ id: "f-gas", type: "out", category: "Gas", amount: 420_000, method: "cash", note: "Isi ulang 2 tabung gas 12 kg", at: day.getTime(), by: "s-deputy", auto: false });

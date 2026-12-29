@@ -118,7 +118,8 @@ export function planFor(floor: Floor, tables: Table[]): FloorPlan {
     S({ id: "meja", area: "meja", label: "Meja & antar", x: 2, z: 0.9, y: 1.9, staffOnly: true, room: "dining", desc: "Status meja dan makanan siap antar", cam: [2.2, 6.4, HH + 1.5, 2.2, 0.4, (BACK + HH) / 2 - 0.5] });
     S({ id: "exit", area: "exit", label: "Pintu keluar", x: 0, z: HH - 0.3, y: 2.9, room: "dining", desc: "Ke jalan & supermarket", cam: [0, 2.2, HH - 4.2, 0, 1.4, HH + 2] });
     S({ id: "wastafel", area: "wastafel", label: "Wastafel", x: -1.0, z: -5.2, y: 2.05, room: "hall", desc: "Cuci tangan sebelum makan", cam: [-1.0, 2.0, -1.6, -1.0, 1.1, -5.4] });
-    S({ id: "akuarium", area: "akuarium", label: "Akuarium", x: -11.6, z: -0.9, y: 2.3, room: "dining", desc: "Akuarium air laut dengan ikan hias", cam: [-8.4, 1.7, -0.9, -11.8, 1.2, -0.9] });
+    S({ id: "akuarium", area: "akuarium", label: "Kebun mini", x: -11.6, z: -0.9, y: 2.3, room: "dining", desc: "Rak tanaman rempah & daun teh yang dipetik untuk dapur", cam: [-8.4, 1.7, -0.9, -11.8, 1.2, -0.9] });
+    S({ id: "loyalitas", area: "loyalitas", label: "Pelanggan setia", x: -5.7, z: HH - 1.15, y: 2.0, staffOnly: true, room: "dining", desc: "Papan member, poin, dan promo hari ini", cam: [-3.2, 2.3, HH - 4.2, -5.9, 1.1, HH - 0.9] });
     // dapur: jendela saji ke ruang makan + pintu staf; jendela ke lorong
     walls.push(...wallRun(-W, BACK, -5, BACK, [{ a: -9.6, b: -6.4, kind: "hatch" }, door(-6.15, -5.25, "kitchen", -1)]));
     walls.push(...wallRun(-5, BK, -5, BACK, [win(-4.9, -3.2)]));
@@ -129,9 +130,9 @@ export function planFor(floor: Floor, tables: Table[]): FloorPlan {
   } else {
     rooms.push(R("back", "lounge", "Ruang keluarga", -W, -5, BK, BACK));
     rooms.push(R("hall", "hall", "Lorong", -5, X_LIFT[1], BK, BACK));
-    S({ id: "lounge", area: "wastafel", label: "Ruang keluarga", x: -8.5, z: -7.6, y: 1.9, room: "back", desc: "Sofa beludru & perapian untuk rombongan keluarga", cam: [-8.5, 3.6, -4.4, -8.5, 0.4, -9.4] });
+    S({ id: "lounge", area: "wastafel", label: "Ruang keluarga", x: -8.5, z: -7.6, y: 1.9, room: "back", desc: "Sofa empuk & rak buku untuk rombongan keluarga", cam: [-8.5, 3.6, -4.4, -8.5, 0.4, -9.4] });
     S({ id: "wastafel", area: "wastafel", label: "Wastafel", x: -3.0, z: -10.6, y: 2.05, room: "hall", desc: "Cuci tangan", cam: [-3.0, 2.0, -6.6, -3.0, 1.1, -10.8] });
-    S({ id: "akuarium", area: "akuarium", label: "Akuarium", x: 1.0, z: -10.6, y: 2.3, room: "hall", desc: "Akuarium air laut dengan ikan hias", cam: [1.0, 1.7, -7.2, 1.0, 1.2, -10.8] });
+    S({ id: "akuarium", area: "akuarium", label: "Kebun mini", x: 1.0, z: -10.6, y: 2.3, room: "hall", desc: "Rak tanaman rempah & daun teh", cam: [1.0, 1.7, -7.2, 1.0, 1.2, -10.8] });
     walls.push(...wallRun(-W, BACK, -5, BACK, [win(-11.4, -9.6), [-9.2, -7.6], win(-7.2, -5.4)]));
     walls.push({ x0: -5, z0: BK, x1: -5, z1: BACK, h: 2.9 });
   }
@@ -142,8 +143,28 @@ export function planFor(floor: Floor, tables: Table[]): FloorPlan {
 
   const dining = ground ? { x0: -6.4, x1: 10.8, z0: BACK + 1.2, z1: HH - 1.4 } : { x0: -11, x1: 11, z0: BACK + 1.2, z1: HH - 1.0 };
   rooms.push(R("dining", "dining", floor.label || "Ruang makan", -W, W, BACK, HH));
-  return { level: floor.level, W, H: HH, rooms, walls, spots, tables: placeTables(tables, dining), dining };
+  const md = { x0: -dining.x1, x1: -dining.x0, z0: dining.z0, z1: dining.z1 };
+  return {
+    level: floor.level, W, H: HH,
+    rooms: rooms.map((r) => ({ ...r, x0: -r.x1, x1: -r.x0 })),
+    walls: walls.map(mirrorWall),
+    spots: spots.map((sp) => ({ ...sp, x: -sp.x, cam: [-sp.cam[0], sp.cam[1], sp.cam[2], -sp.cam[3], sp.cam[4], sp.cam[5]] as CamPose })),
+    tables: placeTables(tables, md),
+    dining: md,
+  };
 }
+
+/* Ordelia memakai denah cermin dari susunan dasar: dapur & ruang staf di kanan belakang, lift & toilet di kiri,
+   kasir di kanan depan dekat pintu. Perabot ruang belakang digambar dalam kelompok bercermin (MIRROR) di Resto. */
+export const MIRROR = -1;
+export const mx = (x: number) => x * MIRROR;
+function mirrorWall(w: Wall): Wall {
+  const x0 = -w.x0, x1 = -w.x1;
+  // dinding mendatar dinormalkan (x0 < x1) agar engsel pintu tetap di ujung yang benar
+  if (w.z0 === w.z1 && x0 > x1) return { ...w, x0: x1, x1: x0, swing: w.kind === "door" ? ((w.swing ?? 1) === 1 ? -1 : 1) : w.swing };
+  return { ...w, x0, x1 };
+}
+const mirrorBox = (b: Box2): Box2 => ({ ...b, x0: -b.x1, x1: -b.x0 });
 
 /** Susun meja di area makan dalam baris & kolom yang rapi. */
 export function placeTables(tables: Table[], d: { x0: number; x1: number; z0: number; z1: number }): PlacedTable[] {
@@ -207,9 +228,11 @@ export function lockedRooms(plan: FloorPlan, viewer: string, can: (a: Area) => b
 /** Kotak tabrakan untuk mode jalan (dinding + perabot besar). Pintu yang terkunci ikut menghalangi. */
 export function colliders(plan: FloorPlan, locked: Set<string> = new Set()): Box2[] {
   const t = 0.12;
-  const out: Box2[] = plan.walls.filter((w) => w.kind !== "door" || locked.has(w.room || "")).map((w) => ({ x0: Math.min(w.x0, w.x1) - t, x1: Math.max(w.x0, w.x1) + t, z0: Math.min(w.z0, w.z1) - t, z1: Math.max(w.z0, w.z1) + t }));
-  out.push({ x0: 11.25, x1: 12, z0: -1.7, z1: plan.H - 0.5 }); // sofa panjang dinding kanan
-  plan.tables.forEach((p) => out.push({ x0: p.x - 1.05, x1: p.x + 1.05, z0: p.z - 1.05, z1: p.z + 1.05 }));
+  const fromPlan: Box2[] = plan.walls.filter((w) => w.kind !== "door" || locked.has(w.room || "")).map((w) => ({ x0: Math.min(w.x0, w.x1) - t, x1: Math.max(w.x0, w.x1) + t, z0: Math.min(w.z0, w.z1) - t, z1: Math.max(w.z0, w.z1) + t }));
+  plan.tables.forEach((p) => fromPlan.push({ x0: p.x - 1.05, x1: p.x + 1.05, z0: p.z - 1.05, z1: p.z + 1.05 }));
+  // perabot di bawah ini memakai koordinat susunan dasar, lalu dicerminkan
+  const out: Box2[] = [];
+  out.push({ x0: 11.25, x1: 12, z0: -1.7, z1: plan.H - 0.5 }); // bangku jendela dinding samping
   out.push({ x0: 7.75, x1: 10.95, z0: -2.5, z1: -1.95 }); // rak anggur
   out.push({ x0: 6.5, x1: 7.0, z0: -9.0, z1: -6.3 }, { x0: 7.6, x1: 9.25, z0: -11, z1: -9.3 }, { x0: 9.25, x1: 12, z0: -11, z1: -9.3 }); // urinoir & bilik
   if (plan.level === 1) {
@@ -220,10 +243,11 @@ export function colliders(plan: FloorPlan, locked: Set<string> = new Set()): Box
     out.push({ x0: -12, x1: -11.2, z0: -2.1, z1: 0.3 }); // akuarium
     out.push({ x0: -11.0, x1: -7.0, z0: 7.0, z1: 8.0 }); // rak belakang kasir
     out.push({ x0: -0.3, x1: 1.4, z0: -10.7, z1: -9.6 }); // meja kantor
+    out.push({ x0: -6.25, x1: -5.15, z0: plan.H - 1.55, z1: plan.H - 0.7 }); // papan pelanggan setia
   } else {
     out.push({ x0: -10.2, x1: -6.8, z0: -11, z1: -10.2 }, { x0: -9.6, x1: -7.4, z0: -9.4, z1: -8.2 }, { x0: 0, x1: 2, z0: -11, z1: -10.2 });
   }
-  return out;
+  return [...fromPlan, ...out.map(mirrorBox)];
 }
 
 /** Boleh berinteraksi dengan benda ini? Tamu: hanya area umum. Staf: sesuai hak akses perannya. */
