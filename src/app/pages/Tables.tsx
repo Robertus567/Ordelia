@@ -19,6 +19,33 @@ export const TABLE_STYLE: Record<TableState, { tile: string; dot: string }> = {
   dirty: { tile: "border-dashed border-line-2 bg-paper-2 hover:border-ink-3", dot: "bg-ink-3" },
 };
 
+/** Warna lingkaran meja per keadaan: [isi, garis/kursi terisi, teks]. */
+const TOKEN: Record<TableState, [string, string, string]> = {
+  free: ["#ffffff", "#cfd8bd", "#4f5a49"],
+  reserved: ["#f1e6fb", "#9b6fd6", "#5b3590"],
+  occupied: ["#dcf5e3", "#17a463", "#0f5f3a"],
+  requested: ["#fff1c9", "#e0951f", "#6d4b14"],
+  paid: ["#e1ebf4", "#3d7fd6", "#244c8a"],
+  dirty: ["#eef1e2", "#a2ab96", "#4f5a49"],
+};
+
+/** Meja bundar dengan titik kursi di sekelilingnya; kursi terisi berwarna. */
+function TableToken({ code, seats, guests, st }: { code: string; seats: number; guests: number; st: TableState }) {
+  const [fill, line, ink] = TOKEN[st];
+  const n = Math.max(2, Math.min(10, seats));
+  return (
+    <span className="relative mx-auto grid size-[104px] place-items-center" aria-hidden>
+      {Array.from({ length: n }).map((_, i) => {
+        const a = (i / n) * Math.PI * 2 - Math.PI / 2;
+        return <span key={i} className="absolute size-3.5 rounded-full ring-2 ring-card" style={{ left: 52 + Math.cos(a) * 45 - 7, top: 52 + Math.sin(a) * 45 - 7, background: i < guests ? line : "#e3e8d6" }} />;
+      })}
+      <span className={cx("grid size-[68px] place-items-center rounded-full", st === "dirty" && "border-dashed")} style={{ background: fill, border: `3px solid ${line}`, color: ink }}>
+        <span className="font-display text-[1.45rem] leading-none">{code}</span>
+      </span>
+    </span>
+  );
+}
+
 export default function Tables() {
   const ws = useWs((s) => s.ws)!;
   const now = useNow(30000);
@@ -38,14 +65,55 @@ export default function Tables() {
     <div>
       <PageHead how={["Ketuk meja kosong untuk mempersilakan tamu duduk dan mencatat jumlah orangnya.", "Hidangan yang selesai dimasak muncul di Siap diantar. Tekan Diantar setelah sampai di meja.", "Reservasi dari website tampil di bagian Booking. Tekan Tamu datang ketika mereka tiba."]} eyebrow="Melayani" title="Meja & sajian" desc="Ketuk sebuah meja untuk mempersilakan tamu duduk, mencatat pesanan, atau meneruskan tagihan ke kasir." />
 
-      <section aria-labelledby="siap" className="mb-6">
-        <h2 id="siap" className="mb-2 flex items-center gap-2 font-sans text-[0.8125rem] font-bold tracking-[0.12em] uppercase text-ink-2"><HandPlatter size={15} className="text-forest" />Siap diantar <span className="rounded-full bg-paper-3 px-2 text-[11px] text-ink num">{ready.length}</span></h2>
+      <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_360px]">
+      <div className="min-w-0 xl:order-1">
+      <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
+        {ws.floors.length > 1 ? (
+          <Segmented label="Pilih lantai" value={floor} onChange={setFloor} options={floorStats.map(({ f, used, total }) => ({ value: f.id, label: <>{f.name}<span className="font-medium opacity-70 num"> {used}/{total}</span></> }))} />
+        ) : <h2 className="font-sans text-[1rem] font-semibold tracking-normal">{ws.floors[0]?.name}</h2>}
+      </div>
+      <ul className="mb-4 flex flex-wrap gap-1.5 text-[0.75rem] font-semibold text-ink-2" aria-label="Keterangan warna">
+        {(Object.keys(TABLE_STATE_LABEL) as TableState[]).map((k) => <li key={k} className="flex items-center gap-1.5 rounded-full bg-card px-2.5 py-1 ring-1 ring-line"><span className="size-3 rounded-full" style={{ background: TOKEN[k][0], border: `2px solid ${TOKEN[k][1]}` }} />{TABLE_STATE_LABEL[k]}</li>)}
+      </ul>
+      {tables.length ? (
+        <ul className="grid grid-cols-2 gap-3 rounded-[28px] bg-[linear-gradient(135deg,#f7f1e3,#eef7e8)] p-3 ring-1 ring-line sm:grid-cols-3 md:p-4 lg:grid-cols-4 dark:bg-none">
+          {tables.map((t) => {
+            const st = tableState(ws, t);
+            const bill = openBillOfTable(ws, t.id);
+            const stage = bill ? billStage(ws, bill) : null;
+            const hasReady = bill && ready.some((r) => r.bill.id === bill.id);
+            return (
+              <li key={t.id}>
+                <button type="button" onClick={() => setOpenId(t.id)} aria-label={`Meja ${t.code}, ${TABLE_STATE_LABEL[st]}`} className="flex h-full w-full flex-col items-center rounded-[22px] bg-card/85 px-2.5 pt-3 pb-3 text-center ring-1 ring-line transition-all hover:-translate-y-0.5 hover:shadow-[0_16px_30px_-22px_rgba(30,70,30,.7)]">
+                  <TableToken code={t.code} seats={t.seats} guests={bill ? bill.guests : 0} st={st} />
+                  <span className="mt-1 flex w-full min-w-0 flex-col items-center">
+                    {bill ? (<>
+                      <span className="block max-w-full truncate text-[0.875rem] font-bold">{bill.guestName || "Tamu"}</span>
+                      <span className={cx("flex max-w-full items-center gap-1 truncate text-[0.75rem]", hasReady ? "font-semibold text-forest" : stage === "requested" ? "font-semibold text-warn" : "text-ink-2")}>
+                        {hasReady ? <HandPlatter size={12} /> : stage === "requested" ? <Receipt size={12} /> : null}{hasReady ? "Antar sekarang" : BILL_STAGE_LABEL[stage!]}
+                      </span>
+                      <span className="block text-[0.72rem] text-ink-3 num">{bill.guests}/{t.seats} orang · {countItems(ws, bill.id)} item · {minutesSince(bill.openedAt, now)}′</span>
+                    </>) : st === "reserved" ? <ReservedNote tableId={t.id} now={now} />
+                    : st === "dirty" ? (
+                      <span className="flex items-center gap-1 text-[0.8125rem] font-semibold text-ink-2"><Sparkles size={13} />Perlu dibersihkan</span>
+                    ) : <span className="flex items-center gap-1 text-[0.8125rem] text-ink-3"><Users size={13} />Kosong · {t.seats} kursi</span>}
+                  </span>
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+      ) : <Empty title="Belum ada meja di lantai ini" desc="Pemilik bisa menambah meja di Pengaturan → Lantai & meja." />}
+      </div>
+      <aside className="grid min-w-0 gap-4 xl:order-2 xl:sticky xl:top-24">
+      <section aria-labelledby="siap" className="rounded-[24px] bg-card p-4 ring-1 ring-line">
+        <h2 id="siap" className="mb-3 flex items-center gap-2.5 font-display text-[1.15rem]"><span className="grid size-9 place-items-center rounded-2xl bg-[linear-gradient(135deg,#5fcf4e,#17a463)] text-white"><HandPlatter size={17} /></span>Siap diantar <span className="rounded-full bg-[#dcf5e3] px-2.5 font-sans text-[0.8125rem] font-bold text-[#137a4b] num">{ready.length}</span></h2>
         {ready.length ? (
-          <ul className="grid gap-2 sm:grid-cols-2 xl:grid-cols-3">
+          <ul className="grid gap-2 sm:grid-cols-2 xl:grid-cols-1">
             {ready.map(({ order, bill, item }) => {
               const w = minutesSince(item.at.ready || now, now);
               return (
-                <li key={item.id} className={cx("flex items-center gap-3 rounded-lg border bg-card p-3", w >= 4 ? "border-warn" : "border-line")}>
+                <li key={item.id} className={cx("flex items-center gap-3 rounded-2xl p-3 ring-1", w >= 4 ? "bg-warn-soft/60 ring-warn" : "bg-paper/60 ring-line")}>
                   <div className="min-w-0 flex-1">
                     <p className="font-semibold leading-snug"><span className="num">{item.qty}×</span> {item.name}</p>
                     <p className="text-[0.8125rem] text-ink-3">{billPlace(ws, bill)} · <span className={cx(w >= 4 && "font-semibold text-warn")}><Clock size={12} className="inline -mt-0.5" /> {w}′ di konter</span></p>
@@ -55,53 +123,14 @@ export default function Tables() {
               );
             })}
           </ul>
-        ) : <p className="rounded-lg border border-dashed border-line-2 px-4 py-4 text-[0.875rem] text-ink-3">Belum ada masakan siap. Kamu akan dapat notifikasi saat koki menandai siap.</p>}
+        ) : <p className="rounded-2xl bg-paper/60 px-4 py-4 text-[0.875rem] text-ink-3">Belum ada masakan siap. Kamu akan dapat notifikasi saat koki menandai siap.</p>}
         {!!pending.length && <p className="mt-2 text-[0.875rem] text-warn">{pending.length} pesanan tamu menunggu dicek di halaman <a href="/app/pesanan" className="font-semibold underline">Pesanan</a>.</p>}
       </section>
 
       <Bookings />
-
-      <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
-        {ws.floors.length > 1 ? (
-          <Segmented label="Pilih lantai" value={floor} onChange={setFloor} options={floorStats.map(({ f, used, total }) => ({ value: f.id, label: <>{f.name}<span className="text-ink-3 font-medium num"> {used}/{total}</span></> }))} />
-        ) : <h2 className="font-sans text-[1rem] font-semibold tracking-normal">{ws.floors[0]?.name}</h2>}
-        <ul className="flex flex-wrap gap-3 text-[0.8125rem] text-ink-2" aria-label="Keterangan warna">
-          {(Object.keys(TABLE_STATE_LABEL) as TableState[]).map((k) => <li key={k} className="flex items-center gap-1.5"><span className={cx("size-2.5 rounded-full", TABLE_STYLE[k].dot)} />{TABLE_STATE_LABEL[k]}</li>)}
-        </ul>
+      </aside>
       </div>
 
-      {tables.length ? (
-        <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6">
-          {tables.map((t) => {
-            const st = tableState(ws, t);
-            const bill = openBillOfTable(ws, t.id);
-            const stage = bill ? billStage(ws, bill) : null;
-            const hasReady = bill && ready.some((r) => r.bill.id === bill.id);
-            return (
-              <li key={t.id}>
-                <button type="button" onClick={() => setOpenId(t.id)} className={cx("flex h-full min-h-[128px] w-full flex-col rounded-lg border p-3 text-left transition-colors", TABLE_STYLE[st].tile)}>
-                  <span className="flex items-start justify-between">
-                    <span className="font-display text-[1.6rem] leading-none font-semibold">{t.code}</span>
-                    <span className="inline-flex items-center gap-1 text-[0.75rem] text-ink-3"><Users size={13} />{bill ? `${bill.guests}/${t.seats}` : t.seats}</span>
-                  </span>
-                  <span className="mt-auto pt-3">
-                    {bill ? (<>
-                      <span className="block truncate text-[0.8125rem] font-semibold">{bill.guestName || "Tamu"}</span>
-                      <span className={cx("mt-0.5 flex items-center gap-1 text-[0.75rem]", hasReady ? "font-semibold text-forest" : stage === "requested" ? "font-semibold text-warn" : "text-ink-2")}>
-                        {hasReady ? <HandPlatter size={12} /> : stage === "requested" ? <Receipt size={12} /> : null}{hasReady ? "Antar sekarang" : BILL_STAGE_LABEL[stage!]}
-                      </span>
-                      <span className="mt-0.5 block text-[0.75rem] text-ink-3 num">{countItems(ws, bill.id)} item · {minutesSince(bill.openedAt, now)}′</span>
-                    </>) : st === "reserved" ? <ReservedNote tableId={t.id} now={now} />
-                    : st === "dirty" ? (
-                      <span className="flex items-center gap-1 text-[0.8125rem] font-semibold text-ink-2"><Sparkles size={13} />Perlu dibersihkan</span>
-                    ) : <span className="text-[0.8125rem] text-ink-3">Kosong</span>}
-                  </span>
-                </button>
-              </li>
-            );
-          })}
-        </ul>
-      ) : <Empty title="Belum ada meja di lantai ini" desc="Pemilik bisa menambah meja di Pengaturan → Lantai & meja." />}
       <TableSheet ws={ws} table={table} onClose={() => setOpenId(null)} />
     </div>
   );
@@ -127,15 +156,15 @@ function Bookings() {
   if (!list.length) return null;
   const today = list.filter((b) => dayDate(b.at) === dayDate(now));
   return (
-    <section aria-labelledby="bk" className="mb-6">
-      <h2 id="bk" className="mb-2 flex items-center gap-2 font-sans text-[0.8125rem] font-bold tracking-[0.12em] uppercase text-ink-2"><CalendarCheck2 size={15} className="text-[#8b5cc8]" />Booking <span className="rounded-full bg-paper-3 px-2 text-[11px] text-ink num">{list.length}</span>{!!today.length && <span className="font-medium tracking-normal normal-case text-ink-3">· {today.length} hari ini</span>}</h2>
-      <ul className="grid gap-2 sm:grid-cols-2 xl:grid-cols-3">
+    <section aria-labelledby="bk" className="rounded-[24px] bg-card p-4 ring-1 ring-line">
+      <h2 id="bk" className="mb-3 flex flex-wrap items-center gap-2.5 font-display text-[1.15rem]"><span className="grid size-9 place-items-center rounded-2xl bg-[linear-gradient(135deg,#c9a2f2,#8b5cc8)] text-white"><CalendarCheck2 size={17} /></span>Booking <span className="rounded-full bg-[#f1e6fb] px-2.5 font-sans text-[0.8125rem] font-bold text-[#5b3590] num">{list.length}</span>{!!today.length && <span className="font-sans text-[0.8125rem] text-ink-3">{today.length} hari ini</span>}</h2>
+      <ul className="grid gap-2 sm:grid-cols-2 xl:grid-cols-1">
         {list.slice(0, 9).map((b) => {
           const canSeat = now >= b.at - BOOK_BEFORE_MIN * 60000;
           const late = now > b.at + BOOK_GRACE_MIN * 60000;
           const items = b.lines.reduce((a, l) => a + l.qty, 0);
           return (
-            <li key={b.id} className={cx("rounded-lg border bg-card p-3", late ? "border-warn" : "border-line")}>
+            <li key={b.id} className={cx("rounded-2xl p-3 ring-1", late ? "bg-warn-soft/60 ring-warn" : "bg-paper/60 ring-line")}>
               <div className="flex items-start justify-between gap-2">
                 <div className="min-w-0">
                   <p className="font-semibold leading-snug">{dayDate(b.at) === dayDate(now) ? "Hari ini" : dayDate(b.at)}, {hhmm(b.at)} · {tableLabel(ws, b.tableId)}</p>

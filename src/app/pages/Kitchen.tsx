@@ -12,24 +12,33 @@ import { FoodArt } from "../../ui/FoodArt";
 
 type Col = "antre" | "masak" | "siap";
 
+/** Warna kepala tiket per keadaan: [gradasi awal, gradasi akhir, teks]. */
 const TONE = {
-  queue: { border: "border-line", bar: "bg-ink-3/40", code: "bg-paper-2 text-ink", soft: "bg-paper-2/60", text: "text-ink" },
-  cook: { border: "border-[#bcd6c4]", bar: "bg-forest", code: "bg-forest-soft text-forest", soft: "bg-forest-soft/60", text: "text-forest" },
-  near: { border: "border-[#f6e6b8]", bar: "bg-warn", code: "bg-warn-soft text-[#7a560e]", soft: "bg-warn-soft/70", text: "text-[#7a560e]" },
-  late: { border: "border-bad", bar: "bg-bad", code: "bg-bad text-white", soft: "bg-bad-soft", text: "text-bad" },
+  queue: { g: ["#eef1e2", "#dfe6cf"], ink: "#3d4a38", ring: "#8a977f", label: "Antre" },
+  cook: { g: ["#5fcf4e", "#17a463"], ink: "#ffffff", ring: "#ffffff", label: "Dimasak" },
+  near: { g: ["#ffd977", "#f2a93b"], ink: "#4a3208", ring: "#4a3208", label: "Hampir lewat" },
+  late: { g: ["#f49aa8", "#e0566e"], ink: "#ffffff", ring: "#ffffff", label: "Terlambat" },
 } as const;
+
+/** Cincin waktu: penuh saat mencapai target masak. */
+function Ring({ pct, label, color }: { pct: number; label: string; color: string }) {
+  const r = 20, c = 2 * Math.PI * r;
+  return (
+    <span className="relative grid size-[54px] shrink-0 place-items-center" aria-hidden>
+      <svg viewBox="0 0 48 48" className="absolute inset-0 -rotate-90"><circle cx="24" cy="24" r={r} fill="none" stroke={color} strokeOpacity=".22" strokeWidth="4" /><circle cx="24" cy="24" r={r} fill="none" stroke={color} strokeWidth="4" strokeLinecap="round" strokeDasharray={c} strokeDashoffset={c * (1 - Math.min(1, pct / 100))} /></svg>
+      <span className="text-[0.9rem] font-extrabold num" style={{ color }}>{label}</span>
+    </span>
+  );
+}
 
 
 /** Keterangan warna & ikon tiket. */
 function Legend() {
-  const dot = (c: string, t: string) => <span className="inline-flex items-center gap-1.5"><span className={cx("h-2 w-4 rounded-full", c)} />{t}</span>;
-  const ic = (I: typeof Timer, t: string) => <span className="inline-flex items-center gap-1.5"><I size={13} className="text-ink-2" />{t}</span>;
+  const chip = (k: keyof typeof TONE, t: string) => <span className="inline-flex items-center gap-1.5 rounded-full bg-card px-2.5 py-1 ring-1 ring-line"><span className="size-3 rounded-full" style={{ background: `linear-gradient(135deg, ${TONE[k].g[0]}, ${TONE[k].g[1]})` }} />{t}</span>;
   return (
-    <div className="mb-4 flex flex-wrap items-center gap-x-5 gap-y-2 rounded-2xl border border-line bg-card px-4 py-2.5 text-[0.75rem] text-ink-2">
-      <b className="font-semibold text-ink">Keterangan warna</b>
-      {dot("bg-ink-3/40", "Antre")}{dot("bg-forest", "Dimasak, sesuai target")}{dot("bg-warn", "Mendekati/lewat target")}{dot("bg-bad", "Terlambat")}
-      <span className="hidden h-4 w-px bg-line sm:block" />
-      {ic(LogIn, "Jam masuk")}{ic(Target, "Jam target selesai")}{ic(Timer, "Menit berjalan")}{ic(ChefHat, "Koki")}
+    <div className="mb-4 flex flex-wrap items-center gap-2 text-[0.75rem] font-semibold text-ink-2">
+      {chip("queue", "Antre")}{chip("cook", "Dimasak, sesuai target")}{chip("near", "Mendekati target")}{chip("late", "Terlambat")}
+      <span className="inline-flex items-center gap-1.5 rounded-full bg-card px-2.5 py-1 ring-1 ring-line"><Timer size={13} />Angka di cincin = menit berjalan</span>
     </div>
   );
 }
@@ -64,29 +73,31 @@ export default function Kitchen() {
     const waitLong = stage === "antre" && since >= 10;
     const tone = late ? "late" : near ? "near" : stage === "masak" ? "cook" : waitLong ? "near" : "queue";
     const pct = stage === "masak" ? Math.min(100, (since / Math.max(1, target)) * 100) : 0;
+    const T = TONE[tone];
     return (
-      <article className={cx("overflow-hidden rounded-2xl border bg-card shadow-[var(--shadow-1)]", TONE[tone].border)}>
-        <div className={cx("h-1.5", TONE[tone].bar)} />
-        <header className="flex items-start gap-3 px-4 pt-3 pb-2.5">
-          <span className={cx("shrink-0 rounded-lg px-2 py-1 font-mono text-[0.95rem] font-bold tracking-wide", TONE[tone].code)} title="Kode pesanan">{o.no}</span>
+      <article className="overflow-hidden rounded-[22px] bg-card shadow-[0_16px_36px_-26px_rgba(30,70,30,.6)] ring-1 ring-line">
+        <header className="flex items-center gap-3 px-4 py-3.5" style={{ background: `linear-gradient(135deg, ${T.g[0]}, ${T.g[1]})`, color: T.ink }}>
           <div className="min-w-0 flex-1">
-            <p className="truncate font-semibold leading-tight">{billPlace(ws, bill)}</p>
-            <p className="truncate text-[0.75rem] text-ink-3">{bill.guestName || "Tamu"}{o.source === "guest" ? " · pesan sendiri" : ""}</p>
+            <p className="flex items-center gap-2"><span className="font-mono text-[1.15rem] font-extrabold tracking-wide" title="Kode pesanan">{o.no}</span><span className="rounded-full bg-black/10 px-2 py-0.5 text-[0.7rem] font-bold">{T.label}</span></p>
+            <p className="truncate font-display text-[1.1rem] leading-tight">{billPlace(ws, bill)}</p>
+            <p className="truncate text-[0.75rem] opacity-80">{bill.guestName || "Tamu"}{o.source === "guest" ? " · pesan sendiri" : ""}</p>
           </div>
+          <Ring pct={stage === "masak" ? pct : Math.min(100, (since / 10) * 100)} label={`${since}′`} color={T.ring} />
         </header>
-        <dl className="mx-4 mb-2.5 grid grid-cols-3 overflow-hidden rounded-xl border border-line text-center">
-          <div className="px-1.5 py-1.5"><dt className="flex items-center justify-center gap-1 text-[0.66rem] font-semibold tracking-wide text-ink-3 uppercase"><LogIn size={11} /><span data-en="Time in">Masuk</span></dt><dd className="num text-[0.9rem] font-semibold">{time(inAt)}</dd></div>
-          <div className="border-x border-line px-1.5 py-1.5"><dt className="flex items-center justify-center gap-1 text-[0.66rem] font-semibold tracking-wide text-ink-3 uppercase"><Target size={11} />Target</dt><dd className="num text-[0.9rem] font-semibold">{stage === "masak" ? time(dueAt) : `${target}′`}</dd></div>
-          <div className={cx("px-1.5 py-1.5", TONE[tone].soft)}><dt className="flex items-center justify-center gap-1 text-[0.66rem] font-semibold tracking-wide text-ink-3 uppercase"><Timer size={11} />{stage === "masak" ? "Dimasak" : "Menunggu"}</dt><dd className={cx("num text-[0.9rem] font-bold", TONE[tone].text)}>{since}′</dd></div>
-        </dl>
-        {stage === "masak" && <div className="mx-4 -mt-1.5 mb-3 h-1 overflow-hidden rounded-full bg-paper-3" aria-hidden><div className={cx("h-full rounded-full", TONE[tone].bar)} style={{ width: `${pct}%` }} /></div>}
-        {o.note && <p className="mx-4 mb-2.5 flex items-start gap-2 rounded-xl bg-brass-soft/60 px-3 py-2 text-[0.8125rem] font-medium text-[#6d4b14]"><StickyNote size={14} className="mt-0.5 shrink-0" />{o.note}</p>}
-        <ul className="divide-y divide-line border-t border-line">
+        {/* sobekan tiket */}
+        <div className="relative h-0 border-t-2 border-dashed border-line-2" aria-hidden><span className="absolute -top-[9px] -left-2 size-4 rounded-full bg-paper" /><span className="absolute -top-[9px] -right-2 size-4 rounded-full bg-paper" /></div>
+        <p className="flex flex-wrap gap-1.5 px-4 pt-3 text-[0.75rem] font-semibold text-ink-2">
+          <span className="inline-flex items-center gap-1 rounded-full bg-paper-2 px-2 py-0.5"><LogIn size={12} />Masuk {time(inAt)}</span>
+          <span className="inline-flex items-center gap-1 rounded-full bg-paper-2 px-2 py-0.5"><Target size={12} />{stage === "masak" ? `Target ${time(dueAt)}` : `Target ${target} menit`}</span>
+        </p>
+        {o.note && <p className="mx-4 mt-2.5 flex items-start gap-2 rounded-xl bg-brass-soft/60 px-3 py-2 text-[0.8125rem] font-medium text-[#6d4b14]"><StickyNote size={14} className="mt-0.5 shrink-0" />{o.note}</p>}
+        <div className="h-2.5" />
+        <ul className="divide-y divide-dashed divide-line border-t border-line">
           {items.map((it) => {
             const m = menuOf(it.menuId);
             return (
               <li key={it.id} className="flex items-center gap-2.5 px-4 py-2.5">
-                <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-paper-2 text-[0.875rem] font-bold num">{it.qty}×</span>
+                <span className="grid size-9 shrink-0 place-items-center rounded-full bg-[#dcf5e3] text-[0.875rem] font-extrabold text-[#137a4b] num">{it.qty}×</span>
                 <div className="min-w-0 flex-1">
                   <p className="line-clamp-2 font-semibold leading-snug" title={it.name}>{it.name}</p>
                   <p className="flex flex-wrap items-center gap-x-2 text-[0.72rem] text-ink-3">
@@ -127,7 +138,7 @@ export default function Kitchen() {
       {c === "siap" && (ready.length ? (
         <ul className={cx(GRID, "gap-2.5")}>{ready.map(({ order, bill, item }) => (
           <li key={item.id} className="flex items-center gap-3 rounded-2xl border border-line bg-card px-3.5 py-3">
-            <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-brass-soft text-[0.875rem] font-bold num">{item.qty}×</span>
+            <span className="grid size-9 shrink-0 place-items-center rounded-full bg-[#e1ebf4] text-[0.875rem] font-extrabold text-[#3d63d6] num">{item.qty}×</span>
             <div className="min-w-0 flex-1"><p className="truncate font-semibold leading-snug">{item.name}</p><p className="truncate text-[0.75rem] text-ink-3"><span className="font-mono font-semibold text-ink-2">{order.no}</span> · {billPlace(ws, bill)}</p></div>
             <Badge tone="forest"><Timer size={12} className="mr-1 inline" />{minutesSince(item.at.ready || now, now)}′</Badge>
           </li>))}
@@ -139,7 +150,7 @@ export default function Kitchen() {
 
   return (
     <div>
-      <PageHead how={["Tekan Masak saat hidangan mulai diolah. Bahan di gudang berkurang sesuai takaran.", "Tekan Siap begitu hidangan selesai. Pelayan langsung dikabari untuk mengantar.", "Kartu bergaris merah berarti hidangan sudah melewati perkiraan waktu masaknya."]} eyebrow="Melayani" title="Dapur" desc="Pesanan terlama selalu di depan. “Masak” mengurangi bahan sesuai takaran, “Siap” memanggil pelayan."
+      <PageHead how={["Tekan Masak saat hidangan mulai diolah. Bahan di gudang berkurang sesuai takaran.", "Tekan Siap begitu hidangan selesai. Pelayan langsung dikabari untuk mengantar.", "Tiket berkepala merah muda berarti hidangan sudah melewati perkiraan waktu masaknya."]} eyebrow="Melayani" title="Dapur" desc="Pesanan terlama selalu di depan. “Masak” mengurangi bahan sesuai takaran, “Siap” memanggil pelayan."
         actions={<>
           <Segmented size="sm" label="Tampilkan" value={mine ? "mine" : "all"} onChange={(v) => setMine(v === "mine")} options={[{ value: "all", label: "Semua koki" }, { value: "mine", label: "Masakanku" }]} />
         </>} />
@@ -152,19 +163,20 @@ export default function Kitchen() {
       )}
       <Legend />
       {/* alur tahap masak: satu tahap tampil penuh, jadi tidak perlu menggulir tiga kolom panjang */}
-      <div role="tablist" aria-label="Tahap masak" className="mb-4 grid grid-cols-3 gap-1.5 rounded-[20px] border border-line bg-card p-1.5 sm:gap-2">
-        {STAGES.map((st, i) => {
+      <div role="tablist" aria-label="Tahap masak" className="mb-4 grid grid-cols-3 gap-2">
+        {STAGES.map((st) => {
           const on = col === st.c;
+          const c = st.c === "antre" ? ["#ffd977", "#e0951f", "#fff1c9"] : st.c === "masak" ? (lateCount ? ["#f49aa8", "#e0566e", "#fde3e8"] : ["#5fcf4e", "#17a463", "#dcf5e3"]) : ["#7cc2f0", "#3d7fd6", "#e1ebf4"];
           return (
             <button key={st.c} type="button" role="tab" aria-selected={on} onClick={() => setPick(st.c)}
-              className={cx("relative flex min-w-0 items-center gap-1.5 rounded-[14px] px-2 py-2.5 text-left transition-colors sm:gap-2.5 sm:px-3.5", on ? "bg-forest text-white shadow-[0_10px_24px_-16px_rgba(79,143,58,.9)]" : "text-ink-2 hover:bg-paper-2")}>
-              <span className={cx("hidden size-9 shrink-0 place-items-center rounded-xl sm:grid", on ? "bg-white/15" : "bg-paper-2")}><st.icon size={17} /></span>
+              className={cx("flex min-w-0 items-center gap-2.5 rounded-[20px] p-2.5 text-left ring-1 transition-all sm:p-3", on ? "text-white ring-transparent" : "bg-card ring-line hover:ring-line-2")}
+              style={on ? { background: `linear-gradient(135deg, ${c[0]}, ${c[1]})`, boxShadow: `0 14px 28px -16px ${c[1]}` } : undefined}>
+              <span className={cx("hidden size-10 shrink-0 place-items-center rounded-2xl sm:grid", on && "bg-white/25")} style={on ? undefined : { background: c[2], color: c[1] }}><st.icon size={19} /></span>
               <span className="min-w-0 flex-1">
-                <span className="flex items-center gap-1.5 text-[0.8125rem] font-semibold sm:text-[0.9rem]"><span className="truncate sm:hidden">{st.short}</span><span className="hidden truncate sm:inline">{st.label}</span></span>
-                <span className={cx("hidden text-[0.72rem] leading-tight md:block", on ? "text-white/75" : st.c === "masak" && lateCount ? "font-semibold text-bad" : "text-ink-3")}>{st.hint}</span>
+                <span className="block truncate text-[0.8125rem] font-bold sm:text-[0.875rem]"><span className="sm:hidden">{st.short}</span><span className="hidden sm:inline">{st.label}</span></span>
+                <span className={cx("hidden truncate text-[0.72rem] md:block", on ? "text-white/85" : st.c === "masak" && lateCount ? "font-semibold text-bad" : "text-ink-3")}>{st.hint}</span>
               </span>
-              <span className={cx("grid h-6 min-w-6 shrink-0 place-items-center rounded-full px-1.5 text-[0.75rem] font-bold num sm:h-7 sm:min-w-7 sm:px-2 sm:text-[0.8125rem]", on ? "bg-white/20" : st.c === "masak" && lateCount ? "bg-bad text-white" : "bg-paper-2 text-ink")}>{counts[st.c]}</span>
-              {i < 2 && <span aria-hidden className="pointer-events-none absolute top-1/2 -right-[7px] z-[1] hidden size-3 -translate-y-1/2 rotate-45 border-t border-r border-line bg-card sm:block" />}
+              <span className="font-display text-[1.6rem] leading-none num">{counts[st.c]}</span>
             </button>
           );
         })}

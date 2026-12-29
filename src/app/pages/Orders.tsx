@@ -1,11 +1,11 @@
 import { useMemo, useState } from "react";
-import { Search, Plus, Check, X, Smartphone, User, MoreHorizontal } from "lucide-react";
+import { Search, Plus, Check, X, Smartphone, User, MoreHorizontal, ClipboardCheck, Flame, CircleCheckBig, Ban } from "lucide-react";
 import { toast } from "../../store/toast";
 import { useWs, act, useMe } from "../../store/ws";
 import type { Order, OrderItem } from "../../domain/types";
 import { billPlace, staffName, tableState, tableLabel, openBillOfTable } from "../../domain/logic";
 import { canEdit } from "../../domain/roles";
-import { Badge, Button, Empty, Field, Modal, PageHead, ReasonDialog, Segmented, Select } from "../../ui/kit";
+import { Badge, Button, Empty, Field, Modal, PageHead, ReasonDialog, Select } from "../../ui/kit";
 import { ago, cx, money, time, startOfDay, uid } from "../../lib/format";
 import { ItemChip } from "../parts/order";
 import { OrderComposer } from "../parts/TableSheet";
@@ -19,6 +19,13 @@ const stageOf = (o: Order): Tab => {
   if (!live.length) return "batal";
   return live.some((i) => i.status !== "served") ? "jalan" : "selesai";
 };
+
+const STAGES: { v: Tab; label: string; I: typeof Flame; c: [string, string, string] }[] = [
+  { v: "cek", label: "Perlu dicek", I: ClipboardCheck, c: ["#ffd977", "#e0951f", "#fff1c9"] },
+  { v: "jalan", label: "Berjalan", I: Flame, c: ["#5fcf4e", "#17a463", "#dcf5e3"] },
+  { v: "selesai", label: "Selesai", I: CircleCheckBig, c: ["#7cc2f0", "#3d7fd6", "#e1ebf4"] },
+  { v: "batal", label: "Dibatalkan", I: Ban, c: ["#f49aa8", "#e0566e", "#fde3e8"] },
+];
 
 export default function Orders() {
   const ws = useWs((s) => s.ws)!;
@@ -79,14 +86,25 @@ export default function Orders() {
     <div>
       <PageHead how={["Pesanan dari HP tamu menunggu di Perlu dicek. Terima, atau tolak dengan alasan yang jelas.", "Pesanan yang diterima langsung muncul di Dapur, dan statusnya ikut bergerak di sini.", "Hidangan yang batal tersimpan di tab Dibatalkan beserta alasannya."]} eyebrow="Melayani" title="Daftar pesanan" desc="Perjalanan setiap pesanan: dicek, dimasak, diantar, lunas. Pesanan dari HP tamu bertanda ikon ponsel."
         actions={edit && <Button icon={<Plus size={17} />} onClick={() => { setTarget(""); setNewOrder(true); }}>Pesanan baru</Button>} />
-      <div className="mb-4 flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
-        <Segmented label="Tahap pesanan" value={tab} onChange={setTab} options={[
-          { value: "cek", label: "Perlu dicek", count: groups.cek.length }, { value: "jalan", label: "Berjalan", count: groups.jalan.length },
-          { value: "selesai", label: "Selesai", count: groups.selesai.length }, { value: "batal", label: "Dibatalkan", count: cancels.length }]} />
-        <label className="relative block md:w-72">
+      <div className="mb-4 flex flex-col gap-3 xl:flex-row xl:items-stretch">
+        <div role="tablist" aria-label="Tahap pesanan" className="grid flex-1 grid-cols-2 gap-2 lg:grid-cols-4">
+          {STAGES.map((st) => {
+            const n = st.v === "batal" ? cancels.length : groups[st.v].length;
+            const on = tab === st.v;
+            return (
+              <button key={st.v} type="button" role="tab" aria-selected={on} onClick={() => setTab(st.v)}
+                className={cx("flex items-center gap-3 rounded-[20px] p-3 text-left ring-1 transition-all", on ? "text-white shadow-[0_14px_28px_-16px_var(--c)] ring-transparent" : "bg-card ring-line hover:ring-line-2")}
+                style={{ ["--c" as any]: st.c[1], background: on ? `linear-gradient(135deg, ${st.c[0]}, ${st.c[1]})` : undefined }}>
+                <span className={cx("grid size-10 shrink-0 place-items-center rounded-2xl", on ? "bg-white/25" : "")} style={on ? undefined : { background: st.c[2], color: st.c[1] }}><st.I size={19} /></span>
+                <span className="min-w-0 flex-1"><span className={cx("block text-[0.8125rem] font-bold", on ? "text-white/90" : "text-ink-2")}>{st.label}</span><span className="block font-display text-[1.5rem] leading-none num">{n}</span></span>
+              </button>
+            );
+          })}
+        </div>
+        <label className="relative block md:w-72 md:self-end">
           <span className="sr-only">Cari pesanan</span>
           <Search size={17} className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-ink-3" />
-          <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Cari nomor, meja, nama, menu…" className="h-10 w-full rounded-md border border-line-2 bg-card pr-3 pl-9 text-[0.9rem] field-ring" />
+          <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Cari nomor, meja, nama, menu…" className="h-11 w-full rounded-full border border-line-2 bg-card pr-4 pl-9 text-[0.9rem] field-ring xl:h-full xl:min-h-[64px] xl:rounded-[20px]" />
         </label>
       </div>
       {tab === "cek" && !!groups.cek.length && <p className="mb-3 rounded-md bg-brass-soft px-3 py-2 text-[0.875rem] text-[#6d4b14]">Pastikan pesanan tamu masuk akal (jumlah, meja, catatan) sebelum diteruskan ke dapur. Pengaturan ini bisa dimatikan di Pengaturan.</p>}
@@ -114,28 +132,53 @@ export default function Orders() {
         </ul>
       ) : <Empty title="Tidak ada pembatalan hari ini" desc={q ? "Coba kata kunci lain." : "Item yang dibatalkan dari meja mana pun akan tampil di sini beserta alasannya."} />)
       : shown.length ? (
-        <ul className="grid grid-cols-[minmax(0,1fr)] gap-2">
+        <ul className="grid grid-cols-[minmax(0,1fr)] gap-3 xl:grid-cols-2">
           {shown.map((o) => {
             const b = bills.get(o.billId);
             const live = o.items.filter((i) => i.status !== "void");
             const served = live.filter((i) => i.status === "served").length;
             const total = live.reduce((a, i) => a + i.price * i.qty, 0);
+            const steps = [
+              { label: "Dicek", done: o.status !== "pending" },
+              { label: "Dimasak", done: live.some((i) => i.status !== "queued") },
+              { label: "Diantar", done: live.length > 0 && served === live.length },
+              { label: "Lunas", done: b?.status === "paid" },
+            ];
+            const guest = o.source === "guest";
             return (
-              <li key={o.id}>
-                <div className="flex flex-col gap-3 rounded-lg border border-line bg-card p-3.5 md:flex-row md:items-center">
-                  <button type="button" onClick={() => setOpenId(o.id)} className="flex min-w-0 flex-1 items-start gap-3 text-left">
-                    <span className="grid size-10 shrink-0 place-items-center rounded-md bg-paper-2 text-ink-2" title={o.source === "guest" ? "Dipesan tamu dari HP" : `Dicatat ${staffName(ws, o.createdBy)}`}>{o.source === "guest" ? <Smartphone size={18} /> : <User size={18} />}</span>
-                    <span className="min-w-0 flex-1">
-                      <span className="flex flex-wrap items-center gap-x-2"><span className="font-semibold">{b ? billPlace(ws, b) : "—"}</span><span className="font-mono text-[0.8125rem] text-ink-3">{o.no}</span><span className="text-[0.8125rem] text-ink-3">{time(o.createdAt)} · {ago(o.createdAt)}</span></span>
-                      <span className="mt-0.5 line-clamp-2 text-[0.875rem] text-ink-2">{(o.status === "rejected" ? o.items : live).map((i) => `${i.qty}× ${i.name}`).join(", ")}</span>
-                      {tab === "jalan" && <span className="mt-2 flex items-center gap-2"><span className="h-1.5 w-32 overflow-hidden rounded-full bg-paper-3"><span className="block h-full rounded-full bg-forest" style={{ width: `${(served / Math.max(1, live.length)) * 100}%` }} /></span><span className="text-[0.75rem] text-ink-3 num">{served}/{live.length} diantar</span></span>}
-                      {o.rejectReason && <span className="mt-1 block text-[0.8125rem] text-bad">Ditolak: {o.rejectReason}</span>}
-                      {o.status !== "rejected" && o.items.some((i) => i.status === "void") && <span className="mt-1.5 inline-flex items-center gap-1 rounded-full bg-bad-soft px-2 py-0.5 text-[0.75rem] font-semibold text-bad"><X size={12} />{o.items.filter((i) => i.status === "void").length} item dibatalkan</span>}
+              <li key={o.id} className="flex">
+                <div className="flex w-full flex-col overflow-hidden rounded-[22px] bg-card ring-1 ring-line transition-shadow hover:shadow-[0_18px_40px_-28px_rgba(30,70,30,.55)]">
+                  <button type="button" onClick={() => setOpenId(o.id)} className="flex flex-1 flex-col gap-3 p-4 text-left">
+                    <span className="flex items-start gap-3">
+                      <span className={cx("grid size-11 shrink-0 place-items-center rounded-2xl", guest ? "bg-[#fde3e8] text-[#c4475c]" : "bg-[#dcf5e3] text-[#137a4b]")} title={guest ? "Dipesan tamu dari HP" : `Dicatat ${staffName(ws, o.createdBy)}`}>{guest ? <Smartphone size={19} /> : <User size={19} />}</span>
+                      <span className="min-w-0 flex-1">
+                        <span className="block truncate font-display text-[1.15rem] leading-tight">{b ? billPlace(ws, b) : "—"}</span>
+                        <span className="mt-0.5 block text-[0.8125rem] text-ink-3"><span className="font-mono">{o.no}</span> · {time(o.createdAt)} · {ago(o.createdAt)}{guest ? " · dari HP tamu" : ""}</span>
+                      </span>
+                      <span className="shrink-0 rounded-full bg-paper-2 px-3 py-1 text-[0.875rem] font-bold num">{money(total)}</span>
                     </span>
-                    <span className="hidden font-semibold num md:block">{money(total)}</span>
+                    <span className="flex flex-wrap gap-1.5">
+                      {(o.status === "rejected" ? o.items : live).slice(0, 6).map((i) => <span key={i.id} className={cx("rounded-full px-2.5 py-1 text-[0.8125rem] font-semibold", i.status === "served" ? "bg-[#dcf5e3] text-[#137a4b]" : "bg-paper-2 text-ink-2")}>{i.qty}× {i.name}</span>)}
+                      {live.length > 6 && <span className="rounded-full bg-paper-2 px-2.5 py-1 text-[0.8125rem] text-ink-3">+{live.length - 6} lagi</span>}
+                    </span>
+                    {o.status !== "rejected" && (
+                      <span className="flex items-center" aria-label={`Tahap: ${steps.filter((x) => x.done).map((x) => x.label).join(", ") || "baru masuk"}`}>
+                        {steps.map((st, k) => (
+                          <span key={st.label} className={cx("flex items-center", k < steps.length - 1 && "flex-1")}>
+                            <span className="flex flex-col items-center gap-1">
+                              <span className={cx("grid size-6 place-items-center rounded-full text-white", st.done ? "bg-[linear-gradient(135deg,#5fcf4e,#17a463)]" : "bg-paper-3")}>{st.done && <Check size={13} strokeWidth={3} />}</span>
+                              <span className={cx("text-[0.72rem] font-semibold whitespace-nowrap", st.done ? "text-[#137a4b]" : "text-ink-3")}>{st.label}</span>
+                            </span>
+                            {k < steps.length - 1 && <span className={cx("mx-1 mb-5 h-[3px] flex-1 rounded-full", steps[k + 1].done ? "bg-[#5fcf4e]" : "bg-paper-3")} />}
+                          </span>
+                        ))}
+                      </span>
+                    )}
+                    {o.rejectReason && <span className="block text-[0.8125rem] text-bad">Ditolak: {o.rejectReason}</span>}
+                    {o.status !== "rejected" && o.items.some((i) => i.status === "void") && <span className="inline-flex w-fit items-center gap-1 rounded-full bg-bad-soft px-2 py-0.5 text-[0.75rem] font-semibold text-bad"><X size={12} />{o.items.filter((i) => i.status === "void").length} item dibatalkan</span>}
                   </button>
                   {tab === "cek" && edit && (
-                    <div className="flex gap-2 md:shrink-0">
+                    <div className="flex flex-wrap justify-end gap-2 border-t border-line bg-paper/50 px-4 py-3">
                       <Button size="sm" variant="danger" icon={<X size={15} />} onClick={() => setRejecting(o)}>Tolak</Button>
                       <Button size="sm" icon={<Check size={15} />} onClick={() => act({ type: "order/confirm", orderId: o.id } as any)}>Teruskan ke dapur</Button>
                     </div>

@@ -1,6 +1,7 @@
 import { createContext, forwardRef, useContext, useEffect, useId, useRef, useState, type ButtonHTMLAttributes, type InputHTMLAttributes, type ReactNode, type SelectHTMLAttributes, type TextareaHTMLAttributes } from "react";
 import { createPortal } from "react-dom";
-import { Link } from "react-router-dom";
+import { Link, useLocation } from "react-router-dom";
+import { NAV, TONE as TONES } from "../app/nav";
 import { X, Loader2, Minus, Plus, CheckCircle2, AlertTriangle, Info, XCircle, ChevronDown } from "lucide-react";
 import { cx } from "../lib/format";
 import { useToasts } from "../store/toast";
@@ -167,49 +168,53 @@ export function Badge({ tone = "neutral", children, dot, className }: { tone?: T
 }
 
 /* ---------- Kerangka halaman ---------- */
+/** Spanduk fitur: warna & ikon mengikuti bagian yang sedang dibuka (dari NAV), langkah "Cara pakai" ada di dalamnya. */
 export function PageHead({ eyebrow, title, desc, actions, how }: { eyebrow?: string; title: string; desc?: ReactNode; actions?: ReactNode; how?: string[] }) {
-  return (
-    <>
-      <header className="mb-5 flex flex-col gap-3 md:mb-6 md:flex-row md:items-end md:justify-between">
-        <div className="min-w-0">
-          {eyebrow && <p className="mb-2 inline-flex items-center gap-1.5 rounded-full bg-[linear-gradient(120deg,#e7f5d2,#fff1c9)] px-3 py-1 text-[0.75rem] font-extrabold tracking-wide text-forest uppercase dark:bg-[linear-gradient(120deg,#22301c,#2e2814)]"><span aria-hidden className="size-1.5 rounded-full bg-[#e4566e]" />{eyebrow}</p>}
-          <h1 className="text-[2rem] leading-[1.08] md:text-[2.5rem]">{title}</h1>
-          {desc && <p className="mt-2 max-w-[62ch] text-[0.9375rem] leading-relaxed text-ink-2">{desc}</p>}
-        </div>
-        {actions && <div className="flex flex-wrap gap-2 md:justify-end">{actions}</div>}
-      </header>
-      {how && <HowTo id={title} steps={how} />}
-    </>
-  );
-}
-
-/** Kotak "Cara pakai" bernomor di bawah judul halaman. Bisa diciutkan; pilihan diingat per halaman. */
-function HowTo({ id, steps }: { id: string; steps: string[] }) {
-  const key = `od:how:${id}`;
+  const { pathname } = useLocation();
+  const item = NAV.filter((n) => n.to !== "/app" && pathname.startsWith(n.to)).sort((a, b) => b.to.length - a.to.length)[0];
+  const [soft, ink, solid] = item ? TONES[item.area] : TONES.ruang;
+  const I = item?.icon;
+  const key = `od:how:${title}`;
   // terbuka di layar lebar; di HP tertutup dulu supaya isi halaman langsung terlihat. Pilihan pengguna diingat.
   const [open, setOpen] = useState(() => { try { const v = localStorage.getItem(key); return v ? v === "1" : !matchMedia("(max-width: 767px)").matches; } catch { return true; } });
   const toggle = () => { const n = !open; setOpen(n); try { localStorage.setItem(key, n ? "1" : "0"); } catch {} };
+  const group = eyebrow || (item ? GROUP_NAME[item.group] : undefined);
   return (
-    <section aria-label="Cara pakai halaman ini" className="mb-6 rounded-[20px] border border-dashed border-line-2 bg-card/50">
-      <button type="button" onClick={toggle} aria-expanded={open} className="flex w-full items-center gap-2.5 rounded-[20px] px-4 py-3 text-left transition-colors hover:bg-card/60">
-        <span className="grid size-7 shrink-0 place-items-center rounded-full bg-forest-soft text-forest"><Info size={15} /></span>
-        <span className="flex-1 font-display text-[1rem]">Cara pakai</span>
-        <span className="text-[0.8125rem] font-semibold text-ink-3">{open ? "Sembunyikan" : "Tampilkan"}</span>
-        <ChevronDown size={16} className={cx("text-ink-3 transition-transform duration-300", open && "rotate-180")} />
-      </button>
-      <div className={cx("grid transition-[grid-template-rows,visibility] duration-300 ease-out", open ? "visible grid-rows-[1fr]" : "invisible grid-rows-[0fr]")} aria-hidden={!open}>
-        <ol className="grid min-h-0 gap-x-6 gap-y-3 overflow-hidden px-4 md:grid-cols-3" style={{ paddingBottom: open ? 16 : 0 }}>
-          {steps.map((t, i) => (
-            <li key={i} className="flex gap-3 text-[0.875rem] leading-relaxed text-ink-2">
-              <span className="grid size-6 shrink-0 place-items-center rounded-full text-[0.75rem] font-extrabold text-white num" style={{ background: ["#1fa463", "#ef8a3c", "#4a7fd6", "#e4566e"][i % 4] }}>{i + 1}</span>
-              <span>{t}</span>
-            </li>
-          ))}
-        </ol>
+    <header className="page-banner relative mb-6 overflow-hidden rounded-[28px] ring-1 ring-line" style={{ ["--b-soft" as any]: soft, ["--b-ink" as any]: ink, ["--b-solid" as any]: solid }}>
+      {/* hiasan: ikon besar samar & daun */}
+      {I && <I aria-hidden size={180} strokeWidth={1.1} className="pointer-events-none absolute -top-6 -right-6 opacity-[0.09] max-md:hidden" style={{ color: ink }} />}
+      <svg aria-hidden viewBox="0 0 120 60" className="pointer-events-none absolute -bottom-3 left-[38%] w-40 opacity-[0.16] max-md:hidden" style={{ color: solid }}><path fill="currentColor" d="M10 50 C 30 10, 70 5, 110 20 C 80 25, 50 35, 10 50 Z" /><path fill="currentColor" d="M40 58 C 55 40, 80 35, 100 42 C 85 48, 60 52, 40 58 Z" /></svg>
+      <div className="relative flex flex-col gap-4 p-5 md:flex-row md:items-center md:justify-between md:p-6">
+        <div className="flex min-w-0 items-start gap-4">
+          {I && <span className="grid size-14 shrink-0 place-items-center rounded-[20px] text-white shadow-[0_12px_24px_-12px_var(--b-solid)] max-sm:size-12" style={{ background: `linear-gradient(135deg, ${solid}, ${ink})` }}><I size={26} strokeWidth={2} /></span>}
+          <div className="min-w-0">
+            {group && <p className="text-[0.8125rem] font-extrabold" style={{ color: ink }}>{group}</p>}
+            <h1 className="text-[1.9rem] leading-[1.1] md:text-[2.3rem]">{title}</h1>
+            {desc && <p className="mt-1.5 max-w-[64ch] text-[0.9375rem] leading-relaxed text-ink-2">{desc}</p>}
+          </div>
+        </div>
+        {(actions || how) && <div className="flex shrink-0 flex-wrap items-center gap-2 md:justify-end">
+          {how && <button type="button" onClick={toggle} aria-expanded={open} className="inline-flex h-11 items-center gap-1.5 rounded-full bg-card/80 px-4 text-[0.875rem] font-semibold text-ink-2 ring-1 ring-line transition-colors hover:bg-card hover:text-ink">
+            <Info size={16} style={{ color: ink }} />Cara pakai<ChevronDown size={15} className={cx("transition-transform duration-300", open && "rotate-180")} /></button>}
+          {actions}
+        </div>}
       </div>
-    </section>
+      {how && (
+        <div className={cx("relative grid transition-[grid-template-rows,visibility] duration-300 ease-out", open ? "visible grid-rows-[1fr]" : "invisible grid-rows-[0fr]")} aria-hidden={!open}>
+          <ol aria-label="Cara pakai halaman ini" className="grid min-h-0 gap-2 overflow-hidden px-5 md:grid-cols-3 md:px-6" style={{ paddingBottom: open ? 20 : 0 }}>
+            {how.map((t, i) => (
+              <li key={i} className="flex gap-3 rounded-2xl bg-card/75 px-3.5 py-3 text-[0.875rem] leading-relaxed text-ink-2 ring-1 ring-line/70">
+                <span className="grid size-7 shrink-0 place-items-center rounded-full text-[0.8125rem] font-extrabold text-white num" style={{ background: i === 0 ? solid : i === 1 ? "#f2a93b" : "#e0566e" }}>{i + 1}</span>
+                <span>{t}</span>
+              </li>
+            ))}
+          </ol>
+        </div>
+      )}
+    </header>
   );
 }
+const GROUP_NAME: Record<string, string> = { ruang: "Ringkasan", layan: "Layanan", usaha: "Usaha", tamu: "Tamu & promosi", lain: "Pengelolaan" };
 
 export function Card({ children, className, pad = true, as: As = "section" }: { children: ReactNode; className?: string; pad?: boolean; as?: any }) {
   return <As className={cx("card", pad && "p-4 md:p-5", className)}>{children}</As>;

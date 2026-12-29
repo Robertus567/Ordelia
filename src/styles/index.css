@@ -338,3 +338,16 @@ html.dark .icon-tile:not(.is-on) { background: color-mix(in oklab, var(--tile-in
 .stub::before { content: ""; position: absolute; left: -6px; top: 50%; width: 12px; height: 12px; margin-top: -6px; border-radius: 50%; background: var(--color-paper); box-shadow: inset -1px 0 0 var(--color-line); }
 .nota::before { content: ""; position: absolute; left: 0; right: 0; top: -1px; height: 10px; background: radial-gradient(circle at 8px 0, var(--color-paper) 6px, transparent 6.5px) 0 0 / 16px 10px repeat-x; border-radius: var(--radius-lg) var(--radius-lg) 0 0; }
 .panel-scroll .stub::before, .panel-scroll .nota::before { background-color: var(--color-paper); }
+
+/* spanduk judul halaman fitur (PageHead) */
+.page-banner {
+  background:
+    radial-gradient(circle at 96% 8%, color-mix(in oklab, var(--b-solid) 26%, transparent), transparent 38%),
+    radial-gradient(circle at 0% 100%, color-mix(in oklab, var(--b-solid) 14%, transparent), transparent 40%),
+    linear-gradient(120deg, var(--b-soft) 0%, #fffdf7 58%, #fff8e2 100%);
+}
+html.dark .page-banner {
+  background:
+    radial-gradient(circle at 96% 8%, color-mix(in oklab, var(--b-solid) 22%, transparent), transparent 38%),
+    linear-gradient(120deg, color-mix(in oklab, var(--b-solid) 14%, #192017) 0%, #192017 60%, #1f2716 100%);
+}

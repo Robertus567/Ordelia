@@ -266,9 +266,9 @@ export function Shell() {
             <Link to="/app" className="lg:hidden" aria-label="Ke denah kedai"><LogoMark size={34} /></Link>
             <div className="min-w-0 flex-1">
               {!immersive && <>
-                <p className="hidden truncate font-display text-[1.05rem] leading-tight min-[420px]:block">{current && current.area !== "ruang" ? current.label : `${greeting(now)}, ${firstName(me.name)}`}</p>
-                {/* keterangan hanya muncul bila ruangnya cukup, supaya tidak pernah terpotong */}
-                <p className="hidden text-[0.75rem] whitespace-nowrap text-ink-3 xl:block">{current?.hint}</p>
+                {/* judul fitur sudah ada di spanduk halaman; bilah atas cukup sapaan & nama kedai */}
+                <p className="hidden truncate font-display text-[1.05rem] leading-tight min-[420px]:block">{greeting(now)}, {firstName(me.name)}</p>
+                <p className="hidden truncate text-[0.75rem] font-semibold text-[#137a4b] sm:block">{ws.settings.name}{current && current.area !== "ruang" ? ` · ${current.label}` : ""}</p>
               </>}
               {/* di ruang 3D, sapaan tampil di kartu judul milik halaman Denah (tidak dobel/bertumpuk) */}
             </div>
