@@ -139,7 +139,7 @@ function Hall({ night, xmas }: { night: boolean; xmas: boolean }) {
     return out;
   }, []);
   // atap kaca melengkung: setengah tabung sepanjang x, rusuk melengkung tiap 4 m
-  const roof = useMemo(() => new THREE.CylinderGeometry(18, 18, 56, 28, 1, true, -Math.PI / 2, Math.PI).rotateZ(Math.PI / 2), []);
+  const roof = useMemo(() => new THREE.CylinderGeometry(18, 18, 56, 28, 1, true, 0, Math.PI).rotateZ(Math.PI / 2), []);
   const rib = useMemo(() => new THREE.TorusGeometry(18, 0.12, 6, 28, Math.PI), []);
   return (
     <group>
