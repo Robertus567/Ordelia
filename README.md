@@ -4,6 +4,8 @@
 
 > ITC 9.0 · Kategori Mahasiswa Full-Stack · Sektor Digitalisasi UMKM
 
+**Coba langsung:** https://ordelia.vercel.app (tombol **Coba sekarang** membuka kedai contoh tanpa daftar)
+
 ## Masalah yang diselesaikan
 
 Rumah makan kecil biasanya mencatat pesanan di kertas, menghitung stok dengan ingatan, dan kehilangan pelanggan karena tidak punya cara sederhana untuk membuat mereka kembali. Ordelia menyatukan alurnya: pesanan dari meja atau HP tamu langsung masuk dapur, bahan di gudang berkurang sesuai takaran, pembayaran masuk buku kas, lalu poin member dihitung otomatis.
@@ -80,6 +82,17 @@ Kedai contoh **Le Calme** berisi data lengkap (menu, pesanan berjalan, stok, buk
 | Pelanggan (member) | nathania@contoh.id |
 
 Tanpa akun, tombol **Coba sekarang** di halaman utama langsung membuka kedai contoh sebagai pemilik.
+
+## Aset & lisensi
+
+- Semua model 3D (kedai, karakter, kota, skuter, pasar swalayan) dibangun langsung dari kode di `src/world/` dengan bentuk dasar three.js; teksturnya (kayu, ubin, wallpaper, papan menu, cetakan botani) digambar lewat canvas saat aplikasi berjalan. Tidak ada file model atau gambar dari luar.
+- Logo dan favicon dibuat tim (`public/favicon.svg`, `src/ui/Logo.tsx`).
+- Font dari Fontsource (lisensi SIL Open Font License), ikon dari Lucide (lisensi ISC).
+- Pustaka pihak ketiga tercantum di `package.json` beserta lisensinya masing-masing.
+
+## Penggunaan AI dalam pengembangan
+
+Sesuai ketentuan ITC 9.0, tim memakai asisten AI untuk membantu menulis sebagian kode dan teks. Seluruh hasilnya ditinjau, diubah, dan diuji oleh tim, dan setiap anggota memahami serta dapat menjelaskan kode dan keputusan desainnya. Penggunaan ini juga dicantumkan di proposal. Di dalam aplikasi, fitur asisten (catatan harian dan saran belanja) memakai Google Gemini API.
 
 ## Struktur folder
 
