@@ -148,10 +148,10 @@ export default function Room({ panel = false }: { panel?: boolean }) {
   });
 
   const busy = scene === "trip" || flash;
-  const bg = night ? "radial-gradient(120% 90% at 50% 8%, #3a1a2a 0%, #1c0d16 55%, #0b0609 100%)" : "radial-gradient(120% 95% at 50% 10%, #fbfcf6 0%, #efdfca 55%, #cdb090 100%)";
+  const bg = night ? "radial-gradient(120% 90% at 50% 8%, #1d5a57 0%, #0f3433 55%, #071a1a 100%)" : "radial-gradient(120% 95% at 50% 10%, #fbfdf4 0%, #e2f3e2 55%, #b4dcc3 100%)";
 
   return (
-    <div className="relative h-[calc(100dvh-64px)] overflow-hidden lg:h-dvh" style={{ background: scene === "inside" && walk === "off" ? bg : "#120a10" }}>
+    <div className="relative h-[calc(100dvh-64px)] overflow-hidden lg:h-dvh" style={{ background: scene === "inside" && walk === "off" ? bg : "#0c201d" }}>
       {gl ? (
         <Suspense fallback={<Loading night={night} />}>
           <World className="!absolute inset-0" ws={ws} viewer={me.role} floorId={floor.id} scene={scene} walk={walk} quality={mobile ? "low" : "high"}
@@ -236,7 +236,7 @@ export default function Room({ panel = false }: { panel?: boolean }) {
       )}
       {(scene === "trip" || flash) && (
         <button type="button" onClick={() => { const to = trip?.to ?? (scene === "market" ? "inside" : "market"); timers.current.forEach(clearTimeout); arrive(to); }}
-          className="absolute right-5 bottom-6 z-[60] inline-flex h-10 items-center gap-1.5 rounded-full bg-white/90 px-4 text-[0.875rem] font-semibold text-[#231c17] shadow-lg hover:bg-white">Lewati<ArrowRight size={15} /></button>
+          className="absolute right-5 bottom-6 z-[60] inline-flex h-10 items-center gap-1.5 rounded-full bg-white/90 px-4 text-[0.875rem] font-semibold text-[#0f2a27] shadow-lg hover:bg-white">Lewati<ArrowRight size={15} /></button>
       )}
       {scene === "market" && !busy && <MarketHud ws={ws} canBuy={canShopRole(me.role)} onBack={() => go("inside")}
         focus={mFocus} onFocus={setMFocus} />}

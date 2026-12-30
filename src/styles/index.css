@@ -351,3 +351,7 @@ html.dark .page-banner {
     radial-gradient(circle at 96% 8%, color-mix(in oklab, var(--b-solid) 22%, transparent), transparent 38%),
     linear-gradient(120deg, color-mix(in oklab, var(--b-solid) 14%, #192017) 0%, #192017 60%, #1f2716 100%);
 }
+
+/* Situs profil: sorotan "stabilo" kuning-hijau yang menyapu di belakang teks saat disorot. */
+.od-mark { background-image: linear-gradient(120deg, rgba(255, 217, 119, .85), rgba(95, 207, 78, .45)); background-repeat: no-repeat; background-size: 0% 42%; background-position: 0 88%; transition: background-size .35s cubic-bezier(.22, 1, .36, 1), color .2s; }
+@media (hover: hover) { .od-nav:hover .od-mark, a.od-mark:hover { background-size: 100% 42%; } }

@@ -1,177 +1,351 @@
-import { Suspense, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { Children, cloneElement, isValidElement, Suspense, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Canvas, useFrame } from "@react-three/fiber";
 import * as THREE from "three";
-import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
 import { hasWebGL, isMobile } from "../world/env";
 
-/* Model 3D kecil untuk halaman profil. Semuanya dibangun dari bentuk dasar (tanpa file model)
-   supaya ringan; kanvas hanya berjalan saat terlihat di layar. */
+/* Model 3D halaman profil Ordelia: "pulau kebun". Setiap benda berdiri di atas pulau rumput kecil yang melayang,
+   diwarnai dengan shading kartun (tiga tingkat terang) dan garis tepi gelap: tanpa logam, tanpa emas.
+   Semua dibangun dari bentuk dasar (tanpa file model); kanvas hanya berjalan saat terlihat di layar. */
 
-export type ModelKind = "dish" | "register" | "cart" | "phone" | "pot" | "bistro" | "ledger" | "globe" | "bell" | "box";
+export type ModelKind = "kedai" | "qr" | "wajan" | "nampan" | "tablet" | "peti" | "keranjang" | "buku" | "layar" | "tunas" | "pager";
 
-const GOLD = "#d9b46c", BORD = "#7a1f3a", CREAM = "#fbf1e2", NOIR = "#2a1219";
+const C = {
+  leaf: "#5fcf4e", grass: "#7ed957", grass2: "#4fb84a", soil: "#c98d5e", soil2: "#a86d43",
+  green: "#17a463", teal: "#0b8580", pink: "#f49aa8", rose: "#e0566e", butter: "#ffd977", amber: "#f2a93b",
+  cream: "#fffaf0", ink: "#1f3a2c", sky: "#8fd3f4", lilac: "#c7b6f5",
+};
 
-function Float({ children, speed = 1, amp = 0.08, spin = 0.25 }: { children: ReactNode; speed?: number; amp?: number; spin?: number }) {
+/** Gradasi tiga anak tangga untuk MeshToonMaterial. */
+let RAMP: THREE.DataTexture | null = null;
+function ramp() {
+  if (RAMP) return RAMP;
+  const d = new Uint8Array([90, 90, 90, 255, 175, 175, 175, 255, 255, 255, 255, 255]);
+  RAMP = new THREE.DataTexture(d, 3, 1, THREE.RGBAFormat);
+  RAMP.minFilter = RAMP.magFilter = THREE.NearestFilter;
+  RAMP.needsUpdate = true;
+  return RAMP;
+}
+const T = ({ c, e, o }: { c: string; e?: string; o?: number }) => (
+  <meshToonMaterial color={c} gradientMap={ramp()} emissive={e || "#000"} emissiveIntensity={e ? 0.9 : 0} transparent={o != null} opacity={o ?? 1} />
+);
+/** Garis tepi kartun: salinan sedikit lebih besar, sisi belakang, warna tinta. */
+function Ink({ children, s = 1.045 }: { children: ReactNode; s?: number }) {
+  return <>{Children.map(children, (c) => isValidElement(c) ? cloneElement(c as React.ReactElement<{ scale?: number }>, { scale: s }) : c)}</>;
+}
+const INK = <meshBasicMaterial color={C.ink} side={THREE.BackSide} />;
+
+/** Pulau rumput melayang: tempat setiap model berdiri. */
+function Island({ r = 1.45, children, flowers = true }: { r?: number; children?: ReactNode; flowers?: boolean }) {
+  const bits = useMemo(() => Array.from({ length: 9 }, (_, i) => { const a = i * 2.39 + 0.4, d = r * (0.72 + ((i * 37) % 20) / 100); return [Math.cos(a) * d, Math.sin(a) * d, i] as const; }), [r]);
+  return (
+    <group>
+      <mesh position={[0, -0.11, 0]}><cylinderGeometry args={[r, r * 0.97, 0.22, 40]} /><T c={C.grass} /></mesh>
+      <Ink s={1.025}><mesh position={[0, -0.11, 0]}><cylinderGeometry args={[r, r * 0.97, 0.22, 40]} />{INK}</mesh></Ink>
+      <mesh position={[0, -0.25, 0]}><cylinderGeometry args={[r * 0.97, r * 0.9, 0.08, 40]} /><T c={C.grass2} /></mesh>
+      <mesh position={[0, -0.72, 0]}><cylinderGeometry args={[r * 0.9, r * 0.22, 0.86, 9]} /><T c={C.soil} /></mesh>
+      <mesh position={[0, -0.6, 0]}><cylinderGeometry args={[r * 0.74, r * 0.62, 0.05, 9]} /><T c={C.soil2} /></mesh>
+      <mesh position={[0.2, -1.22, 0.1]}><coneGeometry args={[0.12, 0.3, 6]} /><T c={C.soil2} /></mesh>
+      {flowers && bits.map(([x, z, i]) => i % 3 === 0
+        ? <group key={i} position={[x, 0, z]}><mesh position={[0, 0.06, 0]}><sphereGeometry args={[0.07, 10, 8]} /><T c={i % 2 ? C.pink : C.butter} /></mesh><mesh position={[0, 0.06, 0]}><sphereGeometry args={[0.03, 8, 6]} /><T c={C.cream} /></mesh></group>
+        : <mesh key={i} position={[x, 0.07, z]} rotation-z={(i % 4) * 0.2}><coneGeometry args={[0.05, 0.18, 5]} /><T c={C.grass2} /></mesh>)}
+      {children}
+    </group>
+  );
+}
+
+/** Ayunan pelan: bergoyang kiri-kanan (bukan berputar penuh), condong ke arah kursor. */
+function Sway({ children, speed = 1 }: { children: ReactNode; speed?: number }) {
   const g = useRef<THREE.Group>(null);
   useFrame(({ clock, pointer }) => {
     const t = clock.elapsedTime * speed;
     if (!g.current) return;
-    g.current.position.y = Math.sin(t) * amp;
-    g.current.rotation.y = t * spin * 0.6 + pointer.x * 0.35;
-    g.current.rotation.x = -pointer.y * 0.12;
+    g.current.position.y = Math.sin(t * 1.1) * 0.06;
+    g.current.rotation.y = -0.5 + Math.sin(t * 0.45) * 0.55 + pointer.x * 0.3;
+    g.current.rotation.x = -pointer.y * 0.1;
   });
   return <group ref={g}>{children}</group>;
 }
-const M = ({ c, r = 0.5, m = 0, e }: { c: string; r?: number; m?: number; e?: string }) => <meshStandardMaterial color={c} roughness={r} metalness={m} emissive={e || "#000"} emissiveIntensity={e ? 0.6 : 0} />;
 
-function Dish() {
-  const lid = useRef<THREE.Group>(null);
-  useFrame(({ clock }) => { if (lid.current) lid.current.position.y = 0.12 + (Math.sin(clock.elapsedTime * 1.3) * 0.5 + 0.5) * 0.6; });
-  return (
-    <group position={[0, -0.7, 0]} scale={0.85}>
-      <mesh position={[0, 0.02, 0]}><cylinderGeometry args={[1.25, 1.05, 0.1, 48]} /><M c="#fffaf2" r={0.25} /></mesh>
-      <mesh position={[0, 0.08, 0]} rotation-x={Math.PI / 2}><torusGeometry args={[1.12, 0.03, 8, 64]} /><M c={GOLD} r={0.25} m={0.8} /></mesh>
-      <mesh position={[-0.25, 0.12, 0.05]} scale={[1, 0.7, 1]}><sphereGeometry args={[0.48, 24, 16, 0, Math.PI * 2, 0, Math.PI / 2]} /><M c="#fbfaf6" r={0.8} /></mesh>
-      {[[0.45, 0.25, 0.2], [0.62, 0.22, -0.15], [0.3, 0.24, -0.35], [0.55, 0.32, 0.02]].map((p, i) => <mesh key={i} position={p as any} rotation={[i, i * 2, 0]}><boxGeometry args={[0.22, 0.17, 0.2]} /><M c="#5a2a14" r={0.7} /></mesh>)}
-      <mesh position={[-0.15, 0.17, 0.62]}><sphereGeometry args={[0.1, 16, 12]} /><M c="#c8202f" r={0.3} /></mesh>
-      <mesh position={[-0.65, 0.12, 0.45]} rotation={[0.2, 0.6, 0]} scale={[1, 0.25, 0.5]}><sphereGeometry args={[0.22, 16, 10]} /><M c="#3f8a3a" r={0.5} /></mesh>
-      <group ref={lid}>
-        <mesh><sphereGeometry args={[1.05, 48, 24, 0, Math.PI * 2, 0, Math.PI / 2]} /><M c={GOLD} r={0.18} m={0.95} /></mesh>
-        <mesh position={[0, 1.1, 0]}><sphereGeometry args={[0.12, 20, 14]} /><M c={GOLD} r={0.15} m={1} /></mesh>
-      </group>
-    </group>
-  );
-}
-function Register() {
-  const drawer = useRef<THREE.Mesh>(null);
-  useFrame(({ clock }) => { if (drawer.current) drawer.current.position.z = 0.55 + (Math.sin(clock.elapsedTime * 1.4) * 0.5 + 0.5) * 0.35; });
-  return (
-    <group position={[0, -0.5, 0]} rotation-y={-0.4}>
-      <mesh position={[0, 0.25, 0]}><boxGeometry args={[1.8, 0.5, 1.1]} /><M c={BORD} r={0.35} /></mesh>
-      <mesh ref={drawer} position={[0, 0.12, 0.55]}><boxGeometry args={[1.5, 0.2, 0.3]} /><M c={GOLD} r={0.2} m={0.8} /></mesh>
-      <mesh position={[0, 0.62, -0.05]} rotation-x={-0.35}><boxGeometry args={[1.6, 0.28, 0.85]} /><M c={NOIR} r={0.5} /></mesh>
-      {Array.from({ length: 12 }, (_, i) => <mesh key={i} position={[-0.55 + (i % 4) * 0.37, 0.8 - Math.floor(i / 4) * 0.08, -0.15 + Math.floor(i / 4) * 0.2]} rotation-x={-0.35}><boxGeometry args={[0.26, 0.06, 0.14]} /><M c={i === 11 ? "#d94a5f" : CREAM} r={0.4} /></mesh>)}
-      <mesh position={[0, 1.25, -0.4]}><boxGeometry args={[1.1, 0.62, 0.08]} /><M c={NOIR} r={0.3} /></mesh>
-      <mesh position={[0, 1.25, -0.355]}><planeGeometry args={[0.98, 0.5]} /><M c="#2d6b5a" e="#4fd1a6" /></mesh>
-      <mesh position={[0, 0.85, -0.4]}><cylinderGeometry args={[0.05, 0.05, 0.4]} /><M c={GOLD} m={0.8} r={0.2} /></mesh>
-      <mesh position={[0.7, 0.75, 0.35]} rotation={[-0.5, 0, 0.1]}><boxGeometry args={[0.3, 0.02, 0.6]} /><M c="#fff" r={0.9} /></mesh>
-    </group>
-  );
-}
-function Cart() {
-  const items = useMemo(() => [["#e2483d", 0.18], ["#f2b33d", 0.16], ["#4f9a46", 0.2], ["#f6e7c8", 0.15], ["#8c4bb0", 0.14], ["#ff8a3d", 0.17]] as const, []);
-  return (
-    <group position={[0, -0.45, 0]} rotation-y={-0.5}>
-      <mesh position={[0, 0.55, 0]}><boxGeometry args={[1.7, 0.75, 1.05]} /><meshStandardMaterial color={BORD} roughness={0.4} transparent opacity={0.92} /></mesh>
-      <mesh position={[0, 0.94, 0]}><boxGeometry args={[1.78, 0.06, 1.12]} /><M c={GOLD} m={0.8} r={0.25} /></mesh>
-      {items.map(([c, r], i) => <mesh key={i} position={[-0.55 + (i % 3) * 0.55, 1.05 + Math.floor(i / 3) * 0.12, -0.2 + Math.floor(i / 3) * 0.35]}><sphereGeometry args={[r * 1.4, 18, 14]} /><M c={c} r={0.45} /></mesh>)}
-      <mesh position={[0.25, 1.15, -0.25]}><boxGeometry args={[0.35, 0.5, 0.22]} /><M c="#f7f1e4" r={0.6} /></mesh>
-      <mesh position={[1.0, 1.05, 0]} rotation-z={0.5}><cylinderGeometry args={[0.04, 0.04, 1.1]} /><M c={GOLD} m={0.8} r={0.2} /></mesh>
-      {[[-0.65, 0.42], [0.65, 0.42], [-0.65, -0.42], [0.65, -0.42]].map(([x, z], i) => <mesh key={i} position={[x, 0.1, z]} rotation-x={Math.PI / 2}><torusGeometry args={[0.1, 0.05, 8, 20]} /><M c={NOIR} /></mesh>)}
-    </group>
-  );
-}
-function Phone() {
-  const tex = useMemo(() => {
-    const c = document.createElement("canvas"); c.width = 256; c.height = 512; const g = c.getContext("2d")!;
-    const gr = g.createLinearGradient(0, 0, 0, 512); gr.addColorStop(0, "#fbf1e2"); gr.addColorStop(1, "#f3e4d5"); g.fillStyle = gr; g.fillRect(0, 0, 256, 512);
-    g.fillStyle = BORD; g.fillRect(0, 0, 256, 70); g.fillStyle = "#fff"; g.font = "600 26px serif"; g.fillText("Menu · Meja A3", 22, 46);
-    const cols = ["#f4c9cf", "#f6e1b4", "#cfe5d4", "#d6dcf3"];
-    for (let i = 0; i < 4; i++) { g.fillStyle = "#fff"; g.fillRect(16, 88 + i * 92, 224, 80); g.fillStyle = cols[i]; g.beginPath(); g.arc(56, 128 + i * 92, 26, 0, 7); g.fill(); g.fillStyle = "#2a1219"; g.fillRect(96, 110 + i * 92, 110, 12); g.fillStyle = "#a6354f"; g.fillRect(96, 134 + i * 92, 60, 10); }
-    g.fillStyle = BORD; g.fillRect(16, 460, 224, 38); g.fillStyle = "#fff"; g.font = "600 18px sans-serif"; g.fillText("Kirim pesanan", 70, 485);
+/** Kanvas bertekstur sederhana untuk layar & kertas. */
+function useTex(w: number, h: number, draw: (g: CanvasRenderingContext2D) => void) {
+  return useMemo(() => {
+    const c = document.createElement("canvas"); c.width = w; c.height = h;
+    draw(c.getContext("2d")!);
     const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
-  return (
-    <group rotation={[0.1, -0.35, 0.05]}>
-      <mesh><boxGeometry args={[1.05, 2.1, 0.1]} /><M c={NOIR} r={0.25} m={0.5} /></mesh>
-      <mesh position={[0, 0, 0.051]}><planeGeometry args={[0.95, 1.95]} /><meshBasicMaterial map={tex} toneMapped={false} /></mesh>
-      <mesh position={[0.95, -0.6, -0.3]} rotation={[0, 0.5, 0]}><boxGeometry args={[0.55, 0.55, 0.04]} /><M c="#fff" r={0.8} /></mesh>
-      {Array.from({ length: 9 }, (_, i) => <mesh key={i} position={[0.8 + (i % 3) * 0.14, -0.46 - Math.floor(i / 3) * 0.14, -0.2]} rotation-y={0.5}><boxGeometry args={[0.1, 0.1, 0.02]} /><M c={(i * 7) % 3 ? NOIR : "#fff"} /></mesh>)}
-    </group>
-  );
 }
-function Pot() {
-  const steam = useRef<THREE.Group>(null);
-  useFrame(({ clock }) => { steam.current?.children.forEach((m, i) => { const t = (clock.elapsedTime * 0.5 + i / 5) % 1; m.position.y = 0.8 + t * 1.3; m.scale.setScalar(0.15 + t * 0.35); ((m as THREE.Mesh).material as THREE.MeshStandardMaterial).opacity = (1 - t) * 0.55; }); });
+const rr = (g: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, r: number) => { g.beginPath(); g.roundRect(x, y, w, h, r); g.fill(); };
+
+/* ---------------- model ---------------- */
+
+function Kedai() {
+  const smoke = useRef<THREE.Group>(null);
+  useFrame(({ clock }) => smoke.current?.children.forEach((m, i) => { const t = (clock.elapsedTime * 0.4 + i / 3) % 1; m.position.y = 1.65 + t * 0.7; m.scale.setScalar(0.08 + t * 0.12); }));
   return (
-    <group position={[0, -0.5, 0]}>
-      <mesh position={[0, 0.4, 0]}><cylinderGeometry args={[0.9, 0.8, 0.8, 40, 1, true]} /><meshStandardMaterial color="#c9ccd1" metalness={0.9} roughness={0.25} side={THREE.DoubleSide} /></mesh>
-      <mesh position={[0, 0.72, 0]} rotation-x={-Math.PI / 2}><circleGeometry args={[0.86, 40]} /><M c="#b5531f" r={0.4} /></mesh>
-      {[[-0.3, 0.1], [0.25, -0.2], [0.1, 0.35]].map(([x, z], i) => <mesh key={i} position={[x, 0.76, z]}><sphereGeometry args={[0.1, 12, 10]} /><M c={i === 1 ? "#e9d25a" : "#7b3a1a"} /></mesh>)}
-      {[-1, 1].map((s) => <mesh key={s} position={[s * 1.0, 0.6, 0]} rotation-z={Math.PI / 2}><torusGeometry args={[0.13, 0.04, 8, 20, Math.PI]} /><M c={GOLD} m={0.8} r={0.2} /></mesh>)}
-      <group ref={steam}>{Array.from({ length: 5 }, (_, i) => <mesh key={i} position={[Math.sin(i * 2) * 0.3, 1, Math.cos(i * 2) * 0.2]}><sphereGeometry args={[1, 12, 10]} /><meshStandardMaterial color="#fff" transparent opacity={0.4} depthWrite={false} /></mesh>)}</group>
-      <mesh position={[0, -0.02, 0]}><cylinderGeometry args={[1.15, 1.2, 0.08, 6]} /><M c={NOIR} /></mesh>
-    </group>
-  );
-}
-function Bistro() {
-  return (
-    <group position={[0, -0.9, 0]} rotation-y={-0.45} scale={0.9}>
-      <mesh position={[0, 0.9, 0]}><boxGeometry args={[2.4, 1.8, 1.4]} /><M c="#f4e6d6" r={0.8} /></mesh>
-      <mesh position={[0, 1.88, 0]}><boxGeometry args={[2.55, 0.16, 1.55]} /><M c={BORD} /></mesh>
-      {Array.from({ length: 8 }, (_, i) => <mesh key={i} position={[-1.05 + i * 0.3, 1.45, 0.95]} rotation-x={0.45}><boxGeometry args={[0.3, 0.05, 0.6]} /><M c={i % 2 ? CREAM : "#a6354f"} r={0.6} /></mesh>)}
-      <mesh position={[0, 0.65, 0.71]}><planeGeometry args={[0.6, 1.1]} /><M c="#3a1520" e="#ffb86b" /></mesh>
-      {[-0.75, 0.75].map((x) => <mesh key={x} position={[x, 0.85, 0.71]}><planeGeometry args={[0.5, 0.6]} /><M c="#ffd99a" e="#ffc773" /></mesh>)}
-      <mesh position={[0, 1.65, 0.72]}><planeGeometry args={[1.3, 0.22]} /><M c={NOIR} /></mesh>
-      {[-0.5, 0, 0.5].map((x) => <mesh key={x} position={[x, 1.65, 0.73]}><planeGeometry args={[0.32, 0.08]} /><M c={GOLD} e="#b48640" /></mesh>)}
-      {[-1.4, 1.4].map((x) => <group key={x} position={[x, 0, 1.1]}><mesh position={[0, 0.3, 0]}><cylinderGeometry args={[0.2, 0.15, 0.4, 12]} /><M c={NOIR} /></mesh><mesh position={[0, 0.7, 0]}><sphereGeometry args={[0.3, 14, 12]} /><M c="#3f7d3a" /></mesh></group>)}
-      <mesh position={[0, -0.02, 0.4]}><boxGeometry args={[3.4, 0.04, 2.6]} /><M c="#e6d6c2" /></mesh>
-    </group>
-  );
-}
-function Ledger() {
-  const bars = [0.5, 0.8, 0.65, 1.1, 0.9, 1.35];
-  return (
-    <group position={[0, -0.7, 0]} rotation={[0.25, -0.5, 0]}>
-      <mesh><boxGeometry args={[2.4, 0.08, 1.6]} /><M c={CREAM} r={0.7} /></mesh>
-      {bars.map((h, i) => <mesh key={i} position={[-0.95 + i * 0.38, h / 2 + 0.04, 0]}><boxGeometry args={[0.24, h, 0.24]} /><M c={i === 5 ? GOLD : i % 2 ? "#a6354f" : BORD} m={i === 5 ? 0.8 : 0} r={0.35} /></mesh>)}
-      {[0, 1, 2].map((i) => <mesh key={i} position={[0.9 - i * 0.12, 0.08 + i * 0.07, 0.55]} rotation-x={Math.PI / 2}><cylinderGeometry args={[0.2, 0.2, 0.06, 28]} /><M c={GOLD} m={0.95} r={0.2} /></mesh>)}
-    </group>
-  );
-}
-function Globe() {
-  return (
-    <group>
-      <mesh><sphereGeometry args={[1, 40, 28]} /><meshStandardMaterial color="#fff1c9" roughness={0.6} /></mesh>
-      <mesh><sphereGeometry args={[1.01, 18, 12]} /><meshStandardMaterial color={BORD} wireframe /></mesh>
-      <mesh rotation-x={Math.PI / 2}><torusGeometry args={[1.25, 0.03, 8, 64]} /><M c={GOLD} m={0.9} r={0.2} /></mesh>
-      <mesh position={[0.55, 0.6, 0.65]}><boxGeometry args={[0.7, 0.45, 0.05]} /><M c="#fff" r={0.5} /></mesh>
-      <mesh position={[0.55, 0.68, 0.68]}><planeGeometry args={[0.6, 0.08]} /><M c={BORD} /></mesh>
-    </group>
-  );
-}
-function Bell() {
-  const g = useRef<THREE.Group>(null);
-  useFrame(({ clock }) => { if (g.current) g.current.rotation.z = Math.sin(clock.elapsedTime * 5) * 0.12 * Math.max(0, Math.sin(clock.elapsedTime * 0.8)); });
-  return (
-    <group position={[0, -0.4, 0]}>
-      <mesh position={[0, 0.02, 0]}><cylinderGeometry args={[1.1, 1.15, 0.12, 48]} /><M c={NOIR} r={0.3} /></mesh>
-      <group ref={g}>
-        <mesh position={[0, 0.12, 0]}><sphereGeometry args={[0.9, 48, 24, 0, Math.PI * 2, 0, Math.PI / 2]} /><M c={GOLD} m={0.95} r={0.15} /></mesh>
-        <mesh position={[0, 1.08, 0]}><cylinderGeometry args={[0.06, 0.06, 0.2]} /><M c={GOLD} m={1} r={0.2} /></mesh>
-        <mesh position={[0, 1.2, 0]}><sphereGeometry args={[0.11, 16, 12]} /><M c={GOLD} m={1} r={0.15} /></mesh>
+    <Island>
+      <group position={[-0.1, 0, -0.1]}>
+        <mesh position={[0, 0.42, 0]}><boxGeometry args={[1.3, 0.84, 0.95]} /><T c={C.cream} /></mesh>
+        <Ink><mesh position={[0, 0.42, 0]}><boxGeometry args={[1.3, 0.84, 0.95]} />{INK}</mesh></Ink>
+        <mesh position={[0, 1.08, 0]} rotation-y={Math.PI / 4} scale={[1, 1, 1]}><coneGeometry args={[1.05, 0.55, 4]} /><T c={C.green} /></mesh>
+        <mesh position={[0.38, 1.25, -0.15]}><boxGeometry args={[0.16, 0.35, 0.16]} /><T c={C.rose} /></mesh>
+        <group ref={smoke}>{[0, 1, 2].map((i) => <mesh key={i} position={[0.38, 1.6, -0.15]}><sphereGeometry args={[1, 10, 8]} /><T c="#ffffff" o={0.8} /></mesh>)}</group>
+        {Array.from({ length: 7 }, (_, i) => <mesh key={i} position={[-0.6 + i * 0.2, 0.78, 0.6]} rotation-x={0.6}><boxGeometry args={[0.2, 0.04, 0.34]} /><T c={i % 2 ? C.cream : C.pink} /></mesh>)}
+        <mesh position={[0, 0.28, 0.48]}><boxGeometry args={[0.3, 0.52, 0.02]} /><T c={C.teal} /></mesh>
+        {[-0.42, 0.42].map((x) => <mesh key={x} position={[x, 0.42, 0.48]}><boxGeometry args={[0.28, 0.24, 0.02]} /><T c={C.butter} e="#ffcf55" /></mesh>)}
+        <mesh position={[0, 0.94, 0.49]}><boxGeometry args={[0.7, 0.13, 0.02]} /><T c={C.ink} /></mesh>
       </group>
-      <mesh position={[1.0, 1.0, 0.2]}><sphereGeometry args={[0.2, 16, 12]} /><M c="#d94a5f" /></mesh>
-    </group>
+      <group position={[0.95, 0, 0.45]}>
+        <mesh position={[0, 0.2, 0]}><cylinderGeometry args={[0.05, 0.06, 0.4, 6]} /><T c={C.soil2} /></mesh>
+        <mesh position={[0, 0.55, 0]}><icosahedronGeometry args={[0.3, 0]} /><T c={C.leaf} /></mesh>
+        <mesh position={[0, 0.82, 0]}><icosahedronGeometry args={[0.2, 0]} /><T c={C.grass2} /></mesh>
+      </group>
+      <mesh position={[-0.9, 0.1, 0.65]}><boxGeometry args={[0.4, 0.06, 0.16]} /><T c={C.amber} /></mesh>
+    </Island>
   );
 }
-function Box() {
+
+function Qr() {
+  const phone = useRef<THREE.Group>(null);
+  useFrame(({ clock }) => { if (phone.current) { phone.current.position.y = 1.25 + Math.sin(clock.elapsedTime * 1.6) * 0.1; phone.current.rotation.z = Math.sin(clock.elapsedTime) * 0.08; } });
+  const qr = useTex(128, 128, (g) => { g.fillStyle = "#fff"; g.fillRect(0, 0, 128, 128); g.fillStyle = C.ink; for (let y = 0; y < 9; y++) for (let x = 0; x < 9; x++) if ((x * 7 + y * 13 + x * y) % 3 === 0 || (x < 3 && y < 3) || (x > 5 && y < 3) || (x < 3 && y > 5)) g.fillRect(10 + x * 12, 10 + y * 12, 11, 11); });
+  const scr = useTex(160, 300, (g) => {
+    const gr = g.createLinearGradient(0, 0, 160, 0); gr.addColorStop(0, C.leaf); gr.addColorStop(1, C.teal); g.fillStyle = gr; g.fillRect(0, 0, 160, 300);
+    g.fillStyle = "#fff"; g.font = "700 17px sans-serif"; g.fillText("Meja A3", 14, 30);
+    const cols = [C.pink, C.butter, "#c9f0c0"];
+    for (let i = 0; i < 3; i++) { g.fillStyle = "#fff"; rr(g, 10, 48 + i * 70, 140, 60, 12); g.fillStyle = cols[i]; g.beginPath(); g.arc(38, 78 + i * 70, 18, 0, 7); g.fill(); g.fillStyle = "#cfe3d6"; rr(g, 64, 66 + i * 70, 70, 9, 4); g.fillStyle = C.green; rr(g, 64, 82 + i * 70, 40, 9, 4); }
+    g.fillStyle = C.butter; rr(g, 14, 262, 132, 28, 14);
+  });
   return (
-    <group position={[0, -0.6, 0]} rotation-y={-0.5}>
-      {[[0, 0, 0, "#c99a5b"], [1.05, 0, 0.1, "#b98a4d"], [0.5, 0.9, 0, "#d6a868"]].map(([x, y, z, c], i) => (
-        <group key={i} position={[x as number - 0.5, (y as number) + 0.45, z as number]}>
-          <mesh><boxGeometry args={[0.95, 0.9, 0.9]} /><M c={c as string} r={0.85} /></mesh>
-          <mesh position={[0, 0.451, 0]}><boxGeometry args={[0.95, 0.01, 0.16]} /><M c="#e8d6b2" /></mesh>
-          <mesh position={[0, 0, 0.451]}><planeGeometry args={[0.5, 0.3]} /><M c={i === 2 ? BORD : CREAM} /></mesh>
-        </group>
-      ))}
-    </group>
+    <Island>
+      <mesh position={[0, 0.35, 0]}><cylinderGeometry args={[0.07, 0.12, 0.7, 10]} /><T c={C.cream} /></mesh>
+      <mesh position={[0, 0.72, 0]}><cylinderGeometry args={[0.75, 0.75, 0.07, 32]} /><T c={C.pink} /></mesh>
+      <Ink><mesh position={[0, 0.72, 0]}><cylinderGeometry args={[0.75, 0.75, 0.07, 32]} />{INK}</mesh></Ink>
+      <group position={[0.25, 0.76, -0.15]} rotation-y={-0.3}>
+        <mesh position={[0, 0.2, 0]} rotation-x={-0.15}><boxGeometry args={[0.36, 0.42, 0.05]} /><T c={C.green} /></mesh>
+        <mesh position={[0, 0.22, 0.03]} rotation-x={-0.15}><planeGeometry args={[0.28, 0.28]} /><meshBasicMaterial map={qr} /></mesh>
+      </group>
+      <mesh position={[-0.35, 0.82, 0.2]}><cylinderGeometry args={[0.09, 0.07, 0.18, 14]} /><T c={C.sky} o={0.75} /></mesh>
+      <group ref={phone} position={[-0.25, 1.25, 0.3]} rotation-x={-0.2}>
+        <mesh><boxGeometry args={[0.5, 0.92, 0.06]} /><T c={C.ink} /></mesh>
+        <mesh position={[0, 0, 0.031]}><planeGeometry args={[0.44, 0.84]} /><meshBasicMaterial map={scr} toneMapped={false} /></mesh>
+      </group>
+    </Island>
   );
 }
 
-const KINDS: Record<ModelKind, () => ReactNode> = { dish: Dish, register: Register, cart: Cart, phone: Phone, pot: Pot, bistro: Bistro, ledger: Ledger, globe: Globe, bell: Bell, box: Box };
+function Wajan() {
+  const bits = useRef<THREE.Group>(null), fire = useRef<THREE.Group>(null), wok = useRef<THREE.Group>(null);
+  useFrame(({ clock }) => {
+    const t = clock.elapsedTime;
+    if (wok.current) wok.current.rotation.z = Math.sin(t * 3) * 0.08;
+    bits.current?.children.forEach((m, i) => { const p = (t * 1.3 + i * 0.17) % 1; m.position.y = 0.95 + Math.sin(p * Math.PI) * 0.75; m.rotation.x = t * 3 + i; });
+    fire.current?.children.forEach((m, i) => { m.scale.y = 0.8 + Math.sin(t * 12 + i * 2) * 0.25; });
+  });
+  return (
+    <Island>
+      <mesh position={[0, 0.3, 0]}><boxGeometry args={[1.2, 0.6, 0.85]} /><T c={C.cream} /></mesh>
+      <Ink><mesh position={[0, 0.3, 0]}><boxGeometry args={[1.2, 0.6, 0.85]} />{INK}</mesh></Ink>
+      {[-0.3, 0.3].map((x) => <mesh key={x} position={[x, 0.3, 0.43]} rotation-x={Math.PI / 2}><cylinderGeometry args={[0.07, 0.07, 0.04, 14]} /><T c={C.rose} /></mesh>)}
+      <group ref={fire} position={[0, 0.62, 0]}>{[0, 1, 2, 3, 4].map((i) => <mesh key={i} position={[Math.cos(i * 1.26) * 0.2, 0.08, Math.sin(i * 1.26) * 0.2]}><coneGeometry args={[0.07, 0.22, 6]} /><T c={i % 2 ? C.amber : C.butter} e={i % 2 ? "#ff9b2e" : "#ffd24d"} /></mesh>)}</group>
+      <group ref={wok} position={[0, 0.82, 0]}>
+        <mesh rotation-x={Math.PI}><sphereGeometry args={[0.55, 28, 12, 0, Math.PI * 2, 0, Math.PI / 2.6]} /><meshToonMaterial color="#3f5d55" gradientMap={ramp()} side={THREE.DoubleSide} /></mesh>
+        <mesh position={[0.78, 0.08, 0]} rotation-z={-0.25}><cylinderGeometry args={[0.04, 0.05, 0.6, 8]} /><T c={C.soil2} /></mesh>
+        <mesh position={[0, -0.12, 0]} rotation-x={-Math.PI / 2}><circleGeometry args={[0.38, 24]} /><T c={C.amber} /></mesh>
+      </group>
+      <group ref={bits}>{[C.rose, C.leaf, C.butter, "#ff8a5b", C.leaf].map((c, i) => <mesh key={i} position={[Math.cos(i * 1.3) * 0.2, 1, Math.sin(i * 1.3) * 0.15]}><boxGeometry args={[0.1, 0.1, 0.1]} /><T c={c} /></mesh>)}</group>
+    </Island>
+  );
+}
 
-/** Panggung model: lampu hangat seperti etalase butik. Hanya berjalan saat terlihat. */
+function Nampan() {
+  const chk = useRef<THREE.Group>(null);
+  useFrame(({ clock }) => { if (chk.current) { const s = 1 + Math.max(0, Math.sin(clock.elapsedTime * 2)) * 0.15; chk.current.scale.setScalar(s); chk.current.rotation.y = clock.elapsedTime; } });
+  return (
+    <Island>
+      <group position={[0, 0.25, 0]} rotation-y={0.3}>
+        <mesh><boxGeometry args={[1.6, 0.08, 1.05]} /><T c={C.teal} /></mesh>
+        <Ink s={1.02}><mesh><boxGeometry args={[1.6, 0.08, 1.05]} />{INK}</mesh></Ink>
+        <group position={[-0.4, 0.04, 0]}>
+          <mesh position={[0, 0.16, 0]}><cylinderGeometry args={[0.34, 0.2, 0.3, 24]} /><T c={C.cream} /></mesh>
+          <mesh position={[0, 0.3, 0]} scale={[1, 0.55, 1]}><sphereGeometry args={[0.3, 20, 12, 0, Math.PI * 2, 0, Math.PI / 2]} /><T c="#ffffff" /></mesh>
+          <mesh position={[0.12, 0.42, 0.08]}><sphereGeometry args={[0.06, 10, 8]} /><T c={C.rose} /></mesh>
+        </group>
+        <group position={[0.38, 0.04, -0.15]}>
+          <mesh position={[0, 0.03, 0]}><cylinderGeometry args={[0.36, 0.34, 0.05, 24]} /><T c={C.pink} /></mesh>
+          {[-0.12, 0, 0.12].map((z, i) => <group key={i} position={[0, 0.1, z]} rotation-z={Math.PI / 2}><mesh><cylinderGeometry args={[0.01, 0.01, 0.6, 5]} /><T c={C.soil} /></mesh>{[-0.12, 0, 0.12].map((y) => <mesh key={y} position={[0, y, 0]}><boxGeometry args={[0.08, 0.08, 0.08]} /><T c="#9a4b26" /></mesh>)}</group>)}
+        </group>
+        <group position={[0.5, 0.04, 0.32]}>
+          <mesh position={[0, 0.22, 0]}><cylinderGeometry args={[0.12, 0.1, 0.42, 16]} /><T c={C.butter} o={0.85} /></mesh>
+          <mesh position={[0.04, 0.48, 0]} rotation-z={-0.2}><cylinderGeometry args={[0.015, 0.015, 0.3, 6]} /><T c={C.rose} /></mesh>
+        </group>
+      </group>
+      <group ref={chk} position={[0.95, 1.25, -0.1]}>
+        <mesh><cylinderGeometry args={[0.22, 0.22, 0.06, 24]} /><T c={C.green} /></mesh>
+        <mesh position={[0, 0.035, 0]} rotation={[-Math.PI / 2, 0, 0]}><ringGeometry args={[0.08, 0.12, 20, 1, 0, Math.PI * 1.2]} /><meshBasicMaterial color="#fff" /></mesh>
+      </group>
+    </Island>
+  );
+}
+
+function Tablet() {
+  const paper = useRef<THREE.Mesh>(null);
+  useFrame(({ clock }) => { if (paper.current) { const p = (clock.elapsedTime * 0.35) % 1; paper.current.scale.y = 0.15 + p; paper.current.position.y = 0.58 + (0.15 + p) * 0.25; } });
+  const scr = useTex(256, 180, (g) => {
+    g.fillStyle = "#f4fbef"; g.fillRect(0, 0, 256, 180);
+    const gr = g.createLinearGradient(0, 0, 256, 0); gr.addColorStop(0, C.leaf); gr.addColorStop(1, C.teal); g.fillStyle = gr; rr(g, 12, 12, 232, 64, 14);
+    g.fillStyle = "#fff"; g.font = "600 14px sans-serif"; g.fillText("Total", 26, 36); g.font = "800 24px sans-serif"; g.fillText("Rp 128.000", 26, 64);
+    const cs = [C.butter, C.pink, "#c9f0c0", "#cfe3ff"]; ["Tunai", "QRIS", "Debit", "Transfer"].forEach((l, i) => { g.fillStyle = cs[i]; rr(g, 12 + (i % 2) * 118, 88 + Math.floor(i / 2) * 44, 110, 36, 10); g.fillStyle = C.ink; g.font = "700 14px sans-serif"; g.fillText(l, 26 + (i % 2) * 118, 111 + Math.floor(i / 2) * 44); });
+  });
+  return (
+    <Island>
+      <mesh position={[0, 0.2, 0]}><boxGeometry args={[1.5, 0.4, 0.8]} /><T c={C.cream} /></mesh>
+      <Ink><mesh position={[0, 0.2, 0]}><boxGeometry args={[1.5, 0.4, 0.8]} />{INK}</mesh></Ink>
+      <group position={[-0.2, 0.4, -0.05]}>
+        <mesh position={[0, 0.12, 0]}><cylinderGeometry args={[0.04, 0.12, 0.25, 10]} /><T c={C.ink} /></mesh>
+        <group position={[0, 0.5, 0]} rotation-x={-0.3}>
+          <mesh><boxGeometry args={[0.92, 0.66, 0.05]} /><T c={C.ink} /></mesh>
+          <mesh position={[0, 0, 0.026]}><planeGeometry args={[0.84, 0.58]} /><meshBasicMaterial map={scr} toneMapped={false} /></mesh>
+        </group>
+      </group>
+      <group position={[0.5, 0.4, 0.05]}>
+        <mesh position={[0, 0.09, 0]}><boxGeometry args={[0.34, 0.18, 0.3]} /><T c={C.pink} /></mesh>
+        <mesh ref={paper} position={[0, 0.6, 0.02]}><boxGeometry args={[0.24, 0.5, 0.01]} /><T c="#ffffff" /></mesh>
+      </group>
+      {[0, 1, 2, 3].map((i) => <mesh key={i} position={[0.95, 0.05 + i * 0.07, 0.55]}><cylinderGeometry args={[0.13, 0.13, 0.06, 18]} /><T c={i % 2 ? C.amber : C.butter} /></mesh>)}
+    </Island>
+  );
+}
+
+function Peti() {
+  const tag = useRef<THREE.Group>(null);
+  useFrame(({ clock }) => { if (tag.current) tag.current.rotation.z = Math.sin(clock.elapsedTime * 2) * 0.15; });
+  return (
+    <Island>
+      <group position={[0, 0.02, 0]} rotation-y={0.2}>
+        {[0, 1, 2].map((i) => <mesh key={"f" + i} position={[0, 0.1 + i * 0.17, 0.46]}><boxGeometry args={[1.3, 0.12, 0.05]} /><T c="#e0a868" /></mesh>)}
+        {[0, 1, 2].map((i) => <mesh key={"b" + i} position={[0, 0.1 + i * 0.17, -0.46]}><boxGeometry args={[1.3, 0.12, 0.05]} /><T c="#e0a868" /></mesh>)}
+        {[-1, 1].map((s) => [0, 1, 2].map((i) => <mesh key={s + "s" + i} position={[s * 0.63, 0.1 + i * 0.17, 0]}><boxGeometry args={[0.05, 0.12, 0.92]} /><T c="#d1955a" /></mesh>))}
+        <mesh position={[0, 0.04, 0]}><boxGeometry args={[1.26, 0.04, 0.9]} /><T c="#b7783f" /></mesh>
+        {[[-0.35, 0.2, C.rose, 0.18], [0.0, 0.08, C.rose, 0.17], [0.32, -0.18, C.leaf, 0.25], [-0.25, -0.2, C.butter, 0.16], [0.35, 0.22, C.amber, 0.15]].map(([x, z, c, r], i) => <mesh key={i} position={[x as number, 0.52, z as number]}><sphereGeometry args={[r as number, 16, 12]} /><T c={c as string} /></mesh>)}
+        {[-0.1, 0.05].map((x, i) => <mesh key={i} position={[x, 0.62, -0.25 + i * 0.1]} rotation={[0.3, 0, 1.2 + i * 0.4]}><coneGeometry args={[0.06, 0.45, 8]} /><T c="#ff8a3d" /></mesh>)}
+      </group>
+      <group ref={tag} position={[0.75, 0.9, 0.5]}>
+        <mesh position={[0, -0.15, 0]}><cylinderGeometry args={[0.01, 0.01, 0.3, 4]} /><T c={C.ink} /></mesh>
+        <mesh position={[0, -0.36, 0]}><boxGeometry args={[0.34, 0.18, 0.03]} /><T c={C.green} /></mesh>
+      </group>
+    </Island>
+  );
+}
+
+function Keranjang() {
+  const g = useRef<THREE.Group>(null);
+  useFrame(({ clock }) => { if (g.current) g.current.rotation.z = Math.sin(clock.elapsedTime * 1.4) * 0.06; });
+  return (
+    <Island>
+      <group ref={g} position={[0, 0.05, 0]}>
+        <mesh position={[0, 0.32, 0]}><cylinderGeometry args={[0.72, 0.55, 0.6, 16, 1, true]} /><meshToonMaterial color={C.rose} gradientMap={ramp()} side={THREE.DoubleSide} /></mesh>
+        {[0.12, 0.32, 0.52].map((y) => <mesh key={y} position={[0, y, 0]} rotation-x={Math.PI / 2}><torusGeometry args={[0.56 + y * 0.27, 0.025, 6, 32]} /><T c={C.pink} /></mesh>)}
+        <mesh position={[0, 0.03, 0]}><cylinderGeometry args={[0.55, 0.55, 0.04, 16]} /><T c="#c2405a" /></mesh>
+        <mesh position={[0, 0.62, 0]} rotation-y={Math.PI / 2}><torusGeometry args={[0.6, 0.04, 8, 24, Math.PI]} /><T c={C.teal} /></mesh>
+        <mesh position={[-0.15, 0.78, 0.1]} rotation={[0.3, 0.4, 0.8]}><capsuleGeometry args={[0.1, 0.6, 6, 10]} /><T c="#e9b064" /></mesh>
+        <mesh position={[0.25, 0.75, -0.15]}><cylinderGeometry args={[0.1, 0.1, 0.45, 12]} /><T c={C.sky} /></mesh>
+        <mesh position={[0.25, 1.02, -0.15]}><cylinderGeometry args={[0.04, 0.06, 0.12, 8]} /><T c={C.teal} /></mesh>
+        <mesh position={[0.2, 0.7, 0.25]}><sphereGeometry args={[0.15, 14, 10]} /><T c={C.leaf} /></mesh>
+        <mesh position={[-0.3, 0.66, -0.2]}><sphereGeometry args={[0.13, 14, 10]} /><T c={C.butter} /></mesh>
+      </group>
+    </Island>
+  );
+}
+
+function Buku() {
+  const page = useRef<THREE.Group>(null);
+  useFrame(({ clock }) => { if (page.current) { const p = (clock.elapsedTime * 0.3) % 1; page.current.rotation.z = -Math.min(1, Math.max(0, (p - 0.2) / 0.5)) * Math.PI * 0.92; } });
+  const left = useTex(200, 260, (g) => { g.fillStyle = "#fffdf5"; g.fillRect(0, 0, 200, 260); g.strokeStyle = "#cfe8d4"; g.lineWidth = 2; for (let y = 40; y < 260; y += 24) { g.beginPath(); g.moveTo(14, y); g.lineTo(186, y); g.stroke(); } g.fillStyle = C.green; g.font = "700 18px serif"; g.fillText("Buku kas", 16, 28); ["Masuk", "Keluar", "Belanja", "Gaji"].forEach((t, i) => { g.fillStyle = C.ink; g.font = "14px sans-serif"; g.fillText(t, 16, 60 + i * 24); g.fillStyle = i ? C.rose : C.green; g.fillText(i ? "−" : "+", 160, 60 + i * 24); }); });
+  const right = useTex(200, 260, (g) => { g.fillStyle = "#fffdf5"; g.fillRect(0, 0, 200, 260); const hs = [60, 95, 70, 130, 110, 160]; hs.forEach((h, i) => { g.fillStyle = i % 2 ? C.teal : C.leaf; rr(g, 20 + i * 28, 230 - h, 20, h, 6); }); g.strokeStyle = C.rose; g.lineWidth = 4; g.beginPath(); hs.forEach((h, i) => g.lineTo(30 + i * 28, 210 - h * 0.8)); g.stroke(); });
+  return (
+    <Island>
+      <group position={[0, 0.12, 0]} rotation-x={-0.1}>
+        <mesh position={[0, 0, 0]}><boxGeometry args={[1.9, 0.08, 1.3]} /><T c={C.green} /></mesh>
+        <Ink s={1.02}><mesh><boxGeometry args={[1.9, 0.08, 1.3]} />{INK}</mesh></Ink>
+        <mesh position={[-0.45, 0.06, 0]} rotation={[-Math.PI / 2, 0.06, 0]}><planeGeometry args={[0.86, 1.2]} /><meshBasicMaterial map={left} /></mesh>
+        <mesh position={[0.45, 0.06, 0]} rotation={[-Math.PI / 2, -0.06, 0]}><planeGeometry args={[0.86, 1.2]} /><meshBasicMaterial map={right} /></mesh>
+        <group ref={page} position={[0, 0.07, 0]}>
+          <mesh position={[0.43, 0, 0]} rotation-x={-Math.PI / 2}><planeGeometry args={[0.86, 1.2]} /><meshToonMaterial color="#fffaf0" gradientMap={ramp()} side={THREE.DoubleSide} /></mesh>
+        </group>
+        <mesh position={[0, 0.06, 0.64]}><boxGeometry args={[0.06, 0.02, 0.06]} /><T c={C.rose} /></mesh>
+      </group>
+      <mesh position={[0.95, 0.35, -0.55]} rotation={[0.2, 0, -0.9]}><cylinderGeometry args={[0.03, 0.03, 0.7, 8]} /><T c={C.butter} /></mesh>
+      {[0, 1, 2].map((i) => <mesh key={i} position={[-1.0, 0.05 + i * 0.07, 0.6]}><cylinderGeometry args={[0.14, 0.14, 0.06, 18]} /><T c={C.butter} /></mesh>)}
+    </Island>
+  );
+}
+
+function Layar() {
+  const blocks = useRef<THREE.Group>(null);
+  useFrame(({ clock }) => {
+    const t = clock.elapsedTime, k = (Math.sin(t * 0.9) + 1) / 2;
+    const b = blocks.current?.children; if (!b) return;
+    b[1].position.y = THREE.MathUtils.lerp(0.62, 0.22, k); b[2].position.y = THREE.MathUtils.lerp(0.22, 0.62, k);
+    b[1].position.z = 0.08 + Math.sin(k * Math.PI) * 0.18;
+  });
+  return (
+    <Island>
+      <group position={[0, 0.85, 0]}>
+        <mesh><boxGeometry args={[1.7, 1.25, 0.08]} /><T c="#ffffff" /></mesh>
+        <Ink s={1.02}><mesh><boxGeometry args={[1.7, 1.25, 0.08]} />{INK}</mesh></Ink>
+        <mesh position={[0, 0.54, 0.045]}><boxGeometry args={[1.7, 0.16, 0.01]} /><T c={C.teal} /></mesh>
+        {[C.rose, C.butter, C.leaf].map((c, i) => <mesh key={c} position={[-0.72 + i * 0.1, 0.54, 0.055]}><circleGeometry args={[0.03, 12]} /><meshBasicMaterial color={c} /></mesh>)}
+        <group ref={blocks} position={[0, -0.42, 0]}>
+          <mesh position={[0, 0.98, 0.06]}><boxGeometry args={[1.5, 0.12, 0.04]} /><T c={C.leaf} /></mesh>
+          <mesh position={[0, 0.62, 0.06]}><boxGeometry args={[1.5, 0.3, 0.05]} /><T c={C.pink} /></mesh>
+          <mesh position={[0, 0.22, 0.06]}><boxGeometry args={[1.5, 0.3, 0.05]} /><T c={C.butter} /></mesh>
+        </group>
+      </group>
+      <mesh position={[0, 0.12, 0]}><cylinderGeometry args={[0.08, 0.22, 0.24, 12]} /><T c={C.ink} /></mesh>
+      <mesh position={[0.95, 0.5, 0.45]} rotation={[0, -0.5, 0.4]}><coneGeometry args={[0.1, 0.24, 3]} /><T c={C.ink} /></mesh>
+    </Island>
+  );
+}
+
+function Tunas() {
+  const orb = useRef<THREE.Group>(null);
+  useFrame(({ clock }) => { const t = clock.elapsedTime; if (orb.current) { orb.current.rotation.y = t * 0.9; orb.current.children.forEach((m, i) => { m.position.y = 1.2 + Math.sin(t * 2 + i) * 0.12; const s = 0.7 + Math.sin(t * 3 + i * 2) * 0.3; m.scale.setScalar(s); }); } });
+  return (
+    <Island>
+      <mesh position={[0, 0.25, 0]}><cylinderGeometry args={[0.38, 0.28, 0.5, 20]} /><T c={C.rose} /></mesh>
+      <Ink><mesh position={[0, 0.25, 0]}><cylinderGeometry args={[0.38, 0.28, 0.5, 20]} />{INK}</mesh></Ink>
+      <mesh position={[0, 0.5, 0]}><cylinderGeometry args={[0.35, 0.35, 0.03, 20]} /><T c={C.soil2} /></mesh>
+      <mesh position={[0, 0.8, 0]}><cylinderGeometry args={[0.03, 0.04, 0.6, 6]} /><T c={C.grass2} /></mesh>
+      {[-1, 1].map((s) => <mesh key={s} position={[s * 0.22, 1.05, 0]} rotation-z={-s * 0.7} scale={[1, 0.35, 0.6]}><sphereGeometry args={[0.26, 16, 10]} /><T c={C.leaf} /></mesh>)}
+      <mesh position={[0, 1.18, 0]}><octahedronGeometry args={[0.13, 0]} /><T c={C.butter} e="#ffd24d" /></mesh>
+      <group ref={orb}>{[0, 1, 2, 3].map((i) => <mesh key={i} position={[Math.cos(i * 1.57) * 0.75, 1.2, Math.sin(i * 1.57) * 0.75]}><octahedronGeometry args={[0.07, 0]} /><T c={i % 2 ? C.pink : C.sky} e={i % 2 ? "#ff9fb2" : "#8fd3f4"} /></mesh>)}</group>
+    </Island>
+  );
+}
+
+function Pager() {
+  const rings = useRef<THREE.Group>(null), led = useRef<THREE.Mesh>(null);
+  useFrame(({ clock }) => {
+    const t = clock.elapsedTime;
+    rings.current?.children.forEach((m, i) => { const p = (t * 0.7 + i / 3) % 1; m.scale.setScalar(0.4 + p * 1.6); ((m as THREE.Mesh).material as THREE.MeshBasicMaterial).opacity = (1 - p) * 0.7; });
+    if (led.current) (led.current.material as THREE.MeshToonMaterial).emissiveIntensity = 0.4 + (Math.sin(t * 8) > 0 ? 0.9 : 0);
+  });
+  return (
+    <Island>
+      {[0, 1, 2].map((i) => <group key={i} position={[0, 0.06 + i * 0.13, 0]} rotation-y={i * 0.25}>
+        <mesh><boxGeometry args={[0.8, 0.11, 0.8]} /><T c={i === 2 ? C.green : i ? C.butter : C.pink} /></mesh>
+        <Ink s={1.03}><mesh><boxGeometry args={[0.8, 0.11, 0.8]} />{INK}</mesh></Ink>
+      </group>)}
+      <mesh ref={led} position={[0, 0.39, 0]}><cylinderGeometry args={[0.12, 0.12, 0.04, 18]} /><T c={C.rose} e={C.rose} /></mesh>
+      <group ref={rings} position={[0, 0.42, 0]}>{[0, 1, 2].map((i) => <mesh key={i} rotation-x={-Math.PI / 2}><ringGeometry args={[0.3, 0.34, 32]} /><meshBasicMaterial color={C.leaf} transparent depthWrite={false} /></mesh>)}</group>
+    </Island>
+  );
+}
+
+const KINDS: Record<ModelKind, () => ReactNode> = { kedai: Kedai, qr: Qr, wajan: Wajan, nampan: Nampan, tablet: Tablet, peti: Peti, keranjang: Keranjang, buku: Buku, layar: Layar, tunas: Tunas, pager: Pager };
+
+/** Panggung model: cahaya siang yang cerah, tanpa lingkungan pantul. Hanya berjalan saat terlihat. */
 export function Showcase({ kind, className, zoom = 1 }: { kind: ModelKind; className?: string; zoom?: number }) {
   const ref = useRef<HTMLDivElement>(null);
   const [vis, setVis] = useState(false);
@@ -186,11 +360,10 @@ export function Showcase({ kind, className, zoom = 1 }: { kind: ModelKind; class
     <div ref={ref} className={className} aria-hidden>
       {gl && vis && (
         <Suspense fallback={null}>
-          <Canvas dpr={isMobile() ? [1, 1.5] : [1, 2]} camera={{ position: [0, 1.1, 4.6 / zoom], fov: 35 }} gl={{ antialias: true, alpha: true, powerPreference: "low-power" }} frameloop={vis ? "always" : "never"} onCreated={({ camera, gl, scene }) => { camera.lookAt(0, 0, 0); const pm = new THREE.PMREMGenerator(gl); scene.environment = pm.fromScene(new RoomEnvironment(), 0.04).texture; scene.environmentIntensity = 0.85; pm.dispose(); }}>
-            <hemisphereLight args={["#fff4e6", "#4a1a2c", 0.5]} />
-            <directionalLight position={[3, 5, 4]} intensity={1.6} color="#fff1dc" />
-            <pointLight position={[-3, 1.5, 2]} intensity={5} color="#ffb3c1" />
-            <Float><K /></Float>
+          <Canvas dpr={isMobile() ? [1, 1.5] : [1, 2]} camera={{ position: [0, 1.9, 4.5 / zoom], fov: 34 }} gl={{ antialias: true, alpha: true, powerPreference: "low-power" }} onCreated={({ camera }) => camera.lookAt(0, 0.3, 0)}>
+            <hemisphereLight args={["#ffffff", "#7ed957", 1.1]} />
+            <directionalLight position={[2.5, 5, 3]} intensity={2.2} color="#fffbe8" />
+            <Sway><group position={[0, 0.1, 0]}><K /></group></Sway>
           </Canvas>
         </Suspense>
       )}

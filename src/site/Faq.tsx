@@ -1,5 +1,6 @@
-import { useEffect } from "react";
-import { ChevronDown } from "lucide-react";
+import { useEffect, useMemo, useState } from "react";
+import { Search, Sprout, X } from "lucide-react";
+import { cx } from "../lib/format";
 import { SiteChrome, PageIntro } from "./Chrome";
 
 const QA: [string, [string, string][]][] = [
@@ -32,23 +33,44 @@ const QA: [string, [string, string][]][] = [
 
 export default function Faq() {
   useEffect(() => { document.title = "Tanya jawab · Ordelia"; }, []);
+  const [cat, setCat] = useState<string | null>(null);
+  const [q, setQ] = useState("");
+  const [open, setOpen] = useState<string | null>(QA[0][1][0][0]);
+  const list = useMemo(() => {
+    const k = q.trim().toLowerCase();
+    return QA.flatMap(([g, items]) => items.map(([qq, a]) => ({ g, q: qq, a }))).filter((x) => (!cat || x.g === cat) && (!k || (x.q + " " + x.a).toLowerCase().includes(k)));
+  }, [cat, q]);
   return (
     <SiteChrome>
-      <PageIntro eyebrow="Tanya jawab" model="bell" title="Pertanyaan yang sering diajukan pemilik rumah makan." />
-      <div className="mx-auto grid max-w-6xl gap-12 px-5">
-        {QA.map(([group, items]) => (
-          <section key={group} className="grid gap-4 md:grid-cols-[220px_1fr] md:gap-12">
-            <h2 className="font-display text-[1.6rem] italic text-[#0f5a3c]">{group}</h2>
-            <div className="grid gap-3">
-              {items.map(([q, a]) => (
-                <details key={q} className="group rounded-2xl border border-[#eadbc8] bg-[#fbfcf6] px-5 py-4 transition-shadow open:shadow-[0_18px_40px_-28px_rgba(44,74,36,.5)] hover:border-[#f2b84b]">
-                  <summary className="flex cursor-pointer list-none items-center justify-between gap-4 text-[1.0625rem] font-semibold">{q}<span className="grid size-8 shrink-0 place-items-center rounded-full bg-[#eef1e2] text-[#0f5a3c] transition-transform duration-300 group-open:rotate-180 group-open:bg-forest group-open:text-[#ffffff]"><ChevronDown size={16} /></span></summary>
-                  <p className="mt-3 max-w-2xl leading-relaxed text-ink-2">{a}</p>
-                </details>
-              ))}
-            </div>
-          </section>
-        ))}
+      <PageIntro eyebrow="Tanya jawab" model="pager" title="Tanyakan apa saja, Ordelia menjawab.">Cari kata kunci atau pilih topik. Setiap pertanyaan dijawab seperti obrolan singkat.</PageIntro>
+      <div className="mx-auto mt-10 max-w-4xl px-4 sm:px-5">
+        <label className="flex h-14 items-center gap-3 rounded-2xl border-2 border-[#0f5a3c] bg-card px-4 shadow-[4px_4px_0_#0f5a3c] focus-within:shadow-[4px_4px_0_#17a463]">
+          <Search size={20} className="text-[#0f5a3c]" /><span className="sr-only">Cari pertanyaan</span>
+          <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Cari: stok, QRIS, offline, AI…" className="h-full min-w-0 flex-1 bg-transparent text-[1rem] outline-none" />
+          {q && <button type="button" onClick={() => setQ("")} aria-label="Hapus pencarian" className="grid size-8 place-items-center rounded-lg hover:bg-paper-2"><X size={16} /></button>}
+        </label>
+        <div className="mt-5 flex flex-wrap gap-2" role="group" aria-label="Topik">
+          {[null, ...QA.map(([g]) => g)].map((g) => <button key={g ?? "semua"} type="button" aria-pressed={cat === g} onClick={() => setCat(g)} className={cx("h-9 rounded-xl px-3.5 text-[0.875rem] font-extrabold transition-colors", cat === g ? "bg-[#0f5a3c] text-[#ffffff]" : "bg-paper-2 text-ink-2 hover:bg-[#e4f5df]")}>{g ?? "Semua topik"}</button>)}
+        </div>
+        <ul className="mt-8 grid gap-4">
+          {list.map((x) => {
+            const on = open === x.q;
+            return (
+              <li key={x.q} className="grid gap-2">
+                <button type="button" aria-expanded={on} onClick={() => setOpen(on ? null : x.q)} className={cx("ml-auto max-w-[88%] rounded-[22px] rounded-br-md px-5 py-3.5 text-left text-[1rem] font-extrabold transition-colors", on ? "bg-[linear-gradient(120deg,#5fcf4e,#17a463)] text-[#ffffff]" : "bg-[#e4f5df] text-[#0f3a2b] hover:bg-[#d3efca] dark:bg-[#1d3322] dark:text-[#d9f5cf]")}>
+                  <span className="mb-0.5 block text-[0.72rem] font-bold tracking-wide uppercase opacity-70">{x.g}</span>{x.q}
+                </button>
+                {on && (
+                  <div className="anim-rise flex max-w-[92%] items-end gap-2">
+                    <span className="grid size-9 shrink-0 place-items-center rounded-full bg-[linear-gradient(135deg,#ffd977,#f49aa8)] text-[#5a3d00]"><Sprout size={17} /></span>
+                    <p className="rounded-[22px] rounded-bl-md border border-line bg-card px-5 py-3.5 leading-relaxed text-ink-2">{x.a}</p>
+                  </div>
+                )}
+              </li>
+            );
+          })}
+          {!list.length && <li className="rounded-2xl border border-dashed border-line-2 p-8 text-center text-ink-3">Belum ada jawaban untuk “{q}”. Coba kata lain, atau tanyakan langsung lewat mode coba.</li>}
+        </ul>
       </div>
     </SiteChrome>
   );
