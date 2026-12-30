@@ -372,3 +372,44 @@ html.dark .page-banner {
 /* Denah meja: lantai kayu tulang ikan yang lembut. */
 .od-floor { background-color: #f6ecd8; background-image: repeating-linear-gradient(45deg, rgba(160, 120, 70, .09) 0 14px, transparent 14px 28px), repeating-linear-gradient(-45deg, rgba(160, 120, 70, .07) 0 14px, transparent 14px 28px); min-height: 360px; }
 .dark .od-floor { background-color: #2a2519; }
+
+/* ---------- Pembuka 3D per tab fitur (FeatureIntro) ---------- */
+.fi-wrap { background: radial-gradient(60% 55% at 50% 45%, var(--fi-soft) 0%, color-mix(in srgb, var(--fi-soft) 70%, transparent) 55%, transparent 100%), color-mix(in srgb, var(--color-paper, #f6faf0) 82%, transparent); backdrop-filter: blur(6px); animation-name: fi-wrap; animation-timing-function: ease; animation-fill-mode: both; cursor: pointer; }
+@keyframes fi-wrap { 0% { opacity: 0 } 14% { opacity: 1 } 78% { opacity: 1 } 100% { opacity: 0; visibility: hidden } }
+.fi-stage { width: 260px; height: 220px; perspective: 700px; display: grid; place-items: center; }
+.fi-cam { position: relative; width: 0; height: 0; transform-style: preserve-3d; animation: fi-cam .95s cubic-bezier(.2,.8,.2,1) both; }
+@keyframes fi-cam { from { transform: rotateX(-22deg) rotateY(-50deg) scale(.6) } to { transform: rotateX(-22deg) rotateY(-20deg) scale(1) } }
+.fi-obj { position: absolute; left: 0; top: 0; transform-style: preserve-3d; }
+.fi-face { position: absolute; left: 0; top: 0; display: block; transform-style: preserve-3d; box-shadow: inset 0 0 0 1px rgba(0,0,0,.06); }
+.fi-label { animation: fi-label .95s ease both; }
+@keyframes fi-label { 0%, 20% { opacity: 0; transform: translateY(10px) } 45%, 100% { opacity: 1; transform: none } }
+
+.fi-rise { animation: fi-rise .8s cubic-bezier(.2,.9,.3,1.2) both; }
+@keyframes fi-rise { from { translate: 0 50px } to { translate: 0 -34px } }
+.fi-unroll { animation: fi-unroll .7s .1s cubic-bezier(.2,.8,.2,1) both; }
+@keyframes fi-unroll { from { transform: translateY(-60px) rotateX(90deg) } to { transform: translateY(-60px) rotateX(10deg) } }
+.fi-lid { animation: fi-lid .75s cubic-bezier(.3,1.4,.5,1) both; }
+@keyframes fi-lid { 0%, 20% { translate: 0 0; rotate: x 0deg } 100% { translate: 0 -46px; rotate: z -10deg } }
+.fi-steam { position: absolute; left: -6px; top: 0; width: 12px; height: 34px; border-radius: 99px; background: linear-gradient(#fff0, #ffffffcc); animation: fi-steam .8s ease-out both; }
+@keyframes fi-steam { 0%, 25% { opacity: 0; translate: 0 10px } 60% { opacity: 1 } 100% { opacity: 0; translate: 0 -50px } }
+.fi-cloche { animation: fi-cloche .8s cubic-bezier(.3,1.3,.5,1) both; }
+@keyframes fi-cloche { 0%, 15% { translate: 0 6px } 100% { translate: 0 -64px; rotate: z -14deg } }
+.fi-coin { animation: fi-coin .85s cubic-bezier(.4,0,.6,1) both; }
+@keyframes fi-coin { 0% { translate: 0 -40px; rotate: y 0deg } 70% { translate: 0 0; rotate: y 720deg } 100% { translate: 0 30px; rotate: y 720deg; scale: .6 } }
+.fi-cover { animation: fi-cover .75s .1s cubic-bezier(.3,1.2,.5,1) both; }
+@keyframes fi-cover { from { transform: rotateY(0deg) } to { transform: rotateY(-170deg) } }
+.fi-drop { animation: fi-drop .6s cubic-bezier(.3,1.5,.6,1) both; }
+@keyframes fi-drop { from { translate: 0 -160px; scale: .2 } 30% { scale: 1 } to { translate: 0 0 } }
+.fi-stack { animation: fi-stack .45s cubic-bezier(.3,1.5,.6,1) both; }
+@keyframes fi-stack { from { translate: 0 -90px; scale: 0 } 30% { scale: 1 } to { translate: 0 0 } }
+.fi-flip { animation: fi-flip .85s cubic-bezier(.4,1.3,.6,1) both; transform-style: preserve-3d; }
+@keyframes fi-flip { from { transform: rotateY(180deg) scale(.7) } to { transform: rotateY(0deg) scale(1) } }
+.fi-fan { animation: fi-fan .7s cubic-bezier(.3,1.4,.5,1) both; }
+@keyframes fi-fan { from { transform: rotateZ(0) } to { transform: translateX(calc(var(--k) * 46px)) translateZ(calc(var(--k) * -10px)) rotateZ(calc(var(--k) * 16deg)) } }
+.fi-layer { animation: fi-layer .75s cubic-bezier(.3,1.3,.5,1) both; }
+@keyframes fi-layer { from { transform: translateZ(0) } to { transform: translate3d(calc(var(--k) * 18px), calc(var(--k) * -16px), calc(var(--k) * 40px)) } }
+.fi-gear { animation: fi-gear .9s cubic-bezier(.2,.8,.2,1) both; transform: rotateX(70deg); }
+@keyframes fi-gear { from { transform: rotateX(70deg) rotateZ(0) } to { transform: rotateX(70deg) rotateZ(200deg) } }
+.fi-swing { animation: fi-swing .85s ease-in-out both; transform-origin: 0 -40px; }
+@keyframes fi-swing { 0% { rotate: z 0deg } 25% { rotate: z 22deg } 50% { rotate: z -16deg } 75% { rotate: z 8deg } 100% { rotate: z 0deg } }
+@media (prefers-reduced-motion: reduce) { .fi-wrap { display: none } }

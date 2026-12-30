@@ -1,4 +1,5 @@
 import { LuxLoader } from "../ui/LuxLoader";
+import { FeatureIntro } from "./FeatureIntro";
 import { Suspense, lazy, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Link, NavLink, Navigate, Outlet, useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import { ThemeToggle } from "../ui/theme";
@@ -306,6 +307,7 @@ export function Shell() {
       </div>
 
       <WelcomeIntro is3d={view3d && !panel} />
+      <FeatureIntro item={current} path={loc.pathname} />
 
       {/* Tab bawah HP/tablet: pil putih yang melayang; tab aktif selebar labelnya */}
       <nav aria-label="Menu cepat" className="fixed inset-x-3 bottom-3 z-40 mb-[env(safe-area-inset-bottom)] lg:hidden">
