@@ -277,22 +277,22 @@ function Cars({ count, night, shadows }: { count: number; night: boolean; shadow
       let want = c.speed;
       if (RIDE.on) {
         const s0 = c.t - 350;
-        const [px, pz, fx, fz] = c.lane === 0 ? [s0, ROAD_Z - 2, 1, 0] : c.lane === 1 ? [-s0, ROAD_Z + 2, -1, 0]
-          : c.lane === 2 ? (i % 2 ? [-s0, ROAD2_Z + 2, -1, 0] : [s0, ROAD2_Z - 2, 1, 0])
-          : c.lane === 3 ? [ROAD_X - 2, -s0 - 60, 0, -1] : [ROAD_X + 2, s0 - 60, 0, 1];
+        const [px, pz, fx, fz] = c.lane === 0 ? [s0, ROAD_Z - 1.6, 1, 0] : c.lane === 1 ? [-s0, ROAD_Z + 1.6, -1, 0]
+          : c.lane === 2 ? (i % 2 ? [-s0, ROAD2_Z + 1.6, -1, 0] : [s0, ROAD2_Z - 1.6, 1, 0])
+          : c.lane === 3 ? [ROAD_X - 1.6, -s0 - 60, 0, -1] : [ROAD_X + 1.6, s0 - 60, 0, 1];
         const dx = RIDE.p.x - px, dz = RIDE.p.z - pz;
         const ahead = dx * fx + dz * fz, side = Math.abs(dx * fz - dz * fx);
-        if (side < 4.2 && ahead > -1 && ahead < 12) want = 0;
-        else if (side < 4.2 && ahead <= -1 && ahead > -6) want = c.speed + 8;
+        if (side < 4.6 && ahead > -3.2 && ahead < 16) want = 0;
+        
       }
-      c.v += (want - c.v) * Math.min(1, d * (want < c.v ? 6 : 2));
+      c.v += (want - c.v) * Math.min(1, d * (want < c.v ? 12 : 1.5));
       c.t = (c.t + c.v * d + 700) % 700;
       const s = c.t - 350;
-      if (c.lane === 0) { o.position.set(s, 0, ROAD_Z - 2); o.rotation.y = Math.PI / 2; }
-      else if (c.lane === 1) { o.position.set(-s, 0, ROAD_Z + 2); o.rotation.y = -Math.PI / 2; }
-      else if (c.lane === 2) { o.position.set(s, 0, ROAD2_Z + (i % 2 ? 2 : -2)); o.rotation.y = i % 2 ? -Math.PI / 2 : Math.PI / 2; if (i % 2) o.position.x = -s; }
-      else if (c.lane === 3) { o.position.set(ROAD_X - 2, 0, -s - 60); o.rotation.y = Math.PI; }
-      else { o.position.set(ROAD_X + 2, 0, s - 60); o.rotation.y = 0; }
+      if (c.lane === 0) { o.position.set(s, 0, ROAD_Z - 1.6); o.rotation.y = Math.PI / 2; }
+      else if (c.lane === 1) { o.position.set(-s, 0, ROAD_Z + 1.6); o.rotation.y = -Math.PI / 2; }
+      else if (c.lane === 2) { o.position.set(s, 0, ROAD2_Z + (i % 2 ? 1.6 : -1.6)); o.rotation.y = i % 2 ? -Math.PI / 2 : Math.PI / 2; if (i % 2) o.position.x = -s; }
+      else if (c.lane === 3) { o.position.set(ROAD_X - 1.6, 0, -s - 60); o.rotation.y = Math.PI; }
+      else { o.position.set(ROAD_X + 1.6, 0, s - 60); o.rotation.y = 0; }
       o.updateMatrix();
       for (const m of all) m?.setMatrixAt(i, o.matrix);
     });
@@ -322,7 +322,7 @@ function Walkers({ count, xmas }: { count: number; xmas: boolean }) {
       return { a: [x0, z] as [number, number], b: [x0 + 40 + r() * 30, z] as [number, number], i };
     });
   }, [count]);
-  return <>{routes.map((w) => <Stroll key={w.i} a={w.a} b={w.b} look={lookFor(w.i % 2 ? "dress" : w.i % 3 ? "casual" : "suit", 50 + w.i * 11, xmas)} speed={1 + (w.i % 3) * 0.15} />)}</>;
+  return <>{routes.map((w) => <Stroll key={w.i} dodge a={w.a} b={w.b} look={lookFor(w.i % 2 ? "dress" : w.i % 3 ? "casual" : "suit", 50 + w.i * 11, xmas)} speed={1 + (w.i % 3) * 0.15} />)}</>;
 }
 
 /** Greenhouse Grand Market: gedung belanja bertingkat bergaya grand hall. Podium tiga lantai berdinding kaca di antara pilaster batu,

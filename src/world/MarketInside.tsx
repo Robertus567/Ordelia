@@ -7,6 +7,7 @@ import { useCanvasTex, SANS, SERIF } from "./tex";
 import { LM, X, Cy, S, Glow, GEO, Topiary, uvBox, ctex } from "./luxe";
 import { Chibi, lookFor, type ChibiHandle } from "./chibi";
 import type { CamPose } from "./layout";
+import { RIDE } from "./rideState";
 
 /* Greenhouse Grand Market: supermarket dua lantai (lantai dasar + mezanin) dengan atrium, eskalator,
    lorong per kategori. Kamera bergerak setinggi mata: ke lorong, ke rak produk, dan ke kasir. */
@@ -371,7 +372,8 @@ function Shoppers({ xmas, n }: { xmas: boolean; n: number }) {
   const routes: [number, number][][] = [[[-22, 4], [10, 4]], [[-4, -1], [-4, 9]], [[14, 2], [14, 9]], [[-10, 6], [6, 6]]];
   return <>{routes.slice(0, n).map((r, i) => <Stroll key={i} a={r[0]} b={r[1]} look={lookFor(i % 2 ? "dress" : "casual", 30 + i * 7, xmas)} speed={0.9 + i * 0.12} />)}</>;
 }
-export function Stroll({ a, b, look, speed = 1 }: { a: [number, number]; b: [number, number]; look: ReturnType<typeof lookFor>; speed?: number }) {
+export function Stroll({ a, b, look, speed = 1, dodge }: { a: [number, number]; b: [number, number]; look: ReturnType<typeof lookFor>; speed?: number; dodge?: boolean }) {
+  const off = useRef(new THREE.Vector2());
   const ref = useRef<ChibiHandle>(null);
   const t = useRef(Math.random());
   const dir = useRef(1);
@@ -380,7 +382,14 @@ export function Stroll({ a, b, look, speed = 1 }: { a: [number, number]; b: [num
     const len = Math.hypot(b[0] - a[0], b[1] - a[1]);
     t.current += (dir.current * Math.min(dt, 0.05) * speed) / len;
     if (t.current > 1) { t.current = 1; dir.current = -1; } if (t.current < 0) { t.current = 0; dir.current = 1; }
-    g.position.set(a[0] + (b[0] - a[0]) * t.current, 0, a[1] + (b[1] - a[1]) * t.current);
+    const px = a[0] + (b[0] - a[0]) * t.current, pz = a[1] + (b[1] - a[1]) * t.current;
+    // pejalan kaki menepi bila skuter mendekat, lalu kembali ke jalurnya
+    const o = off.current;
+    if (dodge && RIDE.on) {
+      const dx = px + o.x - RIDE.p.x, dz = pz + o.y - RIDE.p.z, dd = Math.hypot(dx, dz);
+      if (dd < 4.5) { const k = ((4.5 - dd) / Math.max(dd, 0.3)) * Math.min(dt, 0.05) * 9; o.x += dx * k; o.y += dz * k; }
+    } else o.multiplyScalar(1 - Math.min(dt, 0.05) * 1.5);
+    g.position.set(px + o.x, 0, pz + o.y);
     const yaw = Math.atan2((b[0] - a[0]) * dir.current, (b[1] - a[1]) * dir.current);
     let dy = yaw - g.rotation.y; dy = Math.atan2(Math.sin(dy), Math.cos(dy)); g.rotation.y += dy * 0.15;
     ref.current!.setPose(1, t.current * len * 6);
