@@ -192,7 +192,7 @@ export default function Cashier() {
                     <p className="truncate text-[0.78rem] text-ink-3"><span className="font-mono">{b.no}</span> · buka {time(b.openedAt)}</p>
                     <span className="mt-1.5 flex flex-wrap gap-1"><Badge tone={st === "requested" ? "warn" : st === "to-serve" ? "forest" : "neutral"} dot>{BILL_STAGE_LABEL[st]}</Badge>{m && <TierBadge ws={ws} tier={m.tier} />}</span>
                   </div>
-                  <span className="shrink-0 text-right"><span className="block font-display text-[1.2rem] num">{money(Math.max(0, t.total - t.paid))}</span>{t.paid > 0 && <span className="block text-[0.72rem] text-ok">{t.total - t.paid <= 0 ? "Lunas dari HP" : `Dibayar ${money(t.paid)}`}</span>}{t.perk > 0 && <span className="block text-[0.72rem] text-[#c4475c]">hemat {money(t.perk)}</span>}</span>
+                  <span className="shrink-0 text-right"><span className="block font-display text-[1.2rem] num">{money(Math.max(0, t.total - t.paid))}</span>{t.paid > 0 && <span className="block text-[0.72rem] text-ok">{t.total - t.paid <= 0 ? "Lunas dari HP" : `Dibayar ${money(t.paid)}`}</span>}{t.perk > 0 && <span className="block text-[0.72rem] text-[#e0566e]">hemat {money(t.perk)}</span>}</span>
                   <ChevronRight size={16} className="text-ink-3" />
                 </button>
               </li>

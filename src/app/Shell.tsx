@@ -257,7 +257,7 @@ export function Shell() {
               <p className="truncate text-[0.875rem] font-semibold">{me.name}</p>
               <p className="text-[0.75rem] text-ink-3">{ROLE_LABEL[me.role]}</p>
             </div>
-            <button type="button" onClick={signOut} tabIndex={wide ? 0 : -1} aria-hidden={!wide} title="Keluar" aria-label="Keluar dari akun" className={cx("grid size-9 shrink-0 place-items-center rounded-full text-ink-3 transition-opacity duration-300 hover:bg-[#fde3e1] hover:text-[#c4475c]", wide ? "opacity-100" : "pointer-events-none opacity-0")}><LogOut size={16} /></button>
+            <button type="button" onClick={signOut} tabIndex={wide ? 0 : -1} aria-hidden={!wide} title="Keluar" aria-label="Keluar dari akun" className={cx("grid size-9 shrink-0 place-items-center rounded-full text-ink-3 transition-opacity duration-300 hover:bg-[#fde3e1] hover:text-[#e0566e]", wide ? "opacity-100" : "pointer-events-none opacity-0")}><LogOut size={16} /></button>
           </div>
         </div>
       </aside>

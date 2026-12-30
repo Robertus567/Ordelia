@@ -73,7 +73,7 @@ export function MemberPage({ ws, customer, base }: { ws: WorkspaceState; custome
 
         {/* tukar poin */}
         <section aria-labelledby="tk-h" className="card p-5">
-          <h2 id="tk-h" className="flex items-center gap-2 font-display text-[1.3rem]"><Gift size={19} className="text-[#c4475c]" />Tukar poin</h2>
+          <h2 id="tk-h" className="flex items-center gap-2 font-display text-[1.3rem]"><Gift size={19} className="text-[#e0566e]" />Tukar poin</h2>
           <p className="mt-0.5 text-[0.84rem] text-ink-3">1 poin dari setiap {money(L.config.earnPer)} belanja. Voucher berlaku {L.config.voucherDays} hari.</p>
           {rewards.length ? (
             <ul className="mt-4 grid gap-2.5">
@@ -95,7 +95,7 @@ export function MemberPage({ ws, customer, base }: { ws: WorkspaceState; custome
 
       <div className="mt-5 grid gap-5 lg:grid-cols-3">
         <section aria-labelledby="vc-h" className="card p-5">
-          <h2 id="vc-h" className="flex items-center gap-2 font-display text-[1.2rem]"><Ticket size={18} className="text-[#c4475c]" />Voucher saya</h2>
+          <h2 id="vc-h" className="flex items-center gap-2 font-display text-[1.2rem]"><Ticket size={18} className="text-[#e0566e]" />Voucher saya</h2>
           {vouchers.length ? (
             <ul className="mt-3 grid gap-2">
               {vouchers.slice(0, 6).map((v) => {
@@ -137,7 +137,7 @@ export function MemberPage({ ws, customer, base }: { ws: WorkspaceState; custome
             <ol className="mt-3 grid max-h-[300px] gap-1 overflow-y-auto pr-1 scroll-thin">
               {m.history.map((h, i) => (
                 <li key={i} className="flex items-center gap-3 py-1.5">
-                  <span className={cx("grid h-7 min-w-[48px] shrink-0 place-items-center rounded-full px-2 text-[0.78rem] font-bold num", h.delta >= 0 ? "bg-[#dcf5e3] text-[#137a4b]" : "bg-[#fde3e8] text-[#c4475c]")}>{h.delta > 0 ? "+" : ""}{h.delta}</span>
+                  <span className={cx("grid h-7 min-w-[48px] shrink-0 place-items-center rounded-full px-2 text-[0.78rem] font-bold num", h.delta >= 0 ? "bg-[#dcf5e3] text-[#137a4b]" : "bg-[#fde3e8] text-[#e0566e]")}>{h.delta > 0 ? "+" : ""}{h.delta}</span>
                   <span className="min-w-0 flex-1 text-[0.84rem] leading-snug">{h.note}</span>
                   <span className="shrink-0 text-[0.72rem] text-ink-3">{dateShort(h.at)}</span>
                 </li>
@@ -197,7 +197,7 @@ export function GuestPerks({ ws, bill }: { ws: WorkspaceState; bill: Bill }) {
       <ul className="grid gap-1.5">
         {vouchers.map((v) => {
           const on = !!bill.perks?.some((p) => p.kind === "voucher" && p.id === v.id);
-          return <Row key={v.id} on={on} icon={<Ticket size={16} className="shrink-0 text-[#c4475c]" />} title={`${v.name}`} sub={`${v.code}${v.minSpend ? ` · min. ${money(v.minSpend)}` : ""}`}
+          return <Row key={v.id} on={on} icon={<Ticket size={16} className="shrink-0 text-[#e0566e]" />} title={`${v.name}`} sub={`${v.code}${v.minSpend ? ` · min. ${money(v.minSpend)}` : ""}`}
             block={on ? null : hasV ? "Satu tagihan satu voucher." : voucherBlock(v, now, base, bill.id)}
             onUse={() => run({ type: "bill/perk", billId: bill.id, kind: "voucher", refId: v.id }, `Voucher ${v.code} dipakai`)} onOff={() => run({ type: "bill/perk", billId: bill.id, kind: "voucher", refId: v.id, remove: true }, "Voucher dilepas")} />;
         })}

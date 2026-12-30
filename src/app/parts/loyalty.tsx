@@ -25,7 +25,7 @@ export function PerkLines({ bill }: { bill: Bill }) {
   return (
     <>
       {bill.perks.map((p) => (
-        <div key={p.kind + p.id} className="flex justify-between gap-3 text-[#c4475c]">
+        <div key={p.kind + p.id} className="flex justify-between gap-3 text-[#e0566e]">
           <dt className="min-w-0 truncate">{p.kind === "voucher" ? "Voucher" : "Promo"} · {p.name}{p.orderId ? " (dibayar di muka)" : ""}</dt>
           <dd className="shrink-0 num">−{money(p.amount)}</dd>
         </div>
@@ -59,7 +59,7 @@ export function MemberPerks({ ws, bill, canManage }: { ws: WorkspaceState; bill:
   return (
     <section aria-label="Member dan potongan" className="rounded-[18px] border border-[#f6d3d6] bg-[#fff5f5] p-3.5 dark:border-[#4a2a30] dark:bg-[#2a1c1f]">
       <div className="mb-2.5 flex items-center gap-2">
-        <span className="grid size-7 place-items-center rounded-full bg-[#fde3e1] text-[#c4475c] dark:bg-[#3d2229] dark:text-[#f2a7b4]"><HeartHandshake size={15} /></span>
+        <span className="grid size-7 place-items-center rounded-full bg-[#fde3e1] text-[#e0566e] dark:bg-[#3d2229] dark:text-[#f2a7b4]"><HeartHandshake size={15} /></span>
         <p className="flex-1 font-display text-[1.02rem]">Member & potongan</p>
         {m && canManage && !hasV && <button type="button" onClick={() => run({ type: "bill/member", billId: bill.id, customerId: null }, "Member dilepas dari tagihan")} className="text-[0.75rem] font-semibold text-ink-3 hover:text-bad">Lepas member</button>}
       </div>
@@ -110,7 +110,7 @@ export function MemberPerks({ ws, bill, canManage }: { ws: WorkspaceState; bill:
                 const block = on ? null : hasV ? "Satu tagihan hanya bisa memakai satu voucher." : voucherBlock(v, now, base, bill.id);
                 return (
                   <li key={v.id} className={cx("flex items-center gap-2.5 rounded-[12px] border border-dashed px-2.5 py-2", on ? "border-[#ec9aa8] bg-card" : "border-line-2 bg-card/70")}>
-                    <Ticket size={16} className="shrink-0 text-[#c4475c]" />
+                    <Ticket size={16} className="shrink-0 text-[#e0566e]" />
                     <span className="min-w-0 flex-1"><span className="block truncate text-[0.84rem] font-semibold">{v.name} <span className="font-mono text-[0.72rem] font-medium text-ink-3">{v.code}</span></span><span className="block text-[0.72rem] text-ink-3">−{money(v.amount)}{v.minSpend ? ` · min. ${money(v.minSpend)}` : ""} · s.d. {dateShort(v.expiresAt)}</span></span>
                     {canManage && (on
                       ? <button type="button" onClick={() => run({ type: "bill/perk", billId: bill.id, kind: "voucher", refId: v.id, remove: true }, "Voucher dilepas")} className="h-8 rounded-full px-3 text-[0.75rem] font-semibold text-ink-2 ring-1 ring-line-2 hover:text-bad">Lepas</button>

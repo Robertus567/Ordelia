@@ -107,7 +107,7 @@ export function LoyaltyStand({ p, r = 0, ws }: { p: V3; r?: number; ws: Workspac
     g.font = `700 22px ${SANS}`; g.fillStyle = "#137a4b"; g.fillText(L.config.enabled ? `${L.members.length} member · kumpulkan poin` : "Program sedang istirahat", 210, 204);
     g.fillStyle = "#0b3d2a"; g.font = `600 20px ${SANS}`;
     g.fillText(`1 poin tiap Rp ${L.config.earnPer.toLocaleString("id-ID")}`, 210, 246);
-    g.font = `800 18px ${SANS}`; g.fillStyle = "#a3374b"; g.fillText("PROMO HARI INI", 210, 300);
+    g.font = `800 18px ${SANS}`; g.fillStyle = "#c23e58"; g.fillText("PROMO HARI INI", 210, 300);
     promos.forEach((x, i) => {
       const y = 330 + i * 78;
       g.fillStyle = "rgba(255,255,255,.85)"; g.beginPath(); g.roundRect(40, y, 340, 62, 16); g.fill();

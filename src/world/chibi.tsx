@@ -13,7 +13,7 @@ export interface Look {
   outfit: Outfit;
   skin?: string;
   hair?: string;
-  hairStyle?: "long" | "bob" | "short" | "bun" | "twin";
+  hairStyle?: "long" | "bob" | "short" | "bun" | "twin" | "wavy";
   top?: string;
   bottom?: string;
   accent?: string;
@@ -73,7 +73,7 @@ export function lookFor(kind: Outfit, seed = 0, xmas = false): Look {
     case "maid":
     case "waiter": return { outfit: "waiter", sprout: true, fem: true, skin: FAIR, hair, hairStyle: seed % 2 ? "bun" : "bob", top: "#19a7b8", bottom: "#1f3a2c", accent: "#ffd977", hat: xmas ? "santa" : "band" };
     case "cashier": return { outfit: "cashier", sprout: true, fem: true, skin: FAIR, hair: "#3b2a20", hairStyle: "long", top: "#f49aa8", bottom: "#fffaf0", accent: "#e0566e", hat: xmas ? "santa" : "beret" };
-    case "owner": return { outfit: "owner", sprout: true, fem: true, skin: FAIR, hair: "#25201c", hairStyle: "long", top: "#b08ff0", bottom: "#fff6e8", accent: "#ffd977", hat };
+    case "owner": return { outfit: "owner", sprout: true, fem: true, skin: FAIR, hair: "#3a2418", hairStyle: "wavy", top: "#b08ff0", bottom: "#fff6e8", accent: "#ffd977", hat };
     case "suit": return { outfit: "suit", skin, hair, hairStyle: pick(["short", "bob"] as const, 5), top: pick(["#34506b", "#3f3a52", "#2f5d4c"] as const, 4), bottom: "#1f2a22", accent: pick(TOPS, 6), hat };
     case "dress": return { outfit: "dress", fem: true, skin, hair, hairStyle: pick(["long", "bob", "twin", "bun"] as const, 5), top: pick(TOPS, 4), bottom: "#fffaf0", accent: pick(TOPS, 6), hat };
     default: return { outfit: "casual", skin, hair, hairStyle: pick(["short", "bob", "long", "bun"] as const, 5), top: pick(TOPS, 4), bottom: pick(BOTTOMS, 6), accent: "#fffaf0", hat };
@@ -206,8 +206,20 @@ export const Chibi = forwardRef<ChibiHandle, { look: Look; p?: V3; r?: number; s
             </>}
             {/* rambut: helm mulus + poni samping satu sapuan */}
             <mesh geometry={geo.dome} material={hair} position={[0, 0.02, -0.02]} scale={[0.325, 0.31, 0.3]} castShadow />
-            <P g={geo.ball} mt={hair} p={[-0.1, 0.17, 0.17]} s={[0.2, 0.08, 0.12]} r={[0.3, 0, 0.25]} />
-            {hs !== "short" && <P g={geo.ball} mt={hair} p={[0, -0.06, -0.12]} s={[0.3, hs === "bob" ? 0.22 : 0.27, 0.2]} />}
+            {hs === "wavy" ? <>
+              {/* belahan samping: sapuan besar ke kanan + sapuan kecil ke kiri, dahi tetap terlihat */}
+              <P g={geo.ball} mt={hair} p={[0.07, 0.16, 0.19]} s={[0.24, 0.085, 0.11]} r={[0.35, 0, -0.32]} />
+              <P g={geo.ball} mt={hair} p={[-0.17, 0.12, 0.17]} s={[0.12, 0.07, 0.09]} r={[0.3, 0, 0.5]} />
+              {/* helai depan membingkai wajah, bergelombang */}
+              {[-1, 1].map((k) => [0, 1, 2].map((j) => <P key={`${k}${j}`} g={geo.ball} mt={hair} p={[k * (0.27 + (j % 2) * 0.025), -0.04 - j * 0.11, 0.08 - j * 0.02]} s={[0.065, 0.075, 0.07]} />))}
+              {/* rambut belakang panjang bergelombang ke punggung */}
+              <P g={geo.ball} mt={hair} p={[0, -0.06, -0.13]} s={[0.31, 0.27, 0.21]} />
+              {[0, 1, 2, 3].map((j) => <P key={j} g={geo.ball} mt={hair} p={[(j % 2 ? 0.025 : -0.025), -0.27 - j * 0.1, -0.19 - j * 0.012]} s={[0.24 - j * 0.02, 0.08, 0.09]} />)}
+              {/* jepit bunga */}
+              <P g={geo.ball} mt={m("#ffd977")} p={[-0.2, 0.15, 0.17]} s={0.03} />
+              <P g={geo.ball} mt={m("#f49aa8")} p={[-0.23, 0.17, 0.15]} s={0.022} />
+            </> : <P g={geo.ball} mt={hair} p={[-0.1, 0.17, 0.17]} s={[0.2, 0.08, 0.12]} r={[0.3, 0, 0.25]} />}
+            {hs !== "short" && hs !== "wavy" && <P g={geo.ball} mt={hair} p={[0, -0.06, -0.12]} s={[0.3, hs === "bob" ? 0.22 : 0.27, 0.2]} />}
             {hs === "bob" && [-1, 1].map((k) => <P key={k} g={geo.ball} mt={hair} p={[k * 0.27, -0.1, 0.02]} s={[0.07, 0.14, 0.12]} />)}
             {hs === "long" && <P g={geo.cap} mt={hair} p={[0, -0.32, -0.16]} s={[0.21, 0.18, 0.08]} />}
             {hs === "twin" && [-1, 1].map((k) => <P key={k} g={geo.ball} mt={hair} p={[k * 0.3, -0.14, -0.04]} s={0.1} />)}

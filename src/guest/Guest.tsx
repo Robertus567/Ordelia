@@ -139,7 +139,7 @@ function AccountChip({ ws, customer, base }: { ws: WorkspaceState; customer: Cus
       {open && (
         <div role="menu" className="anim-rise absolute top-12 right-0 z-40 w-64 rounded-2xl border border-line bg-card p-1.5 shadow-[var(--shadow-3)]">
           <div className="px-3 py-2.5"><p className="truncate font-semibold">{customer.name}</p><p className="truncate text-[0.8125rem] text-ink-3">{customer.email}</p></div>
-          {loyaltyOf(ws).config.enabled && <Link role="menuitem" to={`${base}/member`} onClick={() => setOpen(false)} className="flex items-center gap-2.5 rounded-xl px-3 py-2.5 text-[0.9rem] font-medium hover:bg-paper-2"><HeartHandshake size={16} className="text-[#c4475c]" />Kartu member & poin</Link>}
+          {loyaltyOf(ws).config.enabled && <Link role="menuitem" to={`${base}/member`} onClick={() => setOpen(false)} className="flex items-center gap-2.5 rounded-xl px-3 py-2.5 text-[0.9rem] font-medium hover:bg-paper-2"><HeartHandshake size={16} className="text-[#e0566e]" />Kartu member & poin</Link>}
           <a role="menuitem" href={`/s/${ws.settings.slug}-${ws.id}`} className="flex items-center gap-2.5 rounded-xl px-3 py-2.5 text-[0.9rem] font-medium hover:bg-paper-2"><DoorOpen size={16} className="text-forest" />Website {ws.settings.name}</a>
           <button role="menuitem" type="button" onClick={() => { customerLogout(ws.id); setOpen(false); }} className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2.5 text-left text-[0.9rem] font-medium hover:bg-paper-2"><LogOut size={16} className="text-ink-3" />Keluar</button>
         </div>
@@ -846,15 +846,18 @@ function MemberTeaser({ ws, customer }: { ws: WorkspaceState; customer: Customer
   const nx = nextTier(L.config, m);
   const tier = L.config.tiers.find((t) => t.id === m.tier)!;
   const can = L.rewards.filter((r) => r.active && r.cost <= m.points).length;
+  const stamps = 10, filled = nx ? Math.round(nx.progress * stamps) : stamps;
   return (
-    <Link to={`/tamu/${ws.id}/member`} className="group mt-6 flex items-center gap-4 rounded-[24px] bg-[linear-gradient(120deg,#fde3e8,#fff3c4_55%,#dcf5e3)] p-4 ring-1 ring-[#f6d3d6] transition hover:-translate-y-0.5 hover:shadow-[0_18px_36px_-24px_rgba(196,71,92,.55)] md:p-5 dark:bg-[linear-gradient(120deg,#3d2229,#3a3016_55%,#1c3a2a)] dark:ring-[#4a2a30]">
-      <span className="grid size-14 shrink-0 place-items-center rounded-2xl bg-white/85 text-[#c4475c] dark:bg-card"><HeartHandshake size={26} /></span>
-      <span className="min-w-0 flex-1">
-        <span className="block text-[0.8125rem] font-semibold text-[#c4475c]">Member {tier.name}</span>
-        <span className="block font-display text-[1.35rem] leading-tight"><span className="num">{m.points}</span> poin</span>
-        <span className="block text-[0.8125rem] text-ink-2">{can ? `${can} hadiah sudah bisa ditukar` : nx ? `${money(nx.left)} lagi untuk jadi ${nx.tier.name}` : "Tingkat tertinggi"}</span>
+    <Link to={`/tamu/${ws.id}/member`} className="group relative mt-6 block overflow-hidden rounded-[22px] bg-[#fffdf6] p-4 shadow-[5px_5px_0_#f49aa8] ring-2 ring-[#e0566e] transition hover:-translate-y-0.5 md:p-5 dark:bg-[#22191b]">
+      <span aria-hidden className="absolute top-0 bottom-0 left-[86px] border-l-2 border-dashed border-[#f49aa8]/70" />
+      <span className="flex items-center gap-4">
+        <span className="grid w-[62px] shrink-0 place-items-center text-center text-[#e0566e]"><HeartHandshake size={24} /><span className="mt-1 font-mono text-[0.6rem] font-black tracking-[0.18em]">KARTU<br />CAP</span></span>
+        <span className="min-w-0 flex-1 pl-3">
+          <span className="flex items-baseline justify-between gap-2"><span className="font-display text-[1.25rem] leading-tight">Member {tier.name}</span><span className="shrink-0 font-mono text-[0.95rem] font-black text-[#e0566e] num">{m.points} poin</span></span>
+          <span className="mt-2 flex flex-wrap gap-1.5" aria-hidden>{Array.from({ length: stamps }).map((_, i) => <span key={i} className={cx("grid size-[22px] place-items-center rounded-full", i < filled ? "rotate-[-12deg] bg-[#e0566e] text-white" : "border-2 border-dashed border-[#f49aa8]/80")}>{i < filled && <Check size={12} strokeWidth={3} />}</span>)}</span>
+          <span className="mt-2 flex items-center justify-between gap-2 text-[0.8125rem] text-ink-2"><span>{can ? `${can} hadiah sudah bisa ditukar` : nx ? `${money(nx.left)} lagi untuk jadi ${nx.tier.name}` : "Tingkat tertinggi"}</span><ArrowRight size={18} className="shrink-0 text-[#e0566e] transition group-hover:translate-x-0.5" /></span>
+        </span>
       </span>
-      <ArrowRight size={20} className="shrink-0 text-ink-3 transition group-hover:translate-x-0.5 group-hover:text-forest" />
     </Link>
   );
 }
@@ -863,7 +866,7 @@ function MemberChip({ ws, bill }: { ws: WorkspaceState; bill: Bill }) {
   const m = memberOf(ws, bill.customerId);
   if (!loyaltyOf(ws).config.enabled || !m) return null;
   return (
-    <Link to={`/tamu/${ws.id}/member`} className="inline-flex h-9 items-center gap-1.5 rounded-full bg-[linear-gradient(120deg,#fde3e8,#fff3c4)] px-3.5 text-[0.8125rem] font-semibold text-[#a3374b] ring-1 ring-[#f6d3d6] transition hover:-translate-y-px dark:bg-[linear-gradient(120deg,#3d2229,#3a3016)] dark:text-[#f2a7b4] dark:ring-[#4a2a30]">
+    <Link to={`/tamu/${ws.id}/member`} className="inline-flex h-9 items-center gap-1.5 rounded-full bg-[linear-gradient(120deg,#fde3e8,#fff3c4)] px-3.5 text-[0.8125rem] font-semibold text-[#c23e58] ring-1 ring-[#f6d3d6] transition hover:-translate-y-px dark:bg-[linear-gradient(120deg,#3d2229,#3a3016)] dark:text-[#f2a7b4] dark:ring-[#4a2a30]">
       <HeartHandshake size={15} /><span className="num">{m.points}</span> poin
     </Link>
   );

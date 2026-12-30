@@ -324,7 +324,7 @@ function FocusCard({ spot, role, badges, night, onBack, onOpen, onPick, onShop, 
         <div className="mt-5 flex flex-wrap items-center gap-2">
           <button type="button" onClick={onBack} className="inline-flex h-11 items-center gap-2 rounded-full border border-line-2 px-4 text-[0.875rem] font-semibold transition-colors hover:bg-paper-2"><ArrowLeft size={16} />Kembali</button>
           {item && allowed && <button ref={openRef} type="button" onClick={() => onOpen(item.to)} className="inline-flex h-11 flex-1 items-center justify-center gap-2 rounded-full bg-[linear-gradient(120deg,#5fcf4e,#17a463_55%,#0b8580)] text-white px-5 text-[0.9rem] font-bold ring-gold btn-shine">Buka {item.short || item.label}<ArrowRight size={16} /></button>}
-          {(spot.id === "belanja" || spot.area === "exit") && onShop && <button type="button" onClick={onShop} className="inline-flex h-11 items-center gap-2 rounded-full border border-[#f2a7b8] bg-[#fff0f3] px-4 text-[0.875rem] font-semibold text-[#a3374b] hover:bg-[#fde3e8]"><ShoppingBasket size={16} />Ke supermarket</button>}
+          {(spot.id === "belanja" || spot.area === "exit") && onShop && <button type="button" onClick={onShop} className="inline-flex h-11 items-center gap-2 rounded-full border border-[#f2a7b8] bg-[#fff0f3] px-4 text-[0.875rem] font-semibold text-[#c23e58] hover:bg-[#fde3e8]"><ShoppingBasket size={16} />Ke supermarket</button>}
         </div>
         <p className="mt-3 text-[0.75rem] text-ink-3">Seret untuk memutar kamera · Esc untuk kembali{night ? "" : ""}</p>
       </div>

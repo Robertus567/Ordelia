@@ -67,7 +67,7 @@ export default function Loyalty() {
         <Kpi icon={<Users size={17} />} tone={["#dcf5e3", "#137a4b"]} label="Member" value={L.members.length} sub={`${stats.active} datang 30 hari terakhir`} />
         <Kpi icon={<Coins size={17} />} tone={["#fff1c9", "#8f600c"]} label="Poin beredar" value={stats.points.toLocaleString("id-ID")} sub={`${stats.vouchers} voucher belum dipakai`} />
         <Kpi icon={<ArrowUpRight size={17} />} tone={["#e6e3ff", "#5546d6"]} label="Belanja member · 30 hari" value={money(stats.memberSales)} sub={`${stats.memberBills} tagihan lunas`} />
-        <Kpi icon={<TicketPercent size={17} />} tone={["#fde3e8", "#c4475c"]} label="Potongan diberikan · 30 hari" value={money(stats.cut)} sub="Voucher + promo, tercatat di Buku kas" />
+        <Kpi icon={<TicketPercent size={17} />} tone={["#fde3e8", "#e0566e"]} label="Potongan diberikan · 30 hari" value={money(stats.cut)} sub="Voucher + promo, tercatat di Buku kas" />
       </div>
 
       <div className="mb-4 flex flex-wrap items-center gap-3">
@@ -238,7 +238,7 @@ function MemberDetail({ ws, customerId, edit, onClose }: { ws: WorkspaceState; c
               <ul className="grid gap-1.5">
                 {vouchers.slice(0, 8).map((v) => (
                   <li key={v.id} className="flex items-center gap-2.5 rounded-[14px] border border-dashed border-line-2 px-3 py-2">
-                    <Ticket size={16} className="shrink-0 text-[#c4475c]" />
+                    <Ticket size={16} className="shrink-0 text-[#e0566e]" />
                     <span className="min-w-0 flex-1"><span className="block truncate text-[0.84rem] font-semibold">{v.name}</span><span className="block text-[0.72rem] text-ink-3"><span className="font-mono">{v.code}</span> · s.d. {dateShort(v.expiresAt)}</span></span>
                     <Badge tone={VSTAT[v.status][1]}>{VSTAT[v.status][0]}</Badge>
                   </li>
@@ -267,7 +267,7 @@ function MemberDetail({ ws, customerId, edit, onClose }: { ws: WorkspaceState; c
               <ol className="grid max-h-[340px] gap-0.5 overflow-y-auto pr-1 scroll-thin">
                 {m.history.map((h, i) => (
                   <li key={i} className="flex items-center gap-3 rounded-[12px] px-2 py-2 odd:bg-paper-2/60">
-                    <span className={cx("grid h-7 min-w-[52px] shrink-0 place-items-center rounded-full px-2 text-[0.78rem] font-bold num", h.delta >= 0 ? "bg-[#dcf5e3] text-[#137a4b]" : "bg-[#fde3e8] text-[#c4475c]")}>{h.delta > 0 ? "+" : ""}{h.delta}</span>
+                    <span className={cx("grid h-7 min-w-[52px] shrink-0 place-items-center rounded-full px-2 text-[0.78rem] font-bold num", h.delta >= 0 ? "bg-[#dcf5e3] text-[#137a4b]" : "bg-[#fde3e8] text-[#e0566e]")}>{h.delta > 0 ? "+" : ""}{h.delta}</span>
                     <span className="min-w-0 flex-1 text-[0.84rem] leading-snug">{h.note}</span>
                     <span className="shrink-0 text-[0.72rem] text-ink-3">{dateShort(h.at)}</span>
                   </li>
@@ -287,7 +287,7 @@ function Promos({ ws, edit, onEdit, onNew }: { ws: WorkspaceState; edit: boolean
   const now = Date.now();
   const used = (id: string) => ws.bills.filter((b) => b.status === "paid" && b.perks?.some((p) => p.kind === "promo" && p.id === id));
   if (!L.promos.length) return <Card><Empty icon={<TicketPercent size={22} />} title="Belum ada promo" desc="Promo berjadwal muncul otomatis di kasir dan di website saat jamnya tiba." action={edit && <Button icon={<Plus size={16} />} onClick={onNew}>Buat promo</Button>} /></Card>;
-  const PALS = [["#fde3e8", "#c4475c"], ["#fff1c9", "#8f600c"], ["#e6e3ff", "#5546d6"], ["#dcf5e3", "#137a4b"]];
+  const PALS = [["#fde3e8", "#e0566e"], ["#fff1c9", "#8f600c"], ["#e6e3ff", "#5546d6"], ["#dcf5e3", "#137a4b"]];
   return (
     <div className="grid gap-4 md:grid-cols-2 2xl:grid-cols-3">
       {L.promos.map((p, i) => {
