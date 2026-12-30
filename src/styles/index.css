@@ -355,3 +355,13 @@ html.dark .page-banner {
 /* Situs profil: sorotan "stabilo" kuning-hijau yang menyapu di belakang teks saat disorot. */
 .od-mark { background-image: linear-gradient(120deg, rgba(255, 217, 119, .85), rgba(95, 207, 78, .45)); background-repeat: no-repeat; background-size: 0% 42%; background-position: 0 88%; transition: background-size .35s cubic-bezier(.22, 1, .36, 1), color .2s; }
 @media (hover: hover) { .od-nav:hover .od-mark, a.od-mark:hover { background-size: 100% 42%; } }
+
+/* Buku kas: kertas bergaris dengan garis tepi merah muda; animasi membalik lembar. */
+.od-paper { background-color: #fffdf5; background-image: linear-gradient(90deg, transparent 30px, rgba(224, 86, 110, .35) 30px 32px, transparent 32px), repeating-linear-gradient(180deg, transparent 0 31px, rgba(23, 164, 99, .12) 31px 32px); }
+@media (min-width: 640px) { .od-paper { background-image: linear-gradient(90deg, transparent 42px, rgba(224, 86, 110, .35) 42px 44px, transparent 44px), repeating-linear-gradient(180deg, transparent 0 31px, rgba(23, 164, 99, .12) 31px 32px); } }
+.dark .od-paper { background-color: #1b221a; }
+@keyframes od-flip { from { transform: perspective(1400px) rotateY(-70deg); opacity: .2; } to { transform: none; opacity: 1; } }
+@keyframes od-flip-back { from { transform: perspective(1400px) rotateY(70deg); opacity: .2; } to { transform: none; opacity: 1; } }
+.od-flip { animation: od-flip .55s cubic-bezier(.22, 1, .36, 1) both; transform-origin: left center; }
+.od-flip-back { animation: od-flip-back .55s cubic-bezier(.22, 1, .36, 1) both; transform-origin: right center; }
+@media (prefers-reduced-motion: reduce) { .od-flip, .od-flip-back { animation: none; } }
