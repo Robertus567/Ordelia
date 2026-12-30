@@ -91,6 +91,7 @@ function StockTab({ newSeq }: { newSeq: number }) {
   const [draft, setDraft] = useState<{ item: Ingredient; isNew: boolean } | null>(null);
   const [adj, setAdj] = useState<{ ing: Ingredient; mode: "waste" | "count" } | null>(null);
   const [hist, setHist] = useState<Ingredient | null>(null);
+  const [pick, setPick] = useState<string | null>(null);
   useEffect(() => {
     if (newSeq) setDraft({ isNew: true, item: { id: uid("i"), name: "", unit: "g", category: "Bahan pokok", stock: 0, safeMin: 0, costPerUnit: 0, pack: { size: 1000, label: "1 kg", price: 0 } } });
   }, [newSeq]);
@@ -137,42 +138,71 @@ function StockTab({ newSeq }: { newSeq: number }) {
         </div>
       </div>
       {!list.length ? <Empty title="Tidak ada bahan di sini" desc="Ubah saringan atau tambah bahan baru." /> : (
-        <div className="@container">
-          <ul className="grid gap-3 @2xl:grid-cols-2 @5xl:grid-cols-3">
-            {list.map((i) => {
-              const s = ingredientState(i);
-              const res = reserved[i.id] || 0;
-              const menus = usedBy(i.id);
-              const tint = tintOf(i.category);
-              const col = STATE_COL[s];
-              return (
-                <li key={i.id} className="flex flex-col overflow-hidden rounded-[24px] bg-card ring-1 ring-line transition-shadow hover:shadow-[0_20px_40px_-28px_rgba(30,70,30,.6)]">
-                  <div className="flex gap-3 p-4">
-                    <div className="grid w-[76px] shrink-0 place-items-center rounded-[18px] py-1.5" style={{ background: `radial-gradient(circle at 50% 80%, #ffffffcc 0 30%, transparent 70%), ${tint[2]}` }}>
-                      <Jar stock={i.stock} safe={i.safeMin} state={s} lid={tint[1]} label={`Stok ${i.name}: ${qtyUnit(i.stock, i.unit)}, batas aman ${qtyUnit(i.safeMin, i.unit)}`} />
-                    </div>
-                    <div className="min-w-0 flex-1">
-                      <div className="flex flex-wrap items-start justify-between gap-1.5">
-                        <span className="rounded-full px-2.5 py-0.5 text-[0.72rem] font-bold whitespace-nowrap" style={{ background: tint[2], color: tint[1] }}>{i.category}</span>
-                        <span className="inline-flex shrink-0 items-center gap-1 rounded-full px-2 py-0.5 text-[0.72rem] font-bold whitespace-nowrap" style={{ background: col[2], color: col[1] }}><span className="size-1.5 rounded-full" style={{ background: col[1] }} />{ING_STATE_LABEL[s]}</span>
+        <div className="grid gap-6">
+          {(cat === "all" ? cats : [cat]).map((c) => {
+            const row = list.filter((i) => i.category === c);
+            if (!row.length) return null;
+            const tint = tintOf(c);
+            const open = row.find((i) => i.id === pick);
+            return (
+              <section key={c} aria-label={`Rak ${c}`} className="relative">
+                {/* papan nama rak digantung */}
+                <div className="relative z-10 mb-[-6px] ml-4 inline-flex items-center gap-2 rounded-t-xl px-3.5 pt-1.5 pb-2.5 text-[0.82rem] font-extrabold text-white shadow-[0_6px_14px_-8px_rgba(0,0,0,.5)]" style={{ background: `linear-gradient(135deg, ${tint[0]}, ${tint[1]})` }}>
+                  {c}<span className="rounded-full bg-white/25 px-1.5 font-mono text-[0.7rem]">{row.length}</span>
+                </div>
+                <div className="rounded-[22px] bg-[linear-gradient(180deg,#f6efe1,#efe4cc)] px-3 pt-4 ring-1 ring-[#e2d3b2] dark:bg-[linear-gradient(180deg,#26241c,#201e17)] dark:ring-[#3a3526]">
+                  <ul className="flex gap-2 overflow-x-auto pb-0 [scrollbar-width:thin] sm:flex-wrap sm:overflow-visible">
+                    {row.map((i) => {
+                      const st = ingredientState(i);
+                      const col = STATE_COL[st];
+                      const on = pick === i.id;
+                      return (
+                        <li key={i.id} className="shrink-0">
+                          <button type="button" onClick={() => setPick(on ? null : i.id)} aria-expanded={on}
+                            className={cx("group relative flex w-[112px] flex-col items-center rounded-t-2xl px-1.5 pt-1 pb-2 text-center transition-transform", on ? "-translate-y-2 bg-white/80 dark:bg-white/10" : "hover:-translate-y-1")}>
+                            {st !== "ok" && <span className="absolute top-0 right-2 z-10 size-3 rounded-full ring-2 ring-white" style={{ background: col[1] }} aria-hidden />}
+                            <Jar stock={i.stock} safe={i.safeMin} state={st} lid={tint[1]} label={`Stok ${i.name}: ${qtyUnit(i.stock, i.unit)}, batas aman ${qtyUnit(i.safeMin, i.unit)}`} />
+                            {/* label toples */}
+                            <span className="mt-1 block w-full rounded-md bg-[#fffdf6] px-1.5 py-1 shadow-[0_1px_0_#d9caa6] ring-1 ring-[#e6dabd] dark:bg-[#2c2a20] dark:ring-[#443e2c]">
+                              <span className="block truncate text-[0.78rem] leading-tight font-bold">{i.name}</span>
+                              <span className="block font-mono text-[0.75rem] font-bold num" style={{ color: st === "ok" ? undefined : col[1] }}>{qtyUnit(i.stock, i.unit)}</span>
+                            </span>
+                          </button>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                  {/* papan rak kayu */}
+                  <div aria-hidden className="-mx-3 h-4 rounded-b-[22px] bg-[linear-gradient(180deg,#c99a62,#a8763f)] shadow-[inset_0_2px_0_rgba(255,255,255,.35),0_10px_18px_-12px_rgba(80,50,20,.8)]" />
+                </div>
+                {open && (() => {
+                  const i = open; const st = ingredientState(i); const col = STATE_COL[st]; const res = reserved[i.id] || 0; const menus = usedBy(i.id);
+                  return (
+                    <div className="od-drawer mx-3 rounded-b-[20px] border-x border-b border-dashed border-[#d9c7a0] bg-card px-4 pt-3 pb-3 shadow-[0_18px_30px_-26px_rgba(0,0,0,.6)]">
+                      <div className="flex flex-wrap items-start gap-x-6 gap-y-2">
+                        <div className="min-w-0 flex-1">
+                          <button type="button" onClick={() => setHist(i)} className="font-display text-[1.2rem] leading-snug hover:text-forest hover:underline" title="Lihat riwayat stok">{i.name}</button>
+                          <p className="text-[0.8125rem] text-ink-2">{menus.length ? <>Untuk {menus.slice(0, 3).map((m) => m.name).join(", ")}{menus.length > 3 && ` +${menus.length - 3}`}</> : <span className="text-ink-3">Belum dipakai di resep mana pun</span>}</p>
+                        </div>
+                        <dl className="flex flex-wrap gap-x-5 gap-y-1 text-[0.8125rem]">
+                          <div><dt className="text-ink-3">Status</dt><dd className="inline-flex items-center gap-1 font-bold" style={{ color: col[1] }}><span className="size-1.5 rounded-full" style={{ background: col[1] }} />{ING_STATE_LABEL[st]}</dd></div>
+                          <div><dt className="text-ink-3">Isi</dt><dd className="font-bold num">{qtyUnit(i.stock, i.unit)}</dd></div>
+                          <div><dt className="text-ink-3">Aman ≥</dt><dd className="font-bold num">{qtyUnit(i.safeMin, i.unit)}</dd></div>
+                          {res > 0 && <div><dt className="text-ink-3">Dipesan</dt><dd className="font-bold num">{qtyUnit(res, i.unit)}</dd></div>}
+                        </dl>
                       </div>
-                      <button type="button" onClick={() => setHist(i)} className="mt-1.5 block max-w-full text-left font-display text-[1.15rem] leading-snug hover:text-forest hover:underline" title="Lihat riwayat stok">{i.name}</button>
-                      <p className="mt-0.5 font-display text-[1.45rem] leading-none num" style={{ color: s === "ok" ? undefined : col[1] }}>{qtyUnit(i.stock, i.unit)}</p>
-                      <p className="mt-1 text-[0.8125rem] text-ink-3">Aman ≥ <span className="num">{qtyUnit(i.safeMin, i.unit)}</span>{res > 0 && <> · dipesan <span className="num">{qtyUnit(res, i.unit)}</span></>}</p>
-                      <p className="mt-1.5 line-clamp-2 text-[0.8125rem] text-ink-2">{menus.length ? <>Untuk {menus.slice(0, 2).map((m) => m.name).join(", ")}{menus.length > 2 && ` +${menus.length - 2}`}</> : <span className="text-ink-3">Belum dipakai di resep mana pun</span>}</p>
+                      <div className="mt-2.5 flex flex-wrap gap-1 border-t border-dashed border-line pt-2">
+                        <Button size="sm" variant="ghost" icon={<History size={14} />} onClick={() => setHist(i)}>Riwayat</Button>
+                        {edit && <Button size="sm" variant="ghost" icon={<PackageMinus size={14} />} onClick={() => setAdj({ ing: i, mode: "waste" })}>Buang</Button>}
+                        {edit && <Button size="sm" variant="ghost" icon={<ClipboardCheck size={14} />} onClick={() => setAdj({ ing: i, mode: "count" })}>Hitung ulang</Button>}
+                        {canEdit(me.role, "menu") && <Button size="sm" variant="ghost" icon={<Pencil size={14} />} onClick={() => setDraft({ isNew: false, item: structuredClone(i) })}>Ubah</Button>}
+                      </div>
                     </div>
-                  </div>
-                  {(edit || canEdit(me.role, "menu")) && (
-                    <div className="mt-auto flex flex-wrap gap-1 border-t border-dashed border-line px-3 py-2">
-                      {edit && <Button size="sm" variant="ghost" icon={<PackageMinus size={14} />} onClick={() => setAdj({ ing: i, mode: "waste" })}>Buang</Button>}
-                      {edit && <Button size="sm" variant="ghost" icon={<ClipboardCheck size={14} />} onClick={() => setAdj({ ing: i, mode: "count" })}>Hitung ulang</Button>}
-                      {canEdit(me.role, "menu") && <Button size="sm" variant="ghost" icon={<Pencil size={14} />} onClick={() => setDraft({ isNew: false, item: structuredClone(i) })}>Ubah</Button>}
-                    </div>
-                  )}
-                </li>
-              );
-            })}
-          </ul>
+                  );
+                })()}
+              </section>
+            );
+          })}
         </div>
       )}
       {adj && <AdjustDialog ing={adj.ing} mode={adj.mode} onClose={() => setAdj(null)} />}
