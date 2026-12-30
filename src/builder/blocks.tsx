@@ -365,24 +365,27 @@ function MenuBlock({ b, c, serif }: BP) {
   );
 }
 
-/* --- Cerita usaha: kartu kutipan besar + angka dalam gelembung warna --- */
+/* --- Cerita usaha: halaman buku catatan bergaris dengan pita penanda, angka sebagai cap bundar di kaki halaman --- */
 function About({ b, c, serif }: BP) {
   const p = b.props;
   const stats = [1, 2, 3].filter((k) => p[`stat${k}`] || c.edit);
   return (
     <Wrap id={b.id} tone="tint">
-      <div className="grid items-center gap-10 @3xl:grid-cols-[1.3fr_1fr] @3xl:gap-14">
-        <div className="relative rounded-[34px] bg-[var(--s-surface)] p-7 ring-1 ring-[var(--s-line)] @3xl:p-10">
-          <span aria-hidden className="absolute -top-5 left-7 grid size-11 place-items-center rounded-full bg-[var(--s-pop)] text-white shadow-[0_10px_24px_-10px_var(--s-pop)]"><Quote size={18} className="fill-current" /></span>
+      <div className="relative mx-auto max-w-3xl">
+        <div className="relative rounded-[10px_28px_28px_10px] bg-[var(--s-surface)] py-9 pr-6 pl-12 shadow-[0_30px_60px_-40px_rgba(0,0,0,.6),inset_10px_0_0_var(--s-soft)] ring-1 ring-[var(--s-line)] @3xl:py-12 @3xl:pr-12 @3xl:pl-20 [background-image:repeating-linear-gradient(transparent_0_31px,var(--s-line)_31px_32px)] [background-position:0_10px]">
+          <span aria-hidden className="absolute -top-2 right-10 h-16 w-7 bg-[var(--s-pop)] [clip-path:polygon(0_0,100%_0,100%_100%,50%_78%,0_100%)]" />
+          <span aria-hidden className="absolute inset-y-6 left-5 flex flex-col justify-around @3xl:left-8">{Array.from({ length: 6 }).map((_, i) => <span key={i} className="size-3 rounded-full bg-[var(--s-bg)] shadow-[inset_0_1px_2px_rgba(0,0,0,.25)]" />)}</span>
           <Head b={b} c={c} serif={serif} />
-          <Ed c={c} b={b} k="text" as="p" multiline className="mt-5 block text-pretty text-[1.0625rem] leading-[1.8] text-[var(--s-muted)]" ph="Cerita usaha" />
+          <Ed c={c} b={b} k="text" as="p" multiline className="mt-4 block text-pretty text-[1.0625rem] leading-[32px] text-[var(--s-muted)]" ph="Cerita usaha" />
         </div>
         {!!stats.length && (
-          <dl className="grid gap-4 @md:grid-cols-3 @3xl:grid-cols-1">
+          <dl className="relative -mt-6 flex flex-wrap justify-center gap-2 px-2 @md:gap-4 @3xl:-mt-10 @3xl:gap-8">
             {stats.map((k, i) => (
-              <div key={k} className="flex items-center gap-4 rounded-[26px] p-4" style={{ background: trio(i).bg }}>
-                <dd className="grid size-20 shrink-0 place-items-center rounded-full bg-[var(--s-surface)] px-1 text-center"><Ed c={c} b={b} k={`stat${k}`} className={cx("block text-[1.35rem] leading-tight", disp(serif))} ph="Angka" /></dd>
-                <dt className="min-w-0 text-[0.95rem] font-bold" style={{ color: trio(i).fg }}><Ed c={c} b={b} k={`stat${k}Label`} className="block" ph="Keterangan" /></dt>
+              <div key={k} className={cx("grid size-[104px] place-items-center rounded-full border-[3px] border-double text-center shadow-[0_16px_30px_-20px_rgba(0,0,0,.5)] @md:size-[132px] @3xl:size-[148px]", i === 0 ? "-rotate-6" : i === 1 ? "rotate-3" : "-rotate-2")} style={{ background: trio(i).bg, color: trio(i).fg, borderColor: trio(i).fg }}>
+                <span className="px-3">
+                  <dd className={cx("block text-[1.15rem] leading-none @md:text-[1.5rem]", disp(serif))}><Ed c={c} b={b} k={`stat${k}`} className="block" ph="Angka" /></dd>
+                  <dt className="mt-1 text-[0.6rem] leading-tight font-extrabold tracking-wide uppercase @md:mt-1.5 @md:text-[0.75rem]"><Ed c={c} b={b} k={`stat${k}Label`} className="block" ph="Keterangan" /></dt>
+                </span>
               </div>
             ))}
           </dl>
@@ -429,29 +432,34 @@ function Location({ b, c, serif }: BP) {
   return (
     <Wrap id={b.id} tone="tint">
       <div className="mb-10"><Head b={b} c={c} serif={serif} ph="Lokasi & kontak" /></div>
-      <div className="grid gap-5 @3xl:grid-cols-[1.15fr_1fr]">
-        <div className="relative rounded-[34px] border-2 border-dashed border-[var(--s-accent)]/35 bg-[var(--s-surface)] p-7 @3xl:p-9">
-          <span className="grid size-14 place-items-center rounded-[18px] bg-[var(--s-pop)] text-white shadow-[0_14px_30px_-14px_var(--s-pop)]"><MapPin size={24} /></span>
-          <p className="mt-6 text-[0.8rem] font-extrabold tracking-[0.08em] text-[var(--s-popInk)] uppercase">Alamat</p>
-          <p className={cx("mt-2 max-w-md text-balance text-[1.45rem] leading-snug @3xl:text-[1.75rem]", disp(serif))}>{addr}</p>
-          {(p.note || c.edit) && <Ed c={c} b={b} k="note" as="p" multiline className="mt-3 block max-w-md text-[0.9375rem] leading-relaxed text-[var(--s-muted)]" ph="Petunjuk arah, patokan, info parkir" />}
-          <div className="mt-6 flex flex-wrap gap-2 text-[0.85rem] font-semibold">
-            <span className="inline-flex items-center gap-2 rounded-full bg-[var(--s-soft)] px-3 py-1.5 text-[var(--s-accent)]"><Clock size={14} />{todayHours(s)}</span>
-            {s.phone && <span className="inline-flex items-center gap-2 rounded-full bg-[var(--s-sunSoft)] px-3 py-1.5 text-[var(--s-brassInk)]"><Phone size={14} />{s.phone}</span>}
+      {/* kartu pos: alamat di kiri, perangko kontak di kanan */}
+      <div className="relative grid grid-cols-[minmax(0,1fr)] overflow-hidden rounded-[22px] bg-[var(--s-surface)] shadow-[0_30px_60px_-40px_rgba(0,0,0,.6)] ring-1 ring-[var(--s-line)] @3xl:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)]">
+        <span aria-hidden className="absolute inset-x-0 top-0 h-2 [background:repeating-linear-gradient(135deg,var(--s-pop)_0_14px,var(--s-surface)_14px_22px,var(--s-accent)_22px_36px,var(--s-surface)_36px_44px)]" />
+        <div className="relative p-7 pt-9 @3xl:p-10 @3xl:pt-12">
+          <p className="text-[0.75rem] font-extrabold tracking-[0.24em] text-[var(--s-muted)] uppercase">Kirim tamu ke</p>
+          <p className={cx("mt-3 text-balance text-[1.5rem] leading-snug @3xl:text-[1.85rem]", disp(serif))}>{addr}</p>
+          <div aria-hidden className="mt-4 grid gap-3">{[0, 1].map((i) => <span key={i} className="h-px bg-[var(--s-line)]" />)}</div>
+          {(p.note || c.edit) && <Ed c={c} b={b} k="note" as="p" multiline className="mt-4 block text-[0.9375rem] leading-relaxed text-[var(--s-muted)] italic" ph="Petunjuk arah, patokan, info parkir" />}
+          <div className="mt-6 flex flex-wrap items-center gap-3">
+            <Go to={{ kind: "maps" }} c={c} className="inline-flex min-h-12 items-center gap-2 rounded-full bg-[var(--s-accent)] [background-image:var(--s-grad)] px-6 text-[0.92rem] font-bold text-[var(--s-accentInk)] transition-transform hover:-translate-y-0.5"><Navigation size={16} />Petunjuk arah</Go>
+            <span className="inline-flex items-center gap-2 text-[0.85rem] font-semibold text-[var(--s-muted)]"><Clock size={14} />{todayHours(s)}</span>
           </div>
-          <Go to={{ kind: "maps" }} c={c} className="mt-7 inline-flex min-h-12 items-center gap-2 rounded-full bg-[var(--s-accent)] [background-image:var(--s-grad)] px-6 text-[0.92rem] font-bold text-[var(--s-accentInk)] transition-transform hover:-translate-y-0.5"><Navigation size={16} />Petunjuk arah</Go>
+          {/* cap pos */}
+          <span aria-hidden className="pointer-events-none absolute right-6 bottom-6 hidden size-24 -rotate-12 place-items-center rounded-full border-2 border-dashed border-[var(--s-pop)]/50 text-center text-[0.62rem] leading-tight font-extrabold tracking-[0.14em] text-[var(--s-pop)]/70 uppercase @xl:grid">{(s.city || "Kota").slice(0, 14)}<br />★<br />{s.name.slice(0, 14)}</span>
         </div>
-        <ul className="grid content-start gap-3 @xl:grid-cols-2 @3xl:grid-cols-1">
-          {items.map((it, i) => (
-            <li key={i}>
-              <Go to={contactTarget(it)} c={c} label={`${PLATFORMS[it.platform]?.label}: ${textOf(it)}`} className="group flex h-full w-full items-center gap-4 rounded-[24px] bg-[var(--s-surface)] p-3.5 ring-1 ring-[var(--s-line)] transition-all duration-300 hover:-translate-y-0.5 hover:shadow-[0_18px_40px_-26px_rgba(0,0,0,.45)]">
-                <span className="grid size-12 shrink-0 place-items-center rounded-full text-white transition-transform group-hover:scale-105" style={{ background: PLATFORMS[it.platform]?.color }}><PlatformIcon p={it.platform} size={20} /></span>
-                <span className="min-w-0 flex-1"><span className="block text-[0.78rem] font-bold text-[var(--s-muted)]">{PLATFORMS[it.platform]?.label}</span><span className="block text-[1rem] font-bold break-words">{textOf(it)}</span></span>
-                <ArrowRight size={16} className="shrink-0 text-[var(--s-muted)] transition-transform group-hover:translate-x-1" />
-              </Go>
-            </li>
-          ))}
-        </ul>
+        <div className="border-t-2 border-dashed border-[var(--s-line)] p-6 @3xl:border-t-0 @3xl:border-l-2 @3xl:p-8">
+          <ul className="grid grid-cols-2 gap-3 @xl:grid-cols-3 @3xl:grid-cols-2">
+            {items.map((it, i) => (
+              <li key={i} className={i % 2 ? "rotate-1" : "-rotate-1"}>
+                <Go to={contactTarget(it)} c={c} label={`${PLATFORMS[it.platform]?.label}: ${textOf(it)}`} className="group flex h-full flex-col items-center gap-2 rounded-[4px] border-[3px] border-dotted border-[var(--s-line)] bg-[var(--s-surface)] p-2 text-center shadow-[0_8px_16px_-12px_rgba(0,0,0,.45)] transition-transform hover:-translate-y-1 hover:rotate-0">
+                  <span className="grid w-full place-items-center rounded-[6px] py-3 text-white" style={{ background: PLATFORMS[it.platform]?.color }}><PlatformIcon p={it.platform} size={24} /></span>
+                  <span className="text-[0.72rem] font-bold text-[var(--s-muted)]">{PLATFORMS[it.platform]?.label}</span>
+                  <span className="w-full truncate text-[0.82rem] font-extrabold">{textOf(it)}</span>
+                </Go>
+              </li>
+            ))}
+          </ul>
+        </div>
       </div>
     </Wrap>
   );
@@ -477,23 +485,26 @@ function Reviews({ b, c, serif }: BP) {
   );
 }
 
-/* --- Tanya jawab: akordeon dengan nomor berwarna --- */
+/* --- Tanya jawab: percakapan chat — pertanyaan tamu di kanan, jawaban kedai di kiri; ketuk pertanyaan untuk membuka --- */
 function Faq({ b, c, serif }: BP) {
   const items = b.props.items || [];
   return (
     <Wrap id={b.id}>
-      <div className="grid gap-10 @3xl:grid-cols-[1fr_1.5fr]">
-        <div><Head b={b} c={c} serif={serif} ph="Tanya jawab" /><p className="mt-5 text-[0.9375rem] text-[var(--s-muted)]">Pertanyaan lain? <CtaButton cta={{ label: "Tanya lewat WhatsApp", to: { kind: "whatsapp" } }} c={c} variant="ghost" /></p></div>
-        <div className="grid gap-3">{items.map((f: any, i: number) => (
-          <details key={i} open={!!c.edit || i === 0} className="group rounded-[24px] bg-[var(--s-surface)] px-5 py-1 ring-1 ring-[var(--s-line)] transition-shadow open:shadow-[0_18px_40px_-30px_rgba(0,0,0,.5)]">
-            <summary className="flex cursor-pointer list-none items-center gap-4 py-4 text-[1.0625rem] font-bold">
-              <span className="grid size-9 shrink-0 place-items-center rounded-full text-[0.85rem] font-extrabold" style={{ background: trio(i).bg, color: trio(i).fg }}>{i + 1}</span>
+      <Head b={b} c={c} serif={serif} center ph="Tanya jawab" />
+      <div className="mx-auto mt-10 max-w-2xl rounded-[30px] bg-[var(--s-soft)] p-4 @3xl:p-7">
+        <div className="grid gap-4">{items.map((f: any, i: number) => (
+          <details key={i} open={!!c.edit || i === 0} className="group grid gap-2">
+            <summary className="ml-auto flex max-w-[88%] cursor-pointer list-none items-center gap-2 rounded-[20px] rounded-br-[6px] bg-[var(--s-accent)] [background-image:var(--s-grad)] px-4 py-3 text-[1rem] font-bold text-[var(--s-accentInk)] shadow-[0_10px_20px_-14px_rgba(0,0,0,.5)]">
               <Ed c={c} b={b} k={`items.${i}.q`} className="min-w-0 flex-1" ph="Pertanyaan" />
-              <span className="grid size-8 shrink-0 place-items-center rounded-full bg-[var(--s-bg)] transition-transform group-open:rotate-180"><ChevronDown size={16} /></span>
+              <ChevronDown size={16} className="shrink-0 opacity-80 transition-transform group-open:rotate-180" />
             </summary>
-            <Ed c={c} b={b} k={`items.${i}.a`} as="p" multiline className="block pb-5 pl-[52px] leading-relaxed text-[var(--s-muted)]" ph="Jawaban" />
+            <div className="mt-2 flex max-w-[92%] items-end gap-2">
+              <span className="shrink-0"><SiteLogo view={c.view} size={30} /></span>
+              <Ed c={c} b={b} k={`items.${i}.a`} as="p" multiline className="block rounded-[20px] rounded-bl-[6px] bg-[var(--s-surface)] px-4 py-3 leading-relaxed text-[var(--s-ink)] shadow-[0_10px_20px_-16px_rgba(0,0,0,.45)]" ph="Jawaban" />
+            </div>
           </details>
         ))}</div>
+        <div className="mt-6 flex flex-wrap items-center justify-center gap-2 border-t border-dashed border-[var(--s-line)] pt-5 text-[0.9rem] text-[var(--s-muted)]">Pertanyaan lain? <CtaButton cta={{ label: "Tanya lewat WhatsApp", to: { kind: "whatsapp" } }} c={c} variant="ghost" /></div>
       </div>
     </Wrap>
   );
