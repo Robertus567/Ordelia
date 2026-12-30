@@ -354,7 +354,7 @@ function Checkout({ items, xmas }: { items: number; xmas: boolean }) {
     <group>
       {[-14, -6, 2].map((x, k) => (
         <group key={x} position={[x, 0, 11]}>
-          <mesh material={MK.oak} position={[0, 0.48, 0]} castShadow receiveShadow><cylinderGeometry args={[1.25, 1.3, 0.96, 28, 1, true, Math.PI * 0.2, Math.PI * 1.6]} /></mesh>
+          <mesh material={MK.oak} position={[0, 0.48, 0]} castShadow receiveShadow><cylinderGeometry args={[1.25, 1.3, 0.96, 28, 1, true, Math.PI * 1.2, Math.PI * 1.6]} /></mesh>
           <mesh material={MK.oakDark} position={[0, 0.5, 0]}><cylinderGeometry args={[1.18, 1.18, 0.95, 20, 1, true]} /></mesh>
           <mesh material={MK.cream} position={[0, 0.98, 0]} receiveShadow><cylinderGeometry args={[1.38, 1.38, 0.06, 32]} /></mesh>
           <mesh material={MK.iron} position={[0, 0.94, 0]}><torusGeometry args={[1.38, 0.035, 6, 32]} /></mesh>
@@ -366,8 +366,9 @@ function Checkout({ items, xmas }: { items: number; xmas: boolean }) {
           {k === 1 && Array.from({ length: Math.min(items, 9) }).map((_, i) => <X key={i} p={[-0.6 + (i % 3) * 0.34, 1.01, 0.1 + Math.floor(i / 3) * 0.34]} s={[0.24, 0.16 + (i % 3) * 0.05, 0.26]} m={[MK.oak, MK.cream, MK.butter][i % 3]} />)}
         </group>
       ))}
-      <Chibi look={lookFor("cashier", 9, xmas)} p={[-6, 0, 10.2]} r={0} auto="idle" />
-      <Chibi look={lookFor("cashier", 13, xmas)} p={[-14, 0, 10.2]} r={0} auto="idle" />
+      {/* kasir berdiri di sisi meja kios, menghadap pembeli: tidak tertanam di dalam lingkaran meja dan terlihat utuh dari kamera kasir */}
+      <Chibi look={lookFor("cashier", 9, xmas)} p={[-4.25, 0, 10.9]} r={0.45} auto="idle" />
+      <Chibi look={lookFor("cashier", 13, xmas)} p={[-12.25, 0, 10.9]} r={0.45} auto="idle" />
     </group>
   );
 }
