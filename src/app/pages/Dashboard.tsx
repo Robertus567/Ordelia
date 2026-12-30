@@ -54,40 +54,40 @@ export default function Dashboard() {
 
   return (
     <div>
-      {/* Papan pagi: sapaan dan angka utama dalam satu bidang, bukan deretan kartu */}
-      <section className="card relative mb-5 overflow-hidden bg-window p-0">
-        <span aria-hidden className="pointer-events-none absolute -top-16 -right-10 size-64 rounded-full bg-forest-soft opacity-70" />
-        <div className="relative grid gap-6 p-5 md:p-7 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-end">
+      {/* Langit hari ini: matahari bergerak dari jam 6 pagi ke 10 malam */}
+      <section className="relative mb-5 overflow-hidden rounded-[28px] p-5 md:p-7" style={{ background: hour >= 18 || hour < 5 ? "linear-gradient(160deg,#173a4a,#0f2a33 55%,#0b5e43)" : "linear-gradient(160deg,#c8f1ff,#e6fbe9 55%,#c9f2cf)" }}>
+        <SunArc now={now} night={hour >= 18 || hour < 5} />
+        <div className={cx("relative grid gap-5 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-end", (hour >= 18 || hour < 5) && "text-white")}>
           <div className="min-w-0">
-            <p className="flex items-center gap-2 font-display text-[0.98rem] text-brass italic"><span aria-hidden className="size-1.5 rounded-full bg-current" />{dateLong(now)}</p>
+            <p className={cx("font-mono text-[0.72rem] tracking-[0.22em]", hour >= 18 || hour < 5 ? "text-[#9fe0b6]" : "text-[#137a4b]")}>{dateLong(now).toUpperCase()}</p>
             <h1 className="mt-1 text-[2rem] leading-[1.08] font-medium md:text-[2.5rem]">{greet}, {shortName(me.name)}.</h1>
-            <p className="mt-2 max-w-[56ch] text-[0.9375rem] text-ink-2">Begini suasana {ws.settings.name} saat ini. {alerts ? <>Ada <b className="text-ink">{alerts} hal</b> yang sebaiknya disentuh lebih dulu.</> : "Tidak ada yang mendesak, semuanya berjalan tenang."}</p>
+            <p className={cx("mt-2 max-w-[56ch] text-[0.9375rem]", hour >= 18 || hour < 5 ? "text-white/80" : "text-ink-2")}>Begini suasana {ws.settings.name} saat ini. {alerts ? <>Ada <b>{alerts} hal</b> yang sebaiknya disentuh lebih dulu.</> : "Tidak ada yang mendesak, semuanya berjalan tenang."}</p>
           </div>
-          <div className="lg:text-right">
-            <p className="text-[0.8125rem] font-semibold text-ink-3">Penjualan hari ini</p>
-            <p className="font-display text-[2.6rem] leading-none font-medium whitespace-nowrap num md:text-[3rem]">{money(sales)}</p>
+          <div className="rounded-[20px] bg-white px-5 py-3.5 text-ink shadow-[4px_4px_0_#0b5e43] ring-2 ring-[#0b5e43] backdrop-blur lg:text-right">
+            <p className="text-[0.8125rem] font-bold text-ink-3">Penjualan hari ini</p>
+            <p className="font-display text-[2.4rem] leading-none whitespace-nowrap num md:text-[2.8rem]">{money(sales)}</p>
             <p className="mt-1.5 text-[0.8125rem] text-ink-3">{diff === null ? (salesYFull ? `Kemarin seharian ${money(salesYFull)}` : "Kemarin belum ada penjualan") : <span className={cx("inline-flex items-center gap-1 font-semibold", diff >= 0 ? "text-ok" : "text-bad")}>{diff >= 0 ? <TrendingUp size={13} /> : <TrendingDown size={13} />}{`${diff >= 0 ? "Naik" : "Turun"} ${Math.abs(diff)}% dari jam yang sama kemarin`}</span>}</p>
           </div>
         </div>
-        <dl className="relative grid grid-cols-2 border-t border-line/80 bg-card/60 md:grid-cols-4 md:divide-x md:divide-line/80">
-          <Figure color="#4a7fd6" label="Tagihan lunas" value={String(tBills.length)} sub={tBills.length ? `rata-rata ${money(tBills.reduce((t, b) => t + b.payment!.total, 0) / tBills.length)}` : "belum ada"} />
-          <Figure color="#36b0c4" label="Tamu dilayani" value={String(openBills.length)} sub={`${busyTables} dari ${ws.tables.length} meja terisi`} />
-          <Figure color="#ef8a3c" label="Rata-rata masak" value={avgCook ? `${avgCook} mnt` : "–"} sub={late.length ? <span className="text-bad">{late.length} lewat {ws.settings.lateAfterMin} menit</span> : "tidak ada yang terlambat"} />
-          <Figure color="#e4566e" label="Member belanja" value={String(memberToday)} sub={pointsToday ? `+${pointsToday} poin dibagikan` : "belum ada poin hari ini"} />
-        </dl>
       </section>
+      <dl className="mb-6 grid grid-cols-2 gap-3 md:grid-cols-4">
+        <Figure color="#4a7fd6" bg="#e4efff" tilt={-1.2} label="Tagihan lunas" value={String(tBills.length)} sub={tBills.length ? `rata-rata ${money(tBills.reduce((t, b) => t + b.payment!.total, 0) / tBills.length)}` : "belum ada"} />
+        <Figure color="#14897d" bg="#dcf6f1" tilt={0.8} label="Tamu dilayani" value={String(openBills.length)} sub={`${busyTables} dari ${ws.tables.length} meja terisi`} />
+        <Figure color="#d86f1f" bg="#fff0dd" tilt={-0.6} label="Rata-rata masak" value={avgCook ? `${avgCook} mnt` : "–"} sub={late.length ? <span className="text-bad">{late.length} lewat {ws.settings.lateAfterMin} menit</span> : "tidak ada yang terlambat"} />
+        <Figure color="#c23d5a" bg="#fde8ec" tilt={1.1} label="Member belanja" value={String(memberToday)} sub={pointsToday ? `+${pointsToday} poin dibagikan` : "belum ada poin hari ini"} />
+      </dl>
 
       <div className="grid gap-5 xl:grid-cols-[360px_minmax(0,1fr)]">
         {/* kolom kiri: yang mendesak lebih dulu */}
         <div className="grid content-start gap-5 xl:order-none">
           <Card>
             <CardHead icon={<AlertTriangle size={16} />} title="Perlu ditangani" desc={alerts ? "Urut dari yang paling mendesak." : undefined} />
-            <ol className="relative grid gap-1 before:absolute before:top-2 before:bottom-2 before:left-[15px] before:w-px before:bg-line">
+            <ol className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-1">
               {late.slice(0, 3).map((t) => <Alert key={t.item.id} icon={<Clock size={15} />} tone="bad" to="/app/dapur" title={`${t.item.qty}× ${t.item.name} terlambat`} body={`${t.place} · sudah ${Math.round((now - (t.item.at.cooking || t.item.at.queued)) / 60000)} menit`} />)}
               {soldOut.slice(0, 4).map((m) => <Alert key={m.id} icon={<PackageX size={15} />} tone="bad" to="/app/persediaan?tab=belanja" title={`${m.name} habis`} body={avail[m.id]?.limiting ? `Kurang ${avail[m.id].limiting!.ingredient.name}. Tamu belum bisa memesan.` : "Tamu belum bisa memesan hidangan ini."} />)}
               {low.slice(0, 5).map((i) => <Alert key={i.id} icon={<AlertTriangle size={15} />} tone={ingredientState(i) === "low" ? "warn" : "bad"} to="/app/persediaan" title={`${i.name}: sisa ${qtyUnit(i.stock, i.unit)}`} body={`Batas aman ${qtyUnit(i.safeMin, i.unit)}`} />)}
               {ws.tables.filter((t) => t.needsCleaning).slice(0, 3).map((t) => <Alert key={t.id} icon={<Armchair size={15} />} tone="warn" to="/app/meja" title={`Meja ${t.code} belum dirapikan`} body="Tamu baru belum bisa duduk di sini." />)}
-              {!late.length && !soldOut.length && !low.length && <li className="relative rounded-[14px] bg-ok-soft px-4 py-6 text-center font-display text-ok italic">Semua berjalan tenang. Tidak ada yang mendesak.</li>}
+              {!late.length && !soldOut.length && !low.length && <li className="relative rounded-[14px] bg-ok-soft px-4 py-6 text-center font-display text-ok italic sm:col-span-2 xl:col-span-1">Semua berjalan tenang. Tidak ada yang mendesak.</li>}
             </ol>
           </Card>
           <DailyBrief input={{ restaurant: ws.settings.name, sales, salesYesterday: salesY, bills: tBills.length, avgTicket: tBills.length ? Math.round(sales / tBills.length) : 0, topMenus: top.map(([n]) => n).slice(0, 3), soldOut: soldOut.map((m) => m.name).slice(0, 4), lowStock: low.map((i) => i.name).slice(0, 5), avgCookMin: avgCook, lateCount: late.length, openBills: openBills.length }} />
@@ -120,14 +120,17 @@ export default function Dashboard() {
             <Card>
               <CardHead title="Paling dicari hari ini" />
               {!top.length ? <p className="text-ink-3">Belum ada hidangan yang terjual hari ini.</p> : (
-                <ol className="grid gap-3">
-                  {top.map(([n, q]) => (
-                    <li key={n}>
-                      <div className="flex items-baseline justify-between gap-3 text-[0.9rem]"><span className="truncate">{n}</span><span className="shrink-0 text-[0.8125rem] text-ink-3 num">{q} porsi</span></div>
-                      <span aria-hidden className="mt-1 block h-2 overflow-hidden rounded-full bg-paper-2"><span className="block h-full rounded-full" style={{ width: `${Math.max(8, (q / top[0][1]) * 100)}%`, background: ["#ef8a3c", "#e4566e", "#1fa463", "#4a7fd6", "#a35bc4"][top.findIndex((x) => x[0] === n) % 5] }} /></span>
-                    </li>
-                  ))}
-                </ol>
+                <div>
+                  <ol className="flex items-end justify-center gap-2">
+                    {[1, 0, 2].filter((k) => top[k]).map((k) => { const [n, q] = top[k]; const c = ["#f2a93b", "#9fb3a8", "#d98a5a"][k]; return (
+                      <li key={n} className="flex w-1/3 max-w-[120px] flex-col items-center text-center">
+                        <span className="line-clamp-2 text-[0.78rem] leading-tight font-bold">{n}</span>
+                        <span className="mb-1 text-[0.72rem] text-ink-3 num">{q} porsi</span>
+                        <span className="grid w-full place-items-center rounded-t-xl font-display text-[1.4rem] text-white" style={{ height: [70, 50, 38][k], background: `linear-gradient(180deg, ${c}, ${c}cc)` }}>{k + 1}</span>
+                      </li>); })}
+                  </ol>
+                  {top.length > 3 && <ul className="mt-3 grid gap-1 border-t border-dashed border-line pt-2 text-[0.82rem]">{top.slice(3).map(([n, q], k) => <li key={n} className="flex justify-between gap-2"><span className="truncate">{k + 4}. {n}</span><span className="shrink-0 text-ink-3 num">{q} porsi</span></li>)}</ul>}
+                </div>
               )}
             </Card>
           </div>
@@ -151,14 +154,33 @@ export default function Dashboard() {
   );
 }
 
-function Figure({ label, value, sub, color }: { label: string; value: string; sub: React.ReactNode; color: string }) {
-  return <div className="@container px-5 py-3.5 md:px-6"><dt className="flex items-center gap-1.5 text-[0.75rem] font-bold text-ink-3"><span className="size-2 rounded-full" style={{ background: color }} />{label}</dt><dd className="mt-0.5 font-display text-[min(1.6rem,14cqw)] leading-tight whitespace-nowrap num">{value}</dd><dd className="text-[0.75rem] text-ink-3">{sub}</dd></div>;
+function Figure({ label, value, sub, color, bg, tilt }: { label: string; value: string; sub: React.ReactNode; color: string; bg: string; tilt: number }) {
+  return <div className="@container rounded-[18px] px-4 py-3 ring-2 transition-transform hover:rotate-0" style={{ background: bg, ["--tw-ring-color" as any]: color, boxShadow: `4px 4px 0 ${color}`, rotate: `${tilt}deg` }}><dt className="text-[0.75rem] font-extrabold" style={{ color }}>{label}</dt><dd className="mt-0.5 font-display text-[min(1.7rem,14cqw)] leading-tight whitespace-nowrap text-[#13261d] num">{value}</dd><dd className="text-[0.75rem] text-[#4d5f53]">{sub}</dd></div>;
 }
-function Alert({ icon, tone, title, body, to }: { icon: React.ReactNode; tone: "warn" | "bad"; title: string; body: string; to: string }) {
+function SunArc({ now, night }: { now: number; night: boolean }) {
+  const d = new Date(now); const h = d.getHours() + d.getMinutes() / 60;
+  const t = Math.max(0, Math.min(1, (h - 6) / 16));
+  const out = h < 6 || h >= 22;
+  // di luar jam 06–22 bulan menggantung tenang di pojok kanan atas, tidak menutupi sapaan
+  const x = out ? 540 : 40 + t * 520, y = out ? 30 : 150 - Math.sin(t * Math.PI) * 120;
   return (
-    <li className="relative"><Link to={to} className="group flex gap-3 rounded-[14px] px-1 py-2 transition-colors hover:bg-paper">
-      <span className={cx("relative z-10 grid size-[30px] shrink-0 place-items-center rounded-full ring-4 ring-card", tone === "bad" ? "bg-bad-soft text-bad" : "bg-warn-soft text-warn")}>{icon}</span>
-      <span className="min-w-0 pt-0.5"><span className="block text-[0.875rem] leading-snug font-semibold">{title}</span><span className="block text-[0.8125rem] text-ink-3">{body}</span></span>
+    <div aria-hidden className="pointer-events-none absolute inset-0">
+      <svg viewBox="0 0 600 170" preserveAspectRatio="none" className="absolute inset-0 h-full w-full">
+        <path d="M40 150 Q300 -90 560 150" fill="none" stroke={night ? "#ffffff30" : "#13261d22"} strokeWidth="2" strokeDasharray="4 6" vectorEffect="non-scaling-stroke" />
+        <path d="M0 170 Q140 118 290 150 T600 136 V170Z" fill={night ? "#0b5e4366" : "#8fdc6a55"} />
+      </svg>
+      <span className="absolute size-12 -translate-x-1/2 -translate-y-1/2 rounded-full" style={{ left: `${(x / 600) * 100}%`, top: `${(y / 170) * 100}%`, background: night ? "radial-gradient(circle at 35% 35%,#fffbe8,#e9e2c2)" : "radial-gradient(circle at 35% 35%,#fff6c8,#ffd977 55%,#f2a93b)", boxShadow: night ? "0 0 30px #fffbe866" : "0 0 50px #ffd977aa" }} />
+    </div>
+  );
+}
+let noteN = 0;
+function Alert({ icon, tone, title, body, to }: { icon: React.ReactNode; tone: "warn" | "bad"; title: string; body: string; to: string }) {
+  const [tilt] = useState(() => [-1.6, 1.2, -0.7, 1.7, -1.1][noteN++ % 5]);
+  return (
+    <li className="relative"><Link to={to} style={{ rotate: `${tilt}deg` }} className={cx("group relative block rounded-[4px] px-3.5 pt-4 pb-3 shadow-[0_10px_16px_-12px_rgba(60,40,10,.6)] transition-transform hover:rotate-0 hover:-translate-y-0.5", tone === "bad" ? "bg-[#ffe1e6] dark:bg-[#3a2228]" : "bg-[#fff3c4] dark:bg-[#383018]")}>
+      <span aria-hidden className={cx("absolute -top-2 left-1/2 size-4 -translate-x-1/2 rounded-full shadow-[0_2px_0_rgba(0,0,0,.25)]", tone === "bad" ? "bg-[#e0566e]" : "bg-[#f2a93b]")} />
+      <span className={cx("mb-1 flex items-center gap-1.5 text-[0.72rem] font-extrabold tracking-wide uppercase", tone === "bad" ? "text-[#c23d5a]" : "text-[#b07612]")}>{icon}{tone === "bad" ? "Segera" : "Perhatikan"}</span>
+      <span className="block text-[0.9rem] leading-snug font-bold">{title}</span><span className="block text-[0.8125rem] text-ink-2">{body}</span>
     </Link></li>
   );
 }
