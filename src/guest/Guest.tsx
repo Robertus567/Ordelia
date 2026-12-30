@@ -1,3 +1,4 @@
+import { useTheme } from "../ui/theme";
 import { lazy, Suspense, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import {
@@ -181,10 +182,12 @@ function AuthGate({ ws, mode }: { ws: WorkspaceState; mode: Mode | null }) {
 }
 
 /** Kanopi belang bergerigi di bawah bilah atas, seperti tenda depan kedai. */
+const awningTile = (stripe: string, cream: string, edge: string) =>
+  `url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns='http://www.w3.org/2000/svg' width='48' height='20' viewBox='0 0 48 20'><path d='M0 0H24V9A12 9 0 0 1 0 9Z' fill='${stripe}'/><path d='M24 0H48V9A12 9 0 0 1 24 9Z' fill='${cream}'/><path d='M48 9A12 9 0 0 1 24 9' fill='none' stroke='${edge}'/></svg>`)}")`;
 function Awning() {
-  return (
-    <div aria-hidden className="relative z-20 h-5 bg-[repeating-linear-gradient(90deg,#17a463_0_28px,#fffaf0_28px_56px)] [mask:radial-gradient(14px_at_50%_100%,#0000_98%,#000)_0_0/28px_100%] dark:bg-[repeating-linear-gradient(90deg,#0f6b48_0_28px,#2a3a30_28px_56px)]" />
-  );
+  // satu ubin = satu lajur hijau + satu lajur krem, masing-masing berujung lengkung; diulang mendatar
+  const dark = useTheme((t) => t.dark);
+  return <div aria-hidden className="relative z-20 -mt-px h-5 drop-shadow-[0_3px_2px_rgba(11,94,67,.18)]" style={{ backgroundImage: dark ? awningTile("#0f6b48", "#2a3a30", "#415446") : awningTile("#17a463", "#fffaf0", "#c9d4c2"), backgroundSize: "48px 20px", backgroundRepeat: "repeat-x" }} />;
 }
 
 /** Papan kapur berbingkai kayu. */

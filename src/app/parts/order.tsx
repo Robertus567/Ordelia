@@ -119,7 +119,7 @@ export function MenuPicker({ ws, onSubmit, submitLabel, guest, busy, addRequest,
             })}
           </div>
         </div>
-        <ul className="grid gap-2 @xl:grid-cols-2">
+        <ul className="grid gap-3 pt-2 pl-2 @xl:grid-cols-2">
           {shown.map((m) => {
             const a = avail[m.id];
             const out = (a?.portions ?? 0) <= 0;
@@ -127,13 +127,14 @@ export function MenuPicker({ ws, onSubmit, submitLabel, guest, busy, addRequest,
             const max = Math.min(50, a?.portions ?? 0);
             return (
               <li key={m.id}>
-                <div key={pop?.id === m.id ? pop.k : undefined} className={cx("flex h-full items-start gap-3 rounded-lg border bg-card p-3 transition-[border-color,box-shadow] duration-300", n ? "border-forest shadow-[0_0_0_1px_var(--color-forest),0_10px_24px_-18px_rgba(79,143,58,.9)]" : "border-line hover:border-ink-3", out && "opacity-70", pop?.id === m.id && "anim-added")}>
-                  <FoodArt art={m.art} photo={m.photo} size={guest ? 64 : 54} className={out ? "grayscale" : ""} />
+                <div key={pop?.id === m.id ? pop.k : undefined} className={cx("relative flex h-full items-start gap-3 rounded-[16px] bg-[#fffdf6] p-3 ring-1 transition-[box-shadow] duration-300 dark:bg-[#1d2219]", n ? "shadow-[4px_4px_0_#17a463] ring-2 ring-[#17a463]" : "ring-[#eadfc6] hover:ring-[#d8c9a6] dark:ring-[#33402c]", out && "opacity-70", pop?.id === m.id && "anim-added")}>
+                  {n > 0 && <span aria-hidden className="absolute -top-2 -left-2 grid size-6 place-items-center rounded-full bg-[#ffd977] font-mono text-[0.75rem] font-black text-[#5a3a08] shadow ring-2 ring-white">{n}</span>}
+                  <span className="grid shrink-0 place-items-center rounded-full bg-[radial-gradient(circle,#ffffff_0_46%,#e8f7e3_47%)]" style={{ width: guest ? 70 : 60, height: guest ? 70 : 60 }}><FoodArt art={m.art} photo={m.photo} size={guest ? 54 : 46} className={out ? "grayscale" : ""} /></span>
                   <div className="min-w-0 flex-1">
-                    <p className="font-semibold leading-snug">{m.name}</p>
+                    <p className="font-display text-[1.05rem] leading-snug">{m.name}</p>
                     {guest && <p className="mt-0.5 text-[0.8125rem] text-ink-3 line-clamp-2">{m.desc}</p>}
                     <div className="mt-1 flex flex-wrap items-center gap-1.5">
-                      <span className="text-[0.9rem] font-semibold text-forest num">{money(m.price)}</span>
+                      <span className="font-mono text-[0.9rem] font-bold text-[#137a4b] num dark:text-[#9fe08d]">{money(m.price)}</span>
                       {m.spicy > 0 && <span className="inline-flex text-chili" title={`Pedas ${m.spicy}`} aria-label={`Pedas tingkat ${m.spicy}`}>{Array.from({ length: m.spicy }).map((_, i) => <Flame key={i} size={13} />)}</span>}
                       {out ? <Badge tone="bad">Habis</Badge> : availText(a) ? <Badge tone="warn">{availText(a)}</Badge> : null}
                     </div>
@@ -142,7 +143,7 @@ export function MenuPicker({ ws, onSubmit, submitLabel, guest, busy, addRequest,
                   </div>
                   <div className="self-center">
                     {n ? <Stepper size="sm" label={m.name} value={n} min={0} max={Math.max(n, max)} onChange={(v) => setQty(m.id, v)} />
-                      : <button type="button" disabled={out} onClick={() => setQty(m.id, 1)} aria-label={`Tambah ${m.name}`} title="Tambah" className="grid size-9 place-items-center rounded-full border border-line-2 bg-card text-forest transition-colors hover:border-forest hover:bg-forest hover:text-white disabled:opacity-40"><Plus size={17} /></button>}
+                      : <button type="button" disabled={out} onClick={() => setQty(m.id, 1)} aria-label={`Tambah ${m.name}`} title="Tambah" className="grid size-10 place-items-center rounded-full bg-[linear-gradient(135deg,#5fcf4e,#17a463)] text-white shadow-[0_3px_0_#0b5e43] transition-transform hover:-translate-y-0.5 active:translate-y-0.5 active:shadow-none disabled:opacity-40 disabled:grayscale"><Plus size={18} strokeWidth={2.6} /></button>}
                   </div>
                 </div>
               </li>
