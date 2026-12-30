@@ -4,9 +4,9 @@ import { Chibi, lookFor, type Outfit } from "../world/chibi";
 
 /** Halaman uji (hanya mode pengembangan): semua karakter berjejer untuk dicek. */
 export default function ChibiLab() {
-  const kinds: [Outfit, number][] = [["girl", 1], ["chef", 1], ["chef", 2], ["waiter", 4], ["cashier", 5], ["owner", 2], ["dress", 3], ["suit", 6]];
+  const kinds: [Outfit, number][] = [["girl", 1], ["chef", 1], ["chef", 2], ["waiter", 4], ["cashier", 5], ["owner", 2], ["dress", 3], ["suit", 6], ["casual", 9]];
   return (
-    <div style={{ position: "fixed", inset: 0, background: "#f3e6d6" }}>
+    <div style={{ position: "fixed", inset: 0, background: "#eef8ea" }}>
       <Canvas camera={{ position: [0, 1.1, 4.6], fov: 40 }}>
         <hemisphereLight args={["#fff", "#886", 1.4]} />
         <directionalLight position={[2, 4, 3]} intensity={1.5} />
