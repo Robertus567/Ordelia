@@ -211,7 +211,7 @@ export function Shell() {
   const wide = sideOpen || hover;
   const now = new Date();
   return (
-    <div className="min-h-dvh bg-paper" style={{ ["--rail" as any]: `${(sideOpen ? RAIL_WIDE : RAIL_W) + 24}px` }}>
+    <div className="min-h-dvh bg-paper" style={{ ["--rail" as any]: `${(sideOpen ? RAIL_WIDE : RAIL_W) + 24}px`, ["--rail-live" as any]: `${(wide ? RAIL_WIDE : RAIL_W) + 24}px` }}>
       <a href="#isi" className="skip-link">Lompat ke isi halaman</a>
       {/* Menu samping desktop: papan espresso yang melayang, melebar saat kursor di atasnya atau disematkan */}
       <aside aria-label="Menu samping" onMouseEnter={() => hoverIn(360)} onMouseLeave={hoverOut} onFocus={() => hoverIn(0)} onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget as Node)) hoverOut(); }}
@@ -264,7 +264,7 @@ export function Shell() {
 
       <div className="transition-[padding] duration-[420ms] ease-[cubic-bezier(.22,1,.36,1)] lg:pl-[var(--rail)]">
         {/* Bilah atas: sapaan di kiri, kendali tampilan di kanan */}
-        <header className={cx("z-30 pt-safe", immersive ? "absolute inset-x-0 top-0 lg:pointer-events-none lg:left-[var(--rail)]" : "sticky top-0 bg-paper/80 backdrop-blur-xl")}>
+        <header className={cx("z-30 pt-safe", immersive ? "absolute inset-x-0 top-0 lg:pointer-events-none lg:left-[var(--rail)] lg:z-40" : "sticky top-0 bg-paper/80 backdrop-blur-xl")}>
           <div className={cx("relative flex h-16 items-center gap-2 px-3 md:px-5", immersive && "lg:pt-2")}>
             <Link to="/app" className="lg:hidden" aria-label="Ke denah kedai"><LogoMark size={34} /></Link>
             <div className="min-w-0 flex-1">
@@ -374,8 +374,8 @@ function FeaturePanel({ item, onClose, children }: { item?: NavItem; onClose: ()
     window.addEventListener("keydown", k); return () => window.removeEventListener("keydown", k);
   }, [onClose]);
   return (
-    <section aria-label={item?.label || "Panel"} className="fixed inset-x-0 top-[64px] bottom-[76px] z-[35] flex flex-col overflow-hidden rounded-t-[26px] bg-paper shadow-[0_-24px_70px_-30px_rgba(40,70,30,.6)] ring-1 ring-line anim-tray lg:top-[76px] lg:right-3 lg:bottom-3 lg:left-[var(--rail)] lg:rounded-[26px] lg:transition-[left] lg:duration-[420ms] lg:ease-[cubic-bezier(.22,1,.36,1)]">
-      <div className="flex shrink-0 items-center gap-3 px-4 pt-3 pb-2.5 md:px-6">
+    <section aria-label={item?.label || "Panel"} className="fixed inset-x-0 top-[64px] bottom-[76px] z-[35] flex flex-col overflow-hidden rounded-t-[26px] bg-paper shadow-[0_-24px_70px_-30px_rgba(40,70,30,.6)] ring-1 ring-line anim-tray lg:top-3 lg:right-3 lg:bottom-3 lg:left-[var(--rail-live)] lg:rounded-[26px] lg:transition-[left] lg:duration-[420ms] lg:ease-[cubic-bezier(.22,1,.36,1)]">
+      <div className="flex shrink-0 items-center gap-3 px-4 pt-3 pb-2.5 md:px-6 lg:min-h-[64px] lg:pr-[var(--tools-w,430px)]">
         {item && <IconTile area={item.area} icon={item.icon} active size={34} />}
         <div className="min-w-0 flex-1">
           <p className="truncate text-[0.72rem] text-ink-3"><button type="button" onClick={onClose} className="hover:text-forest hover:underline">Denah kedai</button><span className="mx-1.5">/</span>{item?.short || item?.label}</p>
