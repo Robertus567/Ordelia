@@ -446,14 +446,14 @@ function Walker({ plan, viewer, mode, input, onNear, xmas, paused }: { plan: Flo
   const near = useRef<string>("");
   const walls = useMemo(() => colliders(plan, lockedFor(plan, viewer)), [plan, viewer]);
   const camWalls = useMemo(() => walls.filter((b) => b.x1 - b.x0 < 0.5 || b.z1 - b.z0 < 0.5), [walls]);
-  const start = useMemo(() => (plan.level === 1 ? new THREE.Vector3(0, 0, Math.max(1.5, plan.H - 3.2)) : new THREE.Vector3(mx(5.25), 0, -3.6)), [plan.level, plan.H]);
+  const start = useMemo(() => (plan.level === 1 ? new THREE.Vector3(0, 0, Math.max(1.5, plan.H - 3.2)) : new THREE.Vector3(mx(5.25), 0, -0.8)), [plan.level, plan.H]); // lantai atas: muncul beberapa langkah di depan lift agar kamera di belakang karakter tidak masuk ke pintu lift
   const pos = useRef(start.clone());
   const vel = useRef(new THREE.Vector3());
   const yaw = useRef(plan.level === 1 ? 0 : Math.PI);
   const pitch = useRef(-0.18);
   const phase = useRef(0);
   const facing = useRef(yaw.current + Math.PI);
-  useEffect(() => { pos.current.copy(start); yaw.current = plan.level === 1 ? 0 : Math.PI; }, [start, plan.level]);
+  useEffect(() => { pos.current.copy(start); vel.current.set(0, 0, 0); yaw.current = plan.level === 1 ? 0 : Math.PI; facing.current = yaw.current + Math.PI; }, [start, plan.level]);
   useEffect(() => {
     const dn = (e: KeyboardEvent) => { if (pausedRef.current || (e.target as HTMLElement)?.closest?.("input,textarea,select")) return; keys.current[e.key.toLowerCase()] = true; if (e.key.startsWith("Arrow") || e.key === " ") e.preventDefault(); };
     const up = (e: KeyboardEvent) => { keys.current[e.key.toLowerCase()] = false; };

@@ -63,6 +63,8 @@ export default function Room({ panel = false }: { panel?: boolean }) {
   const [lift, setLift] = useState(false);
   const [table, setTable] = useState<Table | null>(null);
   const [near, setNear] = useState<Near>(null);
+  // kartu info benda saat mode jalan (lift, wastafel, fitur terkunci, …): tampil tanpa keluar dari mode jalan
+  const [info, setInfo] = useState<Spot | null>(null);
   const [mFocus, setMFocus] = useState<MarketFocus>(null);
   const joy = useRef({ x: 0, y: 0 });
   const cart = useCart((s) => s.lines);
@@ -95,6 +97,7 @@ export default function Room({ panel = false }: { panel?: boolean }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [fokus, focus]);
   useEffect(() => { if (focus && !panel) { setWalk("off"); play("whoosh"); } }, [focus?.id]);
+  useEffect(() => { setInfo(null); }, [walk, floorId]);
   const setFocus = (id: string) => { params.set("fokus", id); setParams(params); };
   const clearFocus = useCallback(() => { params.delete("fokus"); setParams(params); }, [params, setParams]);
 
@@ -136,6 +139,9 @@ export default function Room({ panel = false }: { panel?: boolean }) {
     const allowed = !!item && can(me.role, item.area);
     // saat mode jalan, buka panel langsung dan tetap berjalan setelah panel ditutup
     if (allowed && (s.area === "kantor" || walk !== "off")) { play("open"); nav(item!.to); return; }
+    // benda tanpa halaman fitur (lift, wastafel, toilet, pintu) atau fitur yang terkunci untuk peran ini:
+    // saat berjalan cukup tampilkan kartunya, kamera tidak dipindah ke mode fokus (mode jalan tetap aktif)
+    if (walk !== "off") { play("tap"); setInfo(s); return; }
     setFocus(s.id);
   };
   const openTable = (pt: PlacedTable) => {
@@ -150,7 +156,7 @@ export default function Room({ panel = false }: { panel?: boolean }) {
       if (panel || (e.target as HTMLElement)?.closest?.("input,textarea,select,[role=dialog]")) return;
       if (walk !== "off" && (e.key === "v" || e.key === "V")) { setWalk((w) => (w === "tps" ? "fps" : "tps")); play("tap"); }
       if (walk !== "off" && (e.key === "e" || e.key === "E")) useNear();
-      if (e.key === "Escape") { if (focus) clearFocus(); else if (walk !== "off") setWalk("off"); }
+      if (e.key === "Escape") { if (info) setInfo(null); else if (focus) clearFocus(); else if (walk !== "off") setWalk("off"); }
     };
     window.addEventListener("keydown", k);
     return () => window.removeEventListener("keydown", k);
@@ -200,6 +206,11 @@ export default function Room({ panel = false }: { panel?: boolean }) {
       )}
 
       {/* kartu fokus (ala kamera ke benda) */}
+      {scene === "inside" && walk !== "off" && info && !panel && !focus && <FocusCard key={"jalan-" + info.id} spot={info} role={me.role} badges={badges} night={night} walking
+        onBack={() => setInfo(null)} onOpen={(to) => { setInfo(null); nav(to); }}
+        onPick={(area) => { const n = NAV.find((x) => x.area === area && x.to !== "/app"); setInfo(null); if (n) nav(n.to); }}
+        onShop={canShop ? () => { setInfo(null); go("market"); } : undefined}
+        floors={floors} floorId={floor.id} onFloor={(id) => { setFloorId(id); setInfo(null); play("tap"); }} />}
       {scene === "inside" && focus && !panel && <FocusCard key={focus.id} spot={focus} role={me.role} badges={badges} night={night}
         onBack={clearFocus} onOpen={(to) => nav(to)} onPick={setFocus} onShop={canShop ? () => go("market") : undefined}
         floors={floors} floorId={floor.id} onFloor={(id) => { setFloorId(id); clearFocus(); }} />}
@@ -207,11 +218,11 @@ export default function Room({ panel = false }: { panel?: boolean }) {
       {/* mode jalan */}
       {scene === "inside" && walk !== "off" && !panel && (
         <>
-          {coarse && <div className="absolute bottom-24 left-4 z-10"><Joystick out={joy} /></div>}
-          <p className="pointer-events-none absolute inset-x-0 bottom-[92px] z-10 mx-auto w-max max-w-[calc(100%-24px)] rounded-full bg-card/92 px-4 py-2 text-center text-[0.75rem] text-ink-2 ring-1 ring-line backdrop-blur max-sm:hidden">
+          {coarse && !info && <div className="absolute bottom-24 left-4 z-10"><Joystick out={joy} /></div>}
+          {!info && <p className="pointer-events-none absolute inset-x-0 bottom-[92px] z-10 mx-auto w-max max-w-[calc(100%-24px)] rounded-full bg-card/92 px-4 py-2 text-center text-[0.75rem] text-ink-2 ring-1 ring-line backdrop-blur max-sm:hidden">
             {coarse ? "Joystick: berjalan · Geser layar: menoleh · Ketuk benda: buka fitur" : <>WASD atau panah: berjalan · Seret mouse: menoleh · <b className="text-[#137a4b]">V</b> ganti kamera · <b className="text-[#137a4b]">E</b> / klik benda: buka fitur · Shift: lari</>}
-          </p>
-          {near && (
+          </p>}
+          {near && !info && (
             <div className="absolute right-4 bottom-24 z-10 flex max-w-[280px] items-center gap-3 rounded-2xl bg-card px-3.5 py-3 text-ink shadow-[0_18px_44px_-20px_rgba(30,70,30,.6)] ring-1 ring-line anim-rise">
               <div className="min-w-0"><p className="truncate font-semibold">{near.kind === "spot" ? near.spot.label : `Meja ${near.table.table.code}`}</p><p className="truncate text-[0.75rem] text-ink-3">{near.kind === "spot" ? near.spot.desc : `${near.table.seats} kursi`}</p></div>
               <button type="button" onClick={useNear} className="h-10 shrink-0 rounded-full bg-[linear-gradient(120deg,#5fcf4e,#17a463_55%,#0b8580)] text-white px-4 font-bold btn-shine">Buka{!coarse && <kbd className="ml-1.5 rounded bg-white/25 px-1 text-[0.6875rem]">E</kbd>}</button>
@@ -280,8 +291,8 @@ function Loading({ night }: { night: boolean }) {
 }
 
 /** Kartu fokus fitur: judul, keterangan, angka penting, tombol Kembali & Buka. */
-function FocusCard({ spot, role, badges, night, onBack, onOpen, onPick, onShop, floors, floorId, onFloor }: {
-  spot: Spot; role: string; badges: Partial<Record<string, number>>; night: boolean; onBack: () => void; onOpen: (to: string) => void; onPick: (id: string) => void; onShop?: () => void;
+function FocusCard({ spot, role, badges, night, onBack, onOpen, onPick, onShop, floors, floorId, onFloor, walking }: {
+  spot: Spot; role: string; badges: Partial<Record<string, number>>; night: boolean; walking?: boolean; onBack: () => void; onOpen: (to: string) => void; onPick: (id: string) => void; onShop?: () => void;
   floors: { id: string; level: number; name: string; label?: string }[]; floorId: string; onFloor: (id: string) => void;
 }) {
   const item = NAV.find((n) => n.area === spot.area);
@@ -292,7 +303,7 @@ function FocusCard({ spot, role, badges, night, onBack, onOpen, onPick, onShop, 
   const b = item ? badges[item.area] : undefined;
   const tone = item ? TONE[item.area as Area] : null;
   return (
-    <section aria-label={`Fokus: ${spot.label}`} className="absolute bottom-4 left-4 z-20 w-[min(400px,calc(100%-32px))] overflow-hidden rounded-3xl bg-card/96 text-ink shadow-[0_30px_70px_-30px_rgba(30,70,30,.65)] ring-1 ring-line backdrop-blur-xl anim-rise max-md:bottom-3 max-md:left-3 max-md:w-[calc(100%-24px)]">
+    <section aria-label={`Fokus: ${spot.label}`} className={cx("absolute left-4 z-20 w-[min(400px,calc(100%-32px))] overflow-hidden rounded-3xl bg-card/96 text-ink shadow-[0_30px_70px_-30px_rgba(30,70,30,.65)] ring-1 ring-line backdrop-blur-xl anim-rise max-md:bottom-3 max-md:left-3 max-md:w-[calc(100%-24px)]", walking ? "bottom-[76px] max-md:bottom-[76px] max-h-[calc(100%-96px)] !overflow-y-auto" : "bottom-4")}>
       <div className="h-1.5 w-full bg-[linear-gradient(90deg,#5fcf4e,#17a463,#0b8580,#f49aa8,#ffd977)]" />
       <div className="p-5">
         <div className="flex items-start gap-3">
@@ -322,11 +333,11 @@ function FocusCard({ spot, role, badges, night, onBack, onOpen, onPick, onShop, 
           </div>
         )}
         <div className="mt-5 flex flex-wrap items-center gap-2">
-          <button type="button" onClick={onBack} className="inline-flex h-11 items-center gap-2 rounded-full border border-line-2 px-4 text-[0.875rem] font-semibold transition-colors hover:bg-paper-2"><ArrowLeft size={16} />Kembali</button>
+          <button type="button" onClick={onBack} className="inline-flex h-11 items-center gap-2 rounded-full border border-line-2 px-4 text-[0.875rem] font-semibold transition-colors hover:bg-paper-2"><ArrowLeft size={16} />{walking ? "Tutup" : "Kembali"}</button>
           {item && allowed && <button ref={openRef} type="button" onClick={() => onOpen(item.to)} className="inline-flex h-11 flex-1 items-center justify-center gap-2 rounded-full bg-[linear-gradient(120deg,#5fcf4e,#17a463_55%,#0b8580)] text-white px-5 text-[0.9rem] font-bold ring-gold btn-shine">Buka {item.short || item.label}<ArrowRight size={16} /></button>}
           {(spot.id === "belanja" || spot.area === "exit") && onShop && <button type="button" onClick={onShop} className="inline-flex h-11 items-center gap-2 rounded-full border border-[#f2a7b8] bg-[#fff0f3] px-4 text-[0.875rem] font-semibold text-[#c23e58] hover:bg-[#fde3e8]"><ShoppingBasket size={16} />Ke supermarket</button>}
         </div>
-        <p className="mt-3 text-[0.75rem] text-ink-3">Seret untuk memutar kamera · Esc untuk kembali{night ? "" : ""}</p>
+        <p className="mt-3 text-[0.75rem] text-ink-3">{walking ? "Tetap di mode jalan · Esc untuk menutup kartu" : "Seret untuk memutar kamera · Esc untuk kembali"}</p>
       </div>
     </section>
   );
