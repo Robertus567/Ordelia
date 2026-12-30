@@ -134,7 +134,7 @@ function DoorPiece({ w, tall, closed }: { w: Wall; tall: boolean; closed: boolea
       <mesh geometry={uvBox(len, h - top, t, 1.3)} material={damaskMat()} position={[0, top + (h - top) / 2, 0]} />
       <X p={[0, top, 0]} s={[len + 0.16, 0.1, t + 0.08]} m={LM.gold} cast={false} />
       {[-1, 1].map((k) => <X key={k} p={[k * (len / 2 + 0.04), 0, 0]} s={[0.08, top, t + 0.08]} m={LM.walnutDark} cast={false} />)}
-      <group ref={ref} position={[hinge, 0, 0]}>
+      <group ref={ref} position={[hinge, 0, 0]} userData={{ live: true }}>
         <group position={[sw * leaf / 2, 0, 0]}>
           <X p={[0, 0.02, 0]} s={[leaf, top - 0.04, 0.05]} m={LM.walnut} />
           <X p={[0, 0.25, 0.03]} s={[leaf - 0.2, 0.7, 0.01]} m={LM.walnutDark} cast={false} />
@@ -732,7 +732,7 @@ function Entrance({ HH, night }: { HH: number; night: boolean }) {
 function LiftDoors({ p, open }: { p: [number, number, number]; open?: boolean }) {
   const o = open ? 0.42 : 0;
   return (
-    <group position={p}>
+    <group position={p} userData={{ live: true }}>
       <X p={[0, 0, -1.25]} s={[2.4, 2.8, 0.06]} m={LM.marbleN} cast={false} />
       <X p={[-0.33 - o, 0, 0]} s={[0.64, 2.3, 0.05]} m={LM.brass} />
       <X p={[0.33 + o, 0, 0]} s={[0.64, 2.3, 0.05]} m={LM.brass} />

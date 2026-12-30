@@ -14,7 +14,8 @@ import { Snow } from "./decor";
 import { SkyDome } from "./paris";
 import { Chibi, lookFor, type ChibiHandle } from "./chibi";
 import { RIDE, Scooter, ridePath, ridePose } from "./ride";
-import { DPR_MAX, SHADOW_SIZE, SceneReady, ShadowPump, initialTier, type Tier } from "./gfx";
+import { Bake } from "./bake";
+import { DPR_MAX, SHADOW_SIZE, SceneReady, ShadowPump, DevProbe, initialTier, type Tier } from "./gfx";
 import { LabelLayer, Projector, type Anchor, type Registry } from "./labels";
 import { openBillOfTable, tableState, TABLE_STATE_LABEL, ingredientState } from "../domain/logic";
 import type { Area } from "../domain/roles";
@@ -97,6 +98,7 @@ function WorldCanvas(p: WorldProps & { reg: MutableRefObject<Registry>; ver: str
       onPointerMissed={() => (document.body.style.cursor = "")}>
       <PerformanceMonitor onDecline={decline} onIncline={incline} />
       <ShadowPump tier={tier} />
+      {import.meta.env.DEV && <DevProbe />}
       <SceneReady k={`${scene}:${p.walk ?? "off"}:${p.floorId ?? ""}`} />
       <Env />
       <Suspense fallback={null}><Stage {...p} tier={tier} /></Suspense>
@@ -153,7 +155,7 @@ function Stage(p: WorldProps & { tier: Tier }) {
           <directionalLight key={"sun" + tier} position={[13, 15, 15]} color={night ? "#ffd9a8" : "#fff0dc"} intensity={tall ? 0.85 : 2.75} castShadow={sh}
             shadow-mapSize={[SHADOW_SIZE[tier], SHADOW_SIZE[tier]]} shadow-camera-left={-17} shadow-camera-right={17} shadow-camera-top={plan.H + 3} shadow-camera-bottom={-12} shadow-camera-near={1} shadow-camera-far={60} shadow-bias={-0.0003} shadow-normalBias={0.025} shadow-radius={tier > 1 ? 4 : 2} shadow-blurSamples={tier > 1 ? 12 : 6} />
           <directionalLight position={[-12, 9, -6]} color={night ? "#8fa3ff" : "#cfe8ff"} intensity={tall ? 0.18 : 0.32} />
-          <Resto ws={p.ws} plan={plan} viewer={p.viewer} onTable={p.onTable} quality={p.quality} pickTable={p.pickTable} openTable={p.openTable} pickAny={p.pickAny} liftOpen={p.liftOpen} night={night} xmas={xmas} tall={tall} />
+          <Bake><Resto ws={p.ws} plan={plan} viewer={p.viewer} onTable={p.onTable} quality={p.quality} pickTable={p.pickTable} openTable={p.openTable} pickAny={p.pickAny} liftOpen={p.liftOpen} night={night} xmas={xmas} tall={tall} /></Bake>
           {!tall && <Plinth plan={plan} night={night} />}
           {/* mode jalan: kota yang sama persis dengan adegan perjalanan (gedung, jalan raya, mobil, pejalan kaki).
               Gedung kota berdepan di z = 8; ruang makan bisa lebih dalam (plan.H), jadi kota digeser agar fasad pas

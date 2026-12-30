@@ -61,3 +61,11 @@ export function SceneReady({ k }: { k: string }) {
   }, [k, gl, scene, camera]);
   return null;
 }
+
+/** Hanya mode pengembangan: membuka renderer & adegan untuk alat ukur performa (draw call, segitiga). */
+export function DevProbe() {
+  const gl = useThree((s) => s.gl);
+  const scene = useThree((s) => s.scene);
+  useEffect(() => { if (import.meta.env.DEV) (window as any).__od = { gl, scene }; }, [gl, scene]);
+  return null;
+}
