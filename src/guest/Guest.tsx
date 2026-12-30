@@ -102,7 +102,8 @@ function GuestApp({ ws }: { ws: WorkspaceState }) {
           {customer && <AccountChip ws={ws} customer={customer} base={base} />}
         </div>
       </header>
-      <main className="mx-auto w-full max-w-6xl flex-1 px-4 pt-5 pb-32 md:px-6 md:pt-8">
+      <Awning />
+      <main className="mx-auto w-full max-w-6xl flex-1 px-4 pt-3 pb-32 md:px-6 md:pt-6">
         {!customer ? <AuthGate ws={ws} mode={mode} />
           : sub === "member" ? <MemberPage ws={ws} customer={customer} base={base} />
           : active ? <Active ws={ws} bill={active} />
@@ -150,30 +151,76 @@ function AuthGate({ ws, mode }: { ws: WorkspaceState; mode: Mode | null }) {
   const today = ws.settings.hours.find((h) => h.day === DAYS[wib(Date.now()).getUTCDay()]);
   const why = mode === "booking" ? "untuk booking meja" : mode === "takeaway" ? "untuk pesan bawa pulang" : mode === "dinein" ? "untuk memesan dari meja" : "untuk memesan dan booking meja";
   return (
-    <div className="grid items-start gap-8 lg:grid-cols-[minmax(0,1fr)_440px] lg:gap-14 lg:pt-6">
-      <section>
-        <p className="text-[0.75rem] font-semibold tracking-[0.18em] text-brass uppercase">Selamat datang</p>
-        <h1 className="mt-2 max-w-[18ch] font-display text-[2.2rem] leading-[1.05] md:text-[3rem]">Pesan & booking di {ws.settings.name}.</h1>
-        <p className="mt-3 max-w-[52ch] text-[1rem] text-ink-2">Masuk dengan akun pelanggan {why}. Pesanan langsung masuk ke dapur, dan kamu dikabari setiap kali statusnya berubah.</p>
-        <p className="mt-4 flex flex-wrap gap-x-5 gap-y-1.5 text-[0.875rem] text-ink-3">
-          <span className="inline-flex items-center gap-1.5"><Clock size={15} />{today?.closed ? "Hari ini tutup" : `Hari ini ${today?.open}–${today?.close}`}</span>
-          <span className="inline-flex items-center gap-1.5"><MapPin size={15} />{ws.settings.address}, {ws.settings.city}</span>
-        </p>
-        <ul className="mt-7 grid gap-3 sm:grid-cols-3 lg:grid-cols-1 xl:grid-cols-3">
-          {MODES.map((m) => (
-            <li key={m.id} className="rounded-2xl border border-line bg-card p-4">
-              <span className={cx("grid size-10 place-items-center rounded-xl", m.tone)}><m.icon size={19} /></span>
-              <p className="mt-3 font-semibold">{m.title}</p>
-              <p className="mt-0.5 text-[0.8125rem] text-ink-3">{m.short}</p>
-            </li>
-          ))}
+    <div className="grid items-start gap-8 lg:grid-cols-[minmax(0,1fr)_440px] lg:gap-14 lg:pt-4">
+      <section className="min-w-0">
+        <Chalkboard>
+          <p className="font-mono text-[0.7rem] tracking-[0.3em] text-[#ffd977]/90">SELAMAT DATANG DI</p>
+          <h1 className="mt-1 font-display text-[2.3rem] leading-[1.02] text-[#f6f3e6] md:text-[3.1rem]">{ws.settings.name}</h1>
+          <p className="mt-2 max-w-[48ch] text-[0.95rem] text-[#f6f3e6]/80">Masuk dengan akun pelanggan {why}. Pesanan langsung masuk ke dapur, dan kamu dikabari setiap kali statusnya berubah.</p>
+          <div aria-hidden className="my-3 h-px w-full bg-[repeating-linear-gradient(90deg,#f6f3e655_0_8px,transparent_8px_14px)]" />
+          <p className="flex flex-wrap gap-x-5 gap-y-1.5 text-[0.875rem] text-[#f6f3e6]/85">
+            <span className="inline-flex items-center gap-1.5"><Clock size={15} className="text-[#9fe08d]" />{today?.closed ? "Hari ini tutup" : `Hari ini ${today?.open}–${today?.close}`}</span>
+            <span className="inline-flex items-center gap-1.5"><MapPin size={15} className="text-[#f49aa8]" />{ws.settings.address}, {ws.settings.city}</span>
+          </p>
+        </Chalkboard>
+        <ul className="mt-6 grid gap-3 sm:grid-cols-3 lg:grid-cols-1 xl:grid-cols-3">
+          {MODES.map((m, i) => <li key={m.id}><ModeTicket m={m} i={i} small /></li>)}
         </ul>
       </section>
-      <section className="rounded-[28px] border border-line bg-card p-5 shadow-[0_30px_60px_-40px_rgba(44,74,36,.5)] md:p-7">
-        <CustomerAuthForm wsId={ws.id} restoName={ws.settings.name} onDone={() => toast({ tone: "good", title: "Berhasil masuk", body: "Silakan pilih cara makanmu." })} />
+      <section className="relative">
+        {/* kartu tamu bergantung: tali + lubang */}
+        <span aria-hidden className="absolute -top-5 left-1/2 h-8 w-3 -translate-x-1/2 rounded-full bg-[repeating-linear-gradient(180deg,#17a463_0_5px,#5fcf4e_5px_10px)]" />
+        <div className="relative rounded-[28px] bg-card p-5 pt-9 shadow-[6px_6px_0_#17a463,0_30px_60px_-40px_rgba(44,74,36,.5)] ring-2 ring-[#17a463] md:p-7 md:pt-10">
+          <span aria-hidden className="absolute top-3 left-1/2 h-2.5 w-12 -translate-x-1/2 rounded-full bg-paper ring-1 ring-line" />
+          <p className="mb-3 text-center font-mono text-[0.7rem] tracking-[0.28em] text-[#137a4b] dark:text-[#9fe08d]">KARTU TAMU · {ws.settings.name.toUpperCase()}</p>
+          <CustomerAuthForm wsId={ws.id} restoName={ws.settings.name} onDone={() => toast({ tone: "good", title: "Berhasil masuk", body: "Silakan pilih cara makanmu." })} />
+        </div>
       </section>
     </div>
   );
+}
+
+/** Kanopi belang bergerigi di bawah bilah atas, seperti tenda depan kedai. */
+function Awning() {
+  return (
+    <div aria-hidden className="relative z-20 h-5 bg-[repeating-linear-gradient(90deg,#17a463_0_28px,#fffaf0_28px_56px)] [mask:radial-gradient(14px_at_50%_100%,#0000_98%,#000)_0_0/28px_100%] dark:bg-[repeating-linear-gradient(90deg,#0f6b48_0_28px,#2a3a30_28px_56px)]" />
+  );
+}
+
+/** Papan kapur berbingkai kayu. */
+function Chalkboard({ children }: { children: React.ReactNode }) {
+  return (
+    <div className="rounded-[22px] bg-[linear-gradient(180deg,#b9895a,#8f6338)] p-2.5 shadow-[0_24px_40px_-26px_rgba(60,40,20,.8)]">
+      <div className="relative overflow-hidden rounded-[14px] bg-[radial-gradient(120%_90%_at_30%_10%,#2f4a3c,#1c2f26)] px-5 py-5 md:px-7 md:py-7">
+        <span aria-hidden className="pointer-events-none absolute -right-6 -bottom-8 size-36 rounded-full bg-white/[.04]" />
+        <span aria-hidden className="pointer-events-none absolute top-3 right-4 h-1.5 w-10 rotate-[-8deg] rounded-full bg-white/25" />
+        {children}
+      </div>
+    </div>
+  );
+}
+
+const TICKET: [string, string, string][] = [["#5fcf4e", "#17a463", "#0b5e43"], ["#c3a6f2", "#7b55c9", "#4a2f86"], ["#ffd977", "#f2a93b", "#8a5a12"]];
+/** Karcis cara makan: warna penuh, lubang sobekan di sisi, ikon besar. */
+function ModeTicket({ m, i, small, onClick }: { m: (typeof MODES)[number]; i: number; small?: boolean; onClick?: () => void }) {
+  const c = TICKET[i % 3];
+  const body = (
+    <>
+      <span className={cx("grid shrink-0 place-items-center rounded-2xl bg-white/25 text-white", small ? "size-11" : "size-14")}><m.icon size={small ? 20 : 26} /></span>
+      <span className="min-w-0 flex-1">
+        <span className={cx("block font-display leading-tight", small ? "text-[1.15rem]" : "text-[1.4rem]")}>{m.title}</span>
+        <span className="mt-0.5 block text-[0.84rem] leading-snug opacity-90">{small ? m.short : m.desc}</span>
+      </span>
+      {onClick && <ArrowRight size={20} className="shrink-0 transition group-hover:translate-x-1" />}
+      {/* sobekan */}
+      <span aria-hidden className="absolute inset-y-3 right-[74px] hidden border-l-2 border-dashed border-white/40 sm:block" />
+      <span aria-hidden className="absolute top-1/2 -left-2.5 size-5 -translate-y-1/2 rounded-full bg-paper" />
+      <span aria-hidden className="absolute top-1/2 -right-2.5 size-5 -translate-y-1/2 rounded-full bg-paper" />
+    </>
+  );
+  const cls = cx("group relative flex w-full items-center gap-3.5 rounded-[18px] px-5 text-left", small ? "py-3.5" : "py-5", onClick && "transition hover:-translate-y-1");
+  const style = { background: `linear-gradient(135deg, ${c[0]}, ${c[1]})`, color: i === 2 ? c[2] : "#fff", boxShadow: `4px 5px 0 ${c[2]}` };
+  return onClick ? <button type="button" onClick={onClick} className={cls} style={style}>{body}</button> : <div className={cls} style={style}>{body}</div>;
 }
 
 const MODES: { id: Mode; title: string; desc: string; short: string; icon: typeof Armchair; tone: string }[] = [
@@ -189,21 +236,13 @@ function Home({ ws, customer, onPick }: { ws: WorkspaceState; customer: Customer
   const past = mine.filter((b) => b.status !== "booked").slice(0, 4);
   return (
     <div>
-      <p className="text-[0.75rem] font-semibold tracking-[0.18em] text-brass uppercase">{ws.settings.name}</p>
-      <h1 className="mt-1 font-display text-[2rem] leading-tight md:text-[2.6rem]">Halo, {customer.name.split(" ")[0]}.</h1>
-      <p className="mt-1.5 text-ink-2">Mau makan dengan cara apa hari ini?</p>
-      <div className="mt-6 grid gap-3 md:grid-cols-3">
-        {MODES.map((m) => (
-          <button key={m.id} type="button" onClick={() => onPick(m.id)}
-            className="group flex items-center gap-4 rounded-[22px] border border-line bg-card p-4 text-left transition duration-200 hover:-translate-y-0.5 hover:border-[#e9b04a] hover:shadow-[0_18px_36px_-22px_rgba(79,143,58,.55)] md:flex-col md:items-start md:p-5">
-            <span className={cx("grid size-12 shrink-0 place-items-center rounded-2xl transition group-hover:scale-105", m.tone)}><m.icon size={22} /></span>
-            <span className="min-w-0 flex-1">
-              <span className="block text-[1.0625rem] font-semibold">{m.title}</span>
-              <span className="mt-0.5 block text-[0.875rem] text-ink-3">{m.desc}</span>
-            </span>
-            <ArrowRight size={18} className="shrink-0 text-ink-3 transition group-hover:translate-x-0.5 group-hover:text-forest md:hidden" />
-          </button>
-        ))}
+      <Chalkboard>
+        <p className="font-mono text-[0.7rem] tracking-[0.3em] text-[#ffd977]/90">{ws.settings.name.toUpperCase()}</p>
+        <h1 className="mt-1 font-display text-[2rem] leading-tight text-[#f6f3e6] md:text-[2.6rem]">Halo, {customer.name.split(" ")[0]}.</h1>
+        <p className="mt-1 text-[#f6f3e6]/80">Mau makan dengan cara apa hari ini?</p>
+      </Chalkboard>
+      <div className="mt-6 grid gap-4 md:grid-cols-3">
+        {MODES.map((m, i) => <ModeTicket key={m.id} m={m} i={i} onClick={() => onPick(m.id)} />)}
       </div>
 
       <MemberTeaser ws={ws} customer={customer} />
@@ -321,24 +360,25 @@ function Flow({ ws, mode, customer, onBack, onDone }: { ws: WorkspaceState; mode
   const M = MODES.find((m) => m.id === mode)!;
   return (
     <div>
-      <div className="mb-6 flex flex-wrap items-center gap-x-4 gap-y-3">
-        <button type="button" onClick={back} className="inline-flex h-10 items-center gap-1.5 rounded-full border border-line bg-card px-3.5 text-[0.875rem] font-semibold text-ink-2 transition hover:border-ink-3 hover:text-ink"><ArrowLeft size={16} />Kembali</button>
+      {(() => { const c = TICKET[MODES.findIndex((x) => x.id === mode) % 3]; const fg = mode === "takeaway" ? c[2] : "#fff"; return (
+      <div className="relative mb-6 flex flex-wrap items-center gap-x-4 gap-y-3 rounded-[20px] px-3.5 py-3" style={{ background: `linear-gradient(135deg, ${c[0]}, ${c[1]})`, color: fg, boxShadow: `4px 5px 0 ${c[2]}` }}>
+        <button type="button" onClick={back} className="inline-flex h-10 items-center gap-1.5 rounded-full bg-white/25 px-3.5 text-[0.875rem] font-bold transition hover:bg-white/40"><ArrowLeft size={16} />Kembali</button>
         <div className="flex min-w-0 items-center gap-2.5">
-          <span className={cx("grid size-9 shrink-0 place-items-center rounded-xl", M.tone)}><M.icon size={17} /></span>
-          <h1 className="truncate font-sans text-[1.25rem] font-semibold">{M.title}</h1>
+          <M.icon size={20} className="shrink-0" />
+          <h1 className="truncate font-display text-[1.35rem]">{M.title}</h1>
         </div>
-        <ol className="ml-auto flex items-center gap-1.5" aria-label="Langkah">
+        <ol className="ml-auto flex items-center gap-1" aria-label="Langkah">
           {steps.map((s, i) => (
-            <li key={s} className="flex items-center gap-1.5">
-              {i > 0 && <span aria-hidden className={cx("h-px w-4 sm:w-7", i <= idx ? "bg-forest" : "bg-line-2")} />}
-              <span aria-current={s === step ? "step" : undefined} className={cx("inline-flex h-8 items-center gap-1.5 rounded-full px-2.5 text-[0.8125rem] font-semibold whitespace-nowrap", s === step ? "bg-forest text-[#ffffff]" : i < idx ? "bg-forest-soft text-forest" : "bg-paper-2 text-ink-3")}>
-                <span className="grid size-5 place-items-center rounded-full bg-white/20 text-[0.72rem]">{i < idx ? <Check size={12} /> : i + 1}</span>
+            <li key={s} className="flex items-center gap-1">
+              {i > 0 && <span aria-hidden className="h-0.5 w-3 rounded-full sm:w-6" style={{ background: i <= idx ? fg : `${fg}55` }} />}
+              <span aria-current={s === step ? "step" : undefined} className={cx("inline-flex h-8 items-center gap-1.5 rounded-full text-[0.8125rem] font-bold whitespace-nowrap", s === step ? "bg-white px-2.5" : i < idx ? "bg-white/40 px-1.5" : "bg-white/15 px-1.5")} style={s === step ? { color: c[2] } : undefined}>
+                <span className={cx("grid size-5 place-items-center rounded-full border-2 border-dashed text-[0.7rem]", s === step ? "" : "border-current")} style={s === step ? { borderColor: c[1] } : undefined}>{i < idx ? <Check size={11} /> : i + 1}</span>
                 <span className={cx(s !== step && "hidden sm:inline")}>{STEP_LABEL[mode][s]}</span>
               </span>
             </li>
           ))}
         </ol>
-      </div>
+      </div>); })()}
 
       {step === "table" && (
         <TableStep ws={ws} mode={mode} tableId={tableId} setTableId={setTableId} party={party} setParty={setParty} when={when} setWhen={setWhen} note={note} setNote={setNote}
@@ -451,8 +491,9 @@ function TableStep({ ws, mode, tableId, setTableId, party, setParty, when, setWh
             <div className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1 no-scrollbar" role="radiogroup" aria-label="Tanggal">
               {days.map((d) => (
                 <button key={d.key} type="button" role="radio" aria-checked={d.key === dayKey} disabled={!d.slots.length} onClick={() => setDayKey(d.key)}
-                  className={cx("grid h-[62px] w-[68px] shrink-0 place-items-center content-center rounded-2xl border text-center transition", d.key === dayKey ? "border-forest bg-forest text-[#ffffff] shadow-[0_8px_18px_-10px_rgba(79,143,58,.8)]" : "border-line bg-card hover:border-ink-3 disabled:opacity-40 disabled:hover:border-line")}>
-                  <span className="text-[0.8125rem] font-semibold">{d.label}</span><span className={cx("text-[0.75rem]", d.key === dayKey ? "text-[#f3dcc1]" : "text-ink-3")}>{d.slots.length ? d.sub : "Tutup"}</span>
+                  className={cx("w-[70px] shrink-0 overflow-hidden rounded-xl bg-card text-center ring-1 transition disabled:opacity-40", d.key === dayKey ? "-translate-y-1 shadow-[0_10px_18px_-10px_rgba(11,94,67,.9)] ring-2 ring-[#17a463]" : "ring-line hover:-translate-y-0.5")}>
+                  <span className={cx("block py-1 text-[0.72rem] font-extrabold text-white", d.key === dayKey ? "bg-[#17a463]" : "bg-[#e0566e]")}>{d.label}</span>
+                  <span className="block border-t border-dashed border-line py-1.5 text-[0.78rem] font-bold text-ink-2">{d.slots.length ? d.sub : "Tutup"}</span>
                 </button>
               ))}
             </div>
@@ -478,18 +519,22 @@ function TableStep({ ws, mode, tableId, setTableId, party, setParty, when, setWh
           ) : <div className="aspect-[3/2] p-1"><Plan2D ws={ws} floorId={floorId} viewer="guest" pickTable={pick?.id} openTable={open} onTable={(pt) => choose(pt.table)} /></div>}
         </div>
         <p className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-[0.8125rem] text-ink-3">
-          <span className="inline-flex items-center gap-1.5"><span className="size-2.5 rounded-full bg-[#2f8a5a]" />Bisa dipilih</span>
+          <span className="inline-flex items-center gap-1.5"><span className="size-2.5 rounded-full bg-[#5fcf4e]" />Bisa dipilih</span>
           <span className="inline-flex items-center gap-1.5"><span className="size-2.5 rounded-full bg-[#8b5cc8]" />Dipesan</span>
           <span className="inline-flex items-center gap-1.5"><span className="size-2.5 rounded-full bg-[#9a9387]" />Terisi / terlalu kecil</span>
         </p>
-        <div className="mt-4 flex flex-wrap gap-2" role="radiogroup" aria-label="Meja">
+        <div className="mt-4 flex flex-wrap gap-3" role="radiogroup" aria-label="Meja">
           {list.map((t) => {
             const ok = open(t);
             return (
               <button key={t.id} type="button" role="radio" aria-checked={pick?.id === t.id} disabled={!ok} onClick={() => choose(t)}
-                className={cx("min-w-[78px] rounded-2xl border px-3 py-2 text-left transition", pick?.id === t.id ? "border-brass bg-brass-soft shadow-[0_8px_18px_-12px_rgba(168,122,53,.9)]" : ok ? "border-line-2 bg-card hover:-translate-y-px hover:border-ink-3" : "border-line bg-paper-2/60 text-ink-3")}>
-                <span className="flex items-center gap-1 font-semibold num">{t.code}{!ok && <Lock size={12} className="text-ink-3" />}</span>
-                <span className="text-[0.75rem] text-ink-3">{t.seats} kursi</span>
+                className={cx("group relative grid size-[78px] place-items-center transition", ok && "hover:-translate-y-0.5", !ok && "opacity-55")}>
+                {/* kursi mengelilingi meja */}
+                {Array.from({ length: Math.min(8, t.seats) }, (_, k) => { const a = (k / Math.min(8, t.seats)) * Math.PI * 2 - Math.PI / 2; return <span key={k} aria-hidden className={cx("absolute size-3 rounded-full", pick?.id === t.id ? "bg-[#f2a93b]" : ok ? "bg-[#5fcf4e]" : "bg-[#b9c4bd]")} style={{ left: `calc(50% + ${Math.cos(a) * 33}px - 6px)`, top: `calc(50% + ${Math.sin(a) * 33}px - 6px)` }} />; })}
+                <span className={cx("grid size-[52px] place-items-center content-center rounded-full ring-2", pick?.id === t.id ? "bg-[#fff3cf] ring-[#f2a93b]" : ok ? "bg-card ring-[#17a463]" : "bg-paper-2 ring-line")}>
+                  <span className="flex items-center gap-0.5 text-[0.92rem] font-extrabold num">{t.code}{!ok && <Lock size={10} className="text-ink-3" />}</span>
+                  <span className="text-[0.66rem] leading-none text-ink-3">{t.seats} kursi</span>
+                </span>
               </button>
             );
           })}
