@@ -27,7 +27,7 @@ export interface Look {
 
 const FAIR = "#fde9dc";
 const SKIN = ["#fbe3d0", "#f2cbaa", "#dfab83", "#bf875f", "#f6d6bb"];
-const HAIR = ["#3b2a20", "#25201c", "#6b4a2e", "#8a5a36", "#2f3a2c", "#b77a45"];
+const HAIR = ["#1b1818", "#211c1b", "#1e1a1d"];
 const TOPS = ["#5fcf4e", "#f49aa8", "#ffd977", "#8fd3f4", "#c7b6f5", "#ff9b6b", "#19a7b8", "#fff4e0"];
 const BOTTOMS = ["#1f3a2c", "#34506b", "#6b4a2e", "#3f3a52"];
 
@@ -36,7 +36,7 @@ const geo = {
   cap: new THREE.CapsuleGeometry(1, 1, 6, 12),
   cyl: new THREE.CylinderGeometry(1, 1, 1, 20),
   skirt: new THREE.CylinderGeometry(0.6, 1, 1, 22, 1, true),
-  dome: new THREE.SphereGeometry(1, 16, 10, 0, Math.PI * 2, 0, Math.PI * 0.56),
+  dome: new THREE.SphereGeometry(1, 20, 10, 0, Math.PI * 2, 0, Math.PI * 0.5),
   leaf: new THREE.SphereGeometry(1, 10, 8),
   ring: new THREE.TorusGeometry(1, 0.16, 8, 24),
   arc: new THREE.TorusGeometry(1, 0.28, 6, 14, Math.PI * 0.8),
@@ -69,15 +69,15 @@ export function lookFor(kind: Outfit, seed = 0, xmas = false): Look {
   const santa = xmas && r(7) > 0.45;
   const hat = santa ? "santa" : "none";
   switch (kind) {
-    case "girl": return { outfit: "girl", fem: true, skin: "#fbe3d0", hair: "#6b4a2e", hairStyle: "twin", top: "#c7b6f5", bottom: "#fffaf0", accent: "#f49aa8", hat: xmas ? "santa" : "none" };
+    case "girl": return { outfit: "girl", fem: true, skin: "#fbe3d0", hair: "#1b1818", hairStyle: "twin", top: "#c7b6f5", bottom: "#fffaf0", accent: "#f49aa8", hat: xmas ? "santa" : "none" };
     case "chef": return { outfit: "chef", sprout: true, fem: true, skin: FAIR, hair, hairStyle: "bob", top: "#fffaf0", bottom: "#1f3a2c", accent: "#5fcf4e", hat: xmas ? "santa" : "toque" };
     case "maid":
     case "waiter": return { outfit: "waiter", sprout: true, fem: true, skin: FAIR, hair, hairStyle: seed % 2 ? "bun" : "bob", top: "#19a7b8", bottom: "#1f3a2c", accent: "#ffd977", hat: xmas ? "santa" : "band" };
-    case "cashier": return { outfit: "cashier", sprout: true, fem: true, skin: FAIR, hair: "#3b2a20", hairStyle: "long", top: "#f49aa8", bottom: "#fffaf0", accent: "#e0566e", hat: xmas ? "santa" : "beret" };
-    case "owner": return { outfit: "owner", sprout: true, fem: true, skin: FAIR, hair: "#3a2418", hairStyle: "wavy", top: "#b08ff0", bottom: "#fff6e8", accent: "#ffd977", hat };
+    case "cashier": return { outfit: "cashier", sprout: true, fem: true, skin: FAIR, hair: "#1b1818", hairStyle: "bob", top: "#f49aa8", bottom: "#fffaf0", accent: "#e0566e", hat: xmas ? "santa" : "beret" };
+    case "owner": return { outfit: "owner", sprout: true, fem: true, skin: FAIR, hair: "#1b1818", hairStyle: "wavy", top: "#b08ff0", bottom: "#fff6e8", accent: "#ffd977", hat };
     case "suit": return { outfit: "suit", skin, hair, hairStyle: pick(["short", "bob"] as const, 5), top: pick(["#34506b", "#3f3a52", "#2f5d4c"] as const, 4), bottom: "#1f2a22", accent: pick(TOPS, 6), hat };
-    case "dress": return { outfit: "dress", fem: true, skin, hair, hairStyle: pick(["long", "bob", "twin", "bun"] as const, 5), top: pick(TOPS, 4), bottom: "#fffaf0", accent: pick(TOPS, 6), hat };
-    default: return { outfit: "casual", skin, hair, hairStyle: pick(["short", "bob", "long", "bun"] as const, 5), top: pick(TOPS, 4), bottom: pick(BOTTOMS, 6), accent: "#fffaf0", hat };
+    case "dress": return { outfit: "dress", fem: true, skin, hair, hairStyle: pick(["bob", "twin", "bun", "short"] as const, 5), top: pick(TOPS, 4), bottom: "#fffaf0", accent: pick(TOPS, 6), hat };
+    default: return { outfit: "casual", skin, hair, hairStyle: pick(["short", "bob", "bun"] as const, 5), top: pick(TOPS, 4), bottom: pick(BOTTOMS, 6), accent: "#fffaf0", hat };
   }
 }
 
@@ -160,8 +160,9 @@ export const Chibi = forwardRef<ChibiHandle, { look: Look; p?: V3; r?: number; s
             {[0.58, 0.5].map((y) => <P key={y} g={geo.ball} mt={m("#17a463")} p={[0, y, 0.2]} s={0.018} />)}
           </>}
           {L.outfit === "waiter" && <>
-            <P g={geo.ball} mt={cream} p={[0, 0.45, 0.13]} s={[0.17, 0.16, 0.08]} />
-            <P g={geo.ball} mt={accent} p={[0.06, 0.42, 0.2]} s={[0.04, 0.03, 0.012]} />
+            {/* celemek pipih menempel di badan: tali pinggang, kain, saku */}
+            <P g={geo.ball} mt={cream} p={[0, 0.43, 0.175]} s={[0.15, 0.1, 0.012]} />
+            <P g={geo.ball} mt={accent} p={[0.05, 0.42, 0.188]} s={[0.035, 0.025, 0.006]} />
           </>}
           {L.outfit === "cashier" && <>
             <P g={geo.ball} mt={cream} p={[0, 0.7, 0.13]} s={[0.08, 0.04, 0.03]} />
@@ -181,7 +182,7 @@ export const Chibi = forwardRef<ChibiHandle, { look: Look; p?: V3; r?: number; s
             <P g={geo.ball} mt={skin} p={[0, 0, 0]} s={[0.31, 0.28, 0.28]} />
             {/* mata titik oval + kilau kecil */}
             {[-0.095, 0.095].map((x) => (
-              <group key={x} position={[x, L.fem ? -0.05 : -0.01, L.fem ? 0.252 : 0.262]} rotation={[0, x * 1.4, 0]}>
+              <group key={x} position={[x, -0.05, 0.252]} rotation={[0, x * 1.4, 0]}>
                 {L.fem ? <>
                   {/* mata besar: putih tipis, iris cokelat, pupil, dua kilau, garis bulu mata atas + lentik */}
                   <mesh geometry={geo.ball} material={eyeMat} scale={[0.034, 0.05, 0.012]} />
@@ -198,15 +199,15 @@ export const Chibi = forwardRef<ChibiHandle, { look: Look; p?: V3; r?: number; s
               </group>
             ))}
             {/* mulut senyum kecil */}
-            <mesh geometry={geo.arc} material={L.fem ? lipMat : eyeMat} position={[0, L.fem ? -0.125 : -0.08, L.fem ? 0.255 : 0.272]} rotation={[0, 0, Math.PI + Math.PI * 0.1]} scale={L.fem ? 0.022 : 0.03} />
-            {[-0.155, 0.155].map((x) => <mesh key={x} geometry={geo.ball} material={blushMat} position={[x, L.fem ? -0.1 : -0.055, L.fem ? 0.22 : 0.235]} rotation={[0, x * 3, 0]} scale={L.fem ? [0.055, 0.03, 0.01] : [0.05, 0.035, 0.01]} />)}
+            <mesh geometry={geo.arc} material={L.fem ? lipMat : eyeMat} position={[0, -0.125, 0.255]} rotation={[0, 0, Math.PI + Math.PI * 0.1]} scale={L.fem ? 0.022 : 0.03} />
+            {[-0.155, 0.155].map((x) => <mesh key={x} geometry={geo.ball} material={blushMat} position={[x, -0.1, 0.22]} rotation={[0, x * 3, 0]} scale={L.fem ? [0.055, 0.03, 0.01] : [0.05, 0.035, 0.01]} />)}
             {/* kacamata bulat pemilik */}
             {L.outfit === "owner" && <>
               {[-0.095, 0.095].map((x) => <mesh key={x} geometry={geo.ring} material={eyeMat} position={[x, -0.05, 0.262]} rotation={[0, x * 1.4, 0]} scale={[0.064, 0.064, 0.18]} />)}
               <P g={geo.cyl} mt={eyeMat} p={[0, -0.04, 0.276]} s={[0.006, 0.05, 0.006]} r={[0, 0, Math.PI / 2]} />
             </>}
             {/* rambut: helm mulus + poni samping satu sapuan */}
-            <mesh geometry={geo.dome} material={hair} position={[0, 0.02, -0.02]} scale={[0.325, 0.31, 0.3]} castShadow />
+            <mesh geometry={geo.dome} material={hair} position={[0, 0.03, -0.02]} rotation={[-0.24, 0, 0]} scale={[0.325, 0.31, 0.3]} castShadow />
             {hs === "wavy" ? <>
               {/* gaya anime: poni runcing berhelai, sisakan dahi & mata terlihat */}
               {([[-0.19, 0.08, 0.2, 0.35], [-0.1, 0.07, 0.25, 0.12], [-0.01, 0.075, 0.265, -0.05], [0.09, 0.07, 0.255, -0.2], [0.18, 0.085, 0.21, -0.38]] as const).map(([x, y, z, rz], i) => <P key={i} g={geo.ball} mt={hair} p={[x, y, z]} s={[0.058, 0.115, 0.05]} r={[-0.25, 0, rz]} />)}

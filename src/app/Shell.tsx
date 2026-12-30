@@ -102,7 +102,8 @@ const LAST_KEY = "od:last2d";
 const VIEW_KEY = "od:view";
 /** Mode tampilan: 3D = ruang 3D selalu di belakang, halaman fitur terbuka sebagai panel di atasnya; 2D = halaman kerja biasa. */
 export const useView = create<{ view: "3d" | "2d"; set: (v: "3d" | "2d") => void }>((set) => ({
-  view: (() => { try { return localStorage.getItem(VIEW_KEY) === "2d" ? "2d" : "3d"; } catch { return "3d"; } })(),
+  // setiap kali masuk workspace selalu mulai dari 3D; pilihan 2D hanya berlaku selama sesi itu
+  view: "3d",
   set: (view) => { try { localStorage.setItem(VIEW_KEY, view); } catch {} set({ view }); },
 }));
 const Room = lazy(() => import("./pages/Room"));
@@ -170,6 +171,8 @@ export function Shell() {
   const go2d = () => { setView("2d"); if (loc.pathname === "/app") { let last = home2d; try { last = localStorage.getItem(LAST_KEY) || home2d; } catch {} const fokus = new URLSearchParams(loc.search).get("fokus"); const f = fokus && items.find((i) => i.area === fokus); nav(f && f.to !== "/app" ? f.to : last); } };
   // kembali ke 3D: halaman yang sedang dibuka tetap terbuka sebagai panel di atas ruang 3D (kamera tidak melompat)
   const go3d = () => { setView("3d"); };
+  // masuk workspace (Shell dipasang) → tampilan pertama selalu 3D
+  useEffect(() => { if (gl) setView("3d"); }, []); // eslint-disable-line react-hooks/exhaustive-deps
   /** "Denah kedai" selalu membuka tampilan 3D; bagian lain terbuka sebagai panel bila sedang 3D. */
   const pick = (i: NavItem) => (e: React.MouseEvent) => {
     if (i.area !== "ruang" || e.metaKey || e.ctrlKey) return;

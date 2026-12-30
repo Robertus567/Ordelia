@@ -226,44 +226,57 @@ type BP = { b: Block; c: LinkCtx; serif: boolean };
 const disp = (serif: boolean) => (serif ? "font-display" : "font-sans font-extrabold tracking-[-0.01em]");
 const pick = (menu: PublicMenu[], ids?: string[]) => (ids || []).map((id) => menu.find((m) => m.id === id)).filter(Boolean) as PublicMenu[];
 
-/* --- Sambutan: piring besar di atas cakram warna, dengan stiker yang melayang --- */
+/* --- Sambutan: judul di tengah, lalu meja saji kayu dengan tiga piring (utama di tengah, dua andalan di sisi),
+       jam buka & kota tergantung sebagai label dari tepi meja --- */
 function Hero({ b, c, serif }: BP) {
   const p = b.props, s = c.view.settings, menu = c.view.menu;
-  const fav = menu.find((m) => m.featured) || menu[0];
+  const feat = menu.filter((m) => m.featured);
+  const fav = feat[0] || menu[0];
+  const sides = (feat.length > 1 ? feat : menu).filter((m) => m.id !== fav?.id).slice(0, 2);
   return (
-    <section id={b.id} className="relative overflow-hidden px-5 pt-10 pb-16 @3xl:px-8 @3xl:pt-16 @3xl:pb-24">
-      <div aria-hidden className="pointer-events-none absolute -top-32 -left-24 size-[420px] rounded-full bg-[var(--s-soft)] opacity-90 blur-3xl" />
-      <div aria-hidden className="pointer-events-none absolute top-10 -right-32 size-[380px] rounded-full bg-[var(--s-popSoft)] opacity-80 blur-3xl" />
-      <div className="relative mx-auto grid max-w-6xl items-center gap-12 @3xl:grid-cols-[1.05fr_1fr] @3xl:gap-10">
-        <div className="min-w-0">
-          <Sticker c={c} b={b} k="eyebrow" />
-          <Ed c={c} b={b} k="title" as="h1" multiline className={cx("block text-balance text-[length:calc(2.4rem*var(--s-hs,1))] leading-[1.06] @3xl:text-[length:calc(3.6rem*var(--s-hs,1))]", disp(serif))} ph="Judul utama" />
-          <Ed c={c} b={b} k="text" as="p" multiline className="mt-5 block max-w-[52ch] text-pretty text-[1.0625rem] leading-relaxed text-[var(--s-muted)] @3xl:text-[1.125rem]" ph="Kalimat pembuka" />
-          <div className="mt-8 flex flex-wrap items-center gap-3"><CtaButton cta={p.primary} c={c} /><CtaButton cta={p.secondary} c={c} variant="line" /></div>
-          <div className="mt-8 flex flex-wrap gap-2 text-[0.875rem] font-semibold">
-            <span className="inline-flex items-center gap-2 rounded-full bg-[var(--s-surface)] px-3.5 py-2 ring-1 ring-[var(--s-line)]"><Clock size={15} className="shrink-0 text-[var(--s-accent)]" />{todayHours(s)}</span>
-            {s.city && <span className="inline-flex items-center gap-2 rounded-full bg-[var(--s-surface)] px-3.5 py-2 ring-1 ring-[var(--s-line)]"><MapPin size={15} className="shrink-0 text-[var(--s-pop)]" />{s.city}</span>}
-          </div>
-        </div>
-        <div className="relative mx-auto w-full max-w-[440px] px-4 pb-6 @3xl:px-0">
-          <div className="relative aspect-square rounded-full bg-[radial-gradient(circle_at_30%_25%,var(--s-sunSoft),var(--s-soft)_60%,var(--s-popSoft))] p-[9%] shadow-[0_40px_80px_-46px_rgba(0,0,0,.5)]">
-            <div aria-hidden className="absolute inset-[4%] rounded-full border-2 border-dashed border-[var(--s-accent)]/25" />
-            <div className="relative grid size-full place-items-center overflow-hidden rounded-full bg-[var(--s-surface)] shadow-[inset_0_0_0_10px_var(--s-bg)]">
-              {p.photo ? <img src={p.photo} alt="" className="size-full object-cover" /> : <FoodArt art={p.art || "rice-plate"} size={300} className="size-[86%] drop-shadow-[0_20px_26px_rgba(0,0,0,.22)]" />}
+    <section id={b.id} className="relative overflow-hidden px-5 pt-12 pb-10 text-center @3xl:px-8 @3xl:pt-20">
+      <div aria-hidden className="pointer-events-none absolute inset-x-0 top-0 h-[70%] bg-[radial-gradient(60%_70%_at_50%_0%,var(--s-soft),transparent_70%)]" />
+      <div className="relative mx-auto max-w-4xl">
+        <div className="flex justify-center"><Sticker c={c} b={b} k="eyebrow" center /></div>
+        <Ed c={c} b={b} k="title" as="h1" multiline className={cx("mx-auto block max-w-[18ch] text-balance text-[length:calc(2.5rem*var(--s-hs,1))] leading-[1.04] @3xl:text-[length:calc(4.2rem*var(--s-hs,1))]", disp(serif))} ph="Judul utama" />
+        <Ed c={c} b={b} k="text" as="p" multiline className="mx-auto mt-5 block max-w-[56ch] text-pretty text-[1.0625rem] leading-relaxed text-[var(--s-muted)] @3xl:text-[1.15rem]" ph="Kalimat pembuka" />
+        <div className="mt-8 flex flex-wrap items-center justify-center gap-3"><CtaButton cta={p.primary} c={c} /><CtaButton cta={p.secondary} c={c} variant="line" /></div>
+      </div>
+      {/* meja saji */}
+      <div className="relative mx-auto mt-12 max-w-5xl">
+        <div className="relative z-10 flex items-end justify-center gap-[3%] px-2">
+          {sides[0] && <figure className="mb-3 hidden w-[24%] max-w-[210px] -rotate-6 @2xl:block">
+            <div className="grid aspect-square place-items-center rounded-full bg-[var(--s-surface)] p-[8%] shadow-[0_26px_40px_-26px_rgba(0,0,0,.55)] ring-[6px] ring-[var(--s-sunSoft)]"><FoodArt art={sides[0].art} photo={sides[0].photo} size={170} className="size-full" /></div>
+            <figcaption className="mt-2 truncate text-[0.85rem] font-bold">{sides[0].name}</figcaption>
+          </figure>}
+          <figure className="relative w-[78%] max-w-[360px] @2xl:w-[38%]">
+            <div className="grid aspect-square place-items-center overflow-hidden rounded-full bg-[var(--s-surface)] p-[7%] shadow-[0_40px_60px_-34px_rgba(0,0,0,.6)] ring-[10px] ring-[var(--s-soft)]">
+              {p.photo ? <img src={p.photo} alt="" className="size-full rounded-full object-cover" /> : <FoodArt art={p.art || fav?.art || "rice-plate"} size={300} className="size-full" />}
             </div>
-          </div>
-          {fav && <div className="absolute bottom-0 left-0 flex max-w-[80%] -rotate-3 items-center gap-3 rounded-2xl bg-[var(--s-surface)] px-4 py-3 shadow-[0_18px_40px_-20px_rgba(0,0,0,.5)] ring-1 ring-[var(--s-line)]">
-            <span className="grid size-10 shrink-0 place-items-center rounded-full bg-[var(--s-sun)] text-[#3a2a00]"><Star size={17} className="fill-current" /></span>
-            <span className="min-w-0"><span className="block text-[0.75rem] font-semibold text-[var(--s-muted)]">Favorit tamu</span><span className={cx("block text-[1rem] leading-tight", disp(serif))}>{fav.name}</span></span>
-          </div>}
-          <span className="absolute top-[6%] right-0 rotate-6 rounded-full bg-[var(--s-pop)] px-3.5 py-1.5 text-[0.8rem] font-bold text-white shadow-[0_12px_26px_-12px_var(--s-pop)]">Masak hari ini</span>
+            {fav && <figcaption className="absolute -top-3 left-1/2 inline-flex -translate-x-1/2 items-center gap-1.5 rounded-full bg-[var(--s-pop)] px-3.5 py-1.5 text-[0.8rem] font-extrabold whitespace-nowrap text-white shadow-[0_12px_26px_-12px_var(--s-pop)]"><Star size={13} className="fill-current" />Favorit: {fav.name}</figcaption>}
+          </figure>
+          {sides[1] && <figure className="mb-3 hidden w-[24%] max-w-[210px] rotate-6 @2xl:block">
+            <div className="grid aspect-square place-items-center rounded-full bg-[var(--s-surface)] p-[8%] shadow-[0_26px_40px_-26px_rgba(0,0,0,.55)] ring-[6px] ring-[var(--s-popSoft)]"><FoodArt art={sides[1].art} photo={sides[1].photo} size={170} className="size-full" /></div>
+            <figcaption className="mt-2 truncate text-[0.85rem] font-bold">{sides[1].name}</figcaption>
+          </figure>}
+        </div>
+        {/* papan meja kayu */}
+        <div aria-hidden className="relative -mt-10 h-14 rounded-[18px] bg-[linear-gradient(#d9a066,#b97c45)] shadow-[0_18px_30px_-18px_rgba(90,50,10,.7)] [background-image:repeating-linear-gradient(90deg,rgba(255,255,255,.08)_0_2px,transparent_2px_90px),linear-gradient(#d9a066,#b97c45)]" />
+        {/* label tergantung */}
+        <div className="flex flex-wrap justify-center gap-2 @md:gap-6 @3xl:gap-16">
+          {[{ icon: <Clock size={15} />, t: todayHours(s), bg: "var(--s-sun)", fg: "#3a2a00" }, ...(s.city ? [{ icon: <MapPin size={15} />, t: s.city, bg: "var(--s-surface)", fg: "var(--s-ink)" }] : [])].map((x, i) => (
+            <span key={i} className={cx("flex flex-col items-center", i ? "rotate-3" : "-rotate-3")}>
+              <span aria-hidden className="h-5 w-px bg-[var(--s-muted)]/60" />
+              <span className="inline-flex items-center gap-1.5 rounded-[10px] px-2.5 py-1.5 text-[0.78rem] font-bold whitespace-nowrap @md:gap-2 @md:px-3.5 @md:py-2 @md:text-[0.875rem] shadow-[0_10px_20px_-12px_rgba(0,0,0,.5)] ring-1 ring-black/5" style={{ background: x.bg, color: x.fg }}>{x.icon}{x.t}</span>
+            </span>
+          ))}
         </div>
       </div>
     </section>
   );
 }
 
-/* --- Menu andalan: kartu berwarna bergiliran dengan nomor stiker --- */
+/* --- Menu andalan: daftar peringkat zigzag, piring menyembul keluar kartu, nomor besar, label harga tergantung --- */
 function Signature({ b, c, serif }: BP) {
   const p = b.props, menu = c.view.menu;
   const auto = (menu.filter((m) => m.featured).length ? menu.filter((m) => m.featured) : menu.slice().sort((a, x) => x.price - a.price)).slice(0, p.count || 3);
@@ -272,23 +285,28 @@ function Signature({ b, c, serif }: BP) {
     <Wrap id={b.id}>
       <div className="mb-10 flex flex-wrap items-end justify-between gap-6"><Head b={b} c={c} serif={serif} /><CtaButton cta={p.cta} c={c} variant="line" /></div>
       {list.length ? (
-        <div className="grid gap-5 @2xl:grid-cols-2 @5xl:grid-cols-3">
-          {list.map((m, i) => (
-            <article key={m.id} className="group flex flex-col rounded-[30px] bg-[var(--s-surface)] p-3 ring-1 ring-[var(--s-line)] transition-all duration-500 hover:-translate-y-1 hover:shadow-[0_30px_60px_-34px_rgba(0,0,0,.45)]">
-              <div className="relative grid aspect-[5/4] place-items-center rounded-[24px]" style={{ background: trio(i).bg }}>
-                <span className="absolute top-3 left-3 rounded-full bg-[var(--s-surface)] px-3 py-1 text-[0.78rem] font-extrabold" style={{ color: trio(i).fg }}>No. {i + 1}</span>
-                <FoodArt art={m.art} photo={m.photo} size={190} className={cx("transition-transform duration-700 group-hover:scale-105 group-hover:-rotate-3", m.portions <= 0 && "grayscale")} />
-                {m.portions <= 0 && <span className="absolute top-3 right-3 rounded-full bg-[var(--s-ink)] px-3 py-1 text-[0.75rem] font-bold text-[var(--s-bg)]">Habis hari ini</span>}
-                {m.spicy > 0 && <span className="absolute right-3 bottom-3 inline-flex items-center gap-0.5 rounded-full bg-[var(--s-surface)] px-2 py-1 text-[#d0362b]" aria-label={`Pedas ${m.spicy}`}>{Array.from({ length: m.spicy }).map((_, k) => <Flame key={k} size={12} />)}</span>}
+        <ol className="grid gap-8 @3xl:gap-6">
+          {list.map((m, i) => { const flip = i % 2 === 1; return (
+            <li key={m.id} className={cx("group relative flex flex-col items-center gap-4 rounded-[34px] px-5 pt-5 pb-6 @2xl:flex-row @2xl:gap-8 @2xl:py-6", flip ? "@2xl:flex-row-reverse @2xl:pl-10 @2xl:pr-6 @3xl:ml-[8%]" : "@2xl:pr-10 @2xl:pl-6 @3xl:mr-[8%]")} style={{ background: trio(i).bg }}>
+              <span aria-hidden className={cx("pointer-events-none absolute top-2 hidden font-display text-[7rem] leading-none opacity-25 @2xl:block", flip ? "left-5" : "right-5")} style={{ color: trio(i).fg }}>{String(i + 1).padStart(2, "0")}</span>
+              <div className="relative shrink-0">
+                <div className="grid size-[170px] place-items-center rounded-full bg-[var(--s-surface)] p-3 shadow-[0_24px_40px_-24px_rgba(0,0,0,.55)] @2xl:size-[190px]">
+                  <FoodArt art={m.art} photo={m.photo} size={160} className={cx("transition-transform duration-700 group-hover:rotate-12", m.portions <= 0 && "grayscale")} />
+                </div>
+                {m.portions <= 0 && <span className="absolute -bottom-1 left-1/2 -translate-x-1/2 rounded-full bg-[var(--s-ink)] px-3 py-1 text-[0.75rem] font-bold whitespace-nowrap text-[var(--s-bg)]">Habis hari ini</span>}
               </div>
-              <div className="flex flex-1 flex-col px-3 pt-4 pb-2">
-                <h3 className={cx("text-[1.3rem] leading-snug", disp(serif))}>{m.name}</h3>
-                <p className="mt-1.5 flex-1 text-[0.9375rem] leading-relaxed text-[var(--s-muted)]">{m.desc}</p>
-                <span className="mt-4 w-fit rounded-full bg-[var(--s-accent)] [background-image:var(--s-grad)] px-3.5 py-1.5 text-[0.9rem] font-bold text-[var(--s-accentInk)] num">{money(m.price)}</span>
+              <div className={cx("relative min-w-0 flex-1 text-center", flip ? "@2xl:text-right" : "@2xl:text-left")}>
+                <p className="text-[0.78rem] font-extrabold tracking-[0.18em] uppercase" style={{ color: trio(i).fg }}>Andalan no. {i + 1}</p>
+                <h3 className={cx("mt-1 text-[1.6rem] leading-tight @3xl:text-[1.9rem]", disp(serif))}>{m.name}</h3>
+                <p className="mt-2 text-[0.98rem] leading-relaxed text-[var(--s-muted)]">{m.desc}</p>
+                <div className={cx("mt-4 flex flex-wrap items-center justify-center gap-3", flip ? "@2xl:justify-end" : "@2xl:justify-start")}>
+                  <span className="relative inline-flex items-center rounded-[10px] bg-[var(--s-surface)] py-1.5 pr-3.5 pl-6 text-[1rem] font-extrabold shadow-[0_8px_18px_-10px_rgba(0,0,0,.5)] num [clip-path:polygon(14px_0,100%_0,100%_100%,14px_100%,0_50%)]"><span aria-hidden className="absolute left-[16px] size-1.5 rounded-full bg-[var(--s-muted)]/50" />{money(m.price)}</span>
+                  {m.spicy > 0 && <span className="inline-flex items-center gap-0.5 rounded-full bg-[var(--s-surface)] px-2.5 py-1 text-[#d0362b]" aria-label={`Pedas ${m.spicy}`}>{Array.from({ length: m.spicy }).map((_, k) => <Flame key={k} size={13} />)}</span>}
+                </div>
               </div>
-            </article>
-          ))}
-        </div>
+            </li>
+          ); })}
+        </ol>
       ) : <EmptyNote c={c}>Pilih hidangan di panel samping.</EmptyNote>}
     </Wrap>
   );
@@ -315,14 +333,23 @@ function MenuBlock({ b, c, serif }: BP) {
           ))}
         </div>
       )}
-      <div className="grid gap-6 @4xl:grid-cols-2">
-        {list.map((ct) => { const i = cats.indexOf(ct); return (
-          <div key={ct} className="rounded-[30px] bg-[var(--s-surface)] p-5 ring-1 ring-[var(--s-line)] @3xl:p-7">
-            <h3 className={cx("mb-5 flex items-center gap-3 text-[1.4rem] leading-tight", disp(serif))}>
-              <span className="grid size-9 shrink-0 place-items-center rounded-[12px] font-sans text-[0.85rem] font-extrabold" style={{ background: trio(i).bg, color: trio(i).fg }}>{String(i + 1).padStart(2, "0")}</span>
-              <span className="min-w-0">{ct}</span>
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-10">
+        {list.map((ct) => { const i = cats.indexOf(ct); const items = shown.filter((m) => m.category === ct); return (
+          <div key={ct} className="grid grid-cols-[minmax(0,1fr)] gap-5 @3xl:grid-cols-[200px_minmax(0,1fr)] @3xl:gap-8">
+            <h3 className={cx("flex items-center gap-3 self-start text-[1.5rem] leading-tight @3xl:sticky @3xl:top-24 @3xl:flex-col @3xl:items-start", disp(serif))}>
+              <span className="grid h-12 min-w-12 place-items-center rounded-full px-3 font-sans text-[1.05rem] font-extrabold" style={{ background: trio(i).bg, color: trio(i).fg }}>{items.length}</span>
+              <span className="min-w-0">{ct}<span aria-hidden className="mt-2 hidden h-1.5 w-12 rounded-full @3xl:block" style={{ background: trio(i).fg }} /></span>
             </h3>
-            <ul className="grid gap-4">{shown.filter((m) => m.category === ct).map((m) => <MenuRow key={m.id} m={m} />)}</ul>
+            <ul className="grid gap-x-4 gap-y-10 pt-8 @md:grid-cols-2 @4xl:grid-cols-3">
+              {items.map((m) => (
+                <li key={m.id} className={cx("relative flex flex-col rounded-[24px] bg-[var(--s-surface)] px-4 pt-14 pb-4 text-center ring-1 ring-[var(--s-line)]", m.portions <= 0 && "opacity-60")}>
+                  <span className="absolute -top-8 left-1/2 grid size-[84px] -translate-x-1/2 place-items-center rounded-full bg-[var(--s-surface)] shadow-[0_14px_24px_-14px_rgba(0,0,0,.5)] ring-4" style={{ ["--tw-ring-color" as any]: trio(i).bg }}><FoodArt art={m.art} photo={m.photo} size={70} className={m.portions <= 0 ? "grayscale" : ""} /></span>
+                  <p className={cx("text-[1.1rem] leading-snug", disp(serif))}>{m.name}{m.spicy > 0 && <span className="ml-1 inline-flex align-middle text-[#d0362b]" aria-label={`Pedas ${m.spicy}`}>{Array.from({ length: m.spicy }).map((_, k) => <Flame key={k} size={12} />)}</span>}</p>
+                  <p className="mt-1 line-clamp-3 flex-1 text-[0.875rem] leading-relaxed text-[var(--s-muted)]">{m.desc}</p>
+                  <p className="mt-3 border-t border-dashed border-[var(--s-line)] pt-2.5 text-[1rem] font-extrabold num" style={{ color: trio(i).fg }}>{m.portions <= 0 ? "Habis hari ini" : money(m.price)}</p>
+                </li>
+              ))}
+            </ul>
           </div>
         ); })}
       </div>
@@ -539,21 +566,6 @@ function Loyalty({ b, c, serif }: BP) {
 
 const EmptyNote = ({ c, children }: { c: LinkCtx; children: ReactNode }) => (c.edit ? <p className="rounded-[24px] border-2 border-dashed border-[var(--s-sun)] p-8 text-center text-[var(--s-muted)]">{children}</p> : null);
 
-function MenuRow({ m }: { m: PublicMenu }) {
-  const out = m.portions <= 0;
-  return (
-    <li className={cx("group flex items-start gap-4", out && "opacity-60")}>
-      <span className="grid size-16 shrink-0 place-items-center rounded-full bg-[var(--s-bg)] ring-1 ring-[var(--s-line)]"><FoodArt art={m.art} photo={m.photo} size={54} className={cx("transition-transform duration-500 group-hover:scale-110", out && "grayscale")} /></span>
-      <div className="min-w-0 flex-1">
-        <div className="flex flex-wrap items-start justify-between gap-x-3 gap-y-1">
-          <span className={cx("min-w-0 font-bold", out && "line-through")}>{m.name}{m.featured && <Star size={12} className="ml-1.5 inline fill-[var(--s-sun)] align-[-1px] text-[var(--s-sun)]" aria-label="Andalan" />}</span>
-          <span className={cx("shrink-0 rounded-full px-2.5 py-0.5 text-[0.875rem] font-bold num", out ? "bg-[var(--s-line)] text-[var(--s-muted)]" : "bg-[var(--s-soft)] text-[var(--s-accent)]")}>{out ? "Habis" : money(m.price)}</span>
-        </div>
-        <p className="mt-1 text-[0.875rem] leading-snug text-[var(--s-muted)]">{m.desc}</p>
-      </div>
-    </li>
-  );
-}
 
 export function todayHours(s: PublicView["settings"]) {
   const h = s.hours[(new Date().getDay() + 6) % 7];
