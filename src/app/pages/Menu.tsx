@@ -45,65 +45,74 @@ export default function Menu() {
     <div>
       <PageHead how={["Tambahkan hidangan beserta harga, kategori, dan fotonya.", "Isi takaran bahan per porsi agar gudang berkurang sendiri setiap kali dimasak.", "Hidangan otomatis bertanda habis ketika bahannya tidak lagi cukup."]} eyebrow="Mengelola" title="Menu & takaran" desc="Dari takaran per porsi, Ordelia tahu modal setiap hidangan dan kapan hidangan itu harus ditandai habis."
         actions={edit && <Button icon={<Plus size={17} />} onClick={() => setDraft(blank())}>Menu baru</Button>} />
-      <div className="mb-3 flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-        <Segmented label="Saring" value={filter} onChange={setFilter} options={[{ value: "all", label: "Semua", count: ws.menu.length }, { value: "out", label: "Habis", count: outCount }, { value: "hidden", label: "Disembunyikan", count: ws.menu.filter((m) => !m.active).length }]} />
-        <label className="relative block lg:w-72"><span className="sr-only">Cari menu</span><Search size={17} className="pointer-events-none absolute top-1/2 left-3.5 -translate-y-1/2 text-ink-3" /><input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Cari menu…" className="h-11 w-full rounded-full border border-line-2 bg-card pr-4 pl-10 text-[0.9rem] field-ring" /></label>
+      <div className="grid gap-5 lg:grid-cols-[210px_minmax(0,1fr)]">
+        {/* pembatas buku: satu pita per kategori */}
+        <aside className="lg:sticky lg:top-4 lg:self-start">
+          <label className="relative mb-3 block"><span className="sr-only">Cari menu</span><Search size={16} className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-ink-3" /><input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Cari menu…" className="h-11 w-full rounded-xl border border-line-2 bg-card pr-3 pl-9 text-[0.9rem] field-ring" /></label>
+          <div role="radiogroup" aria-label="Kategori" className="-mx-1 flex gap-1.5 overflow-x-auto px-1 pb-1 lg:flex-col lg:overflow-visible">
+            {(["all", ...CATS] as const).map((c) => {
+              const on = cat === c;
+              const n = c === "all" ? ws.menu.length : ws.menu.filter((m) => m.category === c).length;
+              const col = c === "all" ? CAT_TINT.all : CAT_TINT[c] || CAT_TINT.all;
+              return (
+                <button key={c} type="button" role="radio" aria-checked={on} onClick={() => setCat(c as any)}
+                  className={cx("relative flex shrink-0 items-center gap-2 py-2.5 pr-3 pl-4 text-left text-[0.9rem] font-bold transition-all lg:rounded-r-xl lg:rounded-l-none rounded-xl", on ? "text-white lg:translate-x-2" : "bg-card text-ink-2 ring-1 ring-line hover:lg:translate-x-1")}
+                  style={on ? { background: `linear-gradient(90deg, ${col[1]}, ${col[0]})`, clipPath: "polygon(0 0, 100% 0, calc(100% - 12px) 50%, 100% 100%, 0 100%)", paddingRight: 22 } : undefined}>
+                  <span aria-hidden className="absolute inset-y-1.5 left-1.5 w-1 rounded-full" style={{ background: on ? "#ffffff88" : col[0] }} />
+                  <span className="flex-1 whitespace-nowrap">{c === "all" ? "Semua" : c}</span>
+                  <span className={cx("font-mono text-[0.75rem]", on ? "text-white/85" : "text-ink-3")}>{n}</span>
+                </button>
+              );
+            })}
+          </div>
+          <div className="mt-3"><Segmented label="Saring" value={filter} onChange={setFilter} options={[{ value: "all", label: "Semua" }, { value: "out", label: "Habis", count: outCount }, { value: "hidden", label: "Sembunyi" }]} /></div>
+        </aside>
+        {/* lembar menu cetak */}
+        <div className="od-menu relative min-w-0 rounded-[6px] bg-[#fffdf6] px-4 py-6 shadow-[0_1px_0_#e7dcc3,0_24px_50px_-36px_rgba(60,50,20,.7)] ring-1 ring-[#eadfc6] md:px-9 dark:bg-[#1d2219] dark:ring-[#33402c]">
+          <p className="text-center font-mono text-[0.7rem] tracking-[0.32em] text-[#a8743f]">— {ws.settings.name.toUpperCase()} —</p>
+          <h2 className="mt-1 text-center font-display text-[2rem] leading-none">{cat === "all" ? "Daftar Menu" : cat}</h2>
+          <div aria-hidden className="mx-auto mt-3 mb-5 flex w-40 items-center gap-2 text-[#c9a46a]"><span className="h-px flex-1 bg-current" /><Flame size={12} /><span className="h-px flex-1 bg-current" /></div>
+          {list.length ? (
+            <ul className="grid gap-x-10 gap-y-1 xl:grid-cols-2">
+              {list.map((m) => {
+                const a = avail[m.id];
+                const out = (a?.portions ?? 0) <= 0;
+                const cost = recipeCost(m, ings);
+                const margin = m.price ? Math.round(((m.price - cost) / m.price) * 100) : 0;
+                const tint = CAT_TINT[m.category] || CAT_TINT.all;
+                return (
+                  <li key={m.id} className={cx("group relative border-b border-dashed border-[#e6dcc4] py-3 dark:border-[#33402c]", !m.active && "opacity-55")}>
+                    <button type="button" onClick={() => setView(m)} className="flex w-full items-start gap-3 text-left">
+                      <span className="relative grid size-16 shrink-0 place-items-center rounded-full" style={{ background: `radial-gradient(circle, #ffffff 0 45%, ${tint[2]} 46%)` }}>
+                        <FoodArt art={m.art} photo={m.photo} size={50} className={cx(out && "grayscale")} />
+                        {m.spicy > 0 && <span className="absolute -right-1 -bottom-1 inline-flex rounded-full bg-white px-1 py-0.5 text-chili shadow" aria-label={`Pedas ${m.spicy}`}>{Array.from({ length: m.spicy }).map((_, i) => <Flame key={i} size={10} />)}</span>}
+                      </span>
+                      <span className="min-w-0 flex-1">
+                        <span className="flex items-baseline gap-2">
+                          <span className={cx("font-display text-[1.12rem] leading-snug", out && m.active && "line-through decoration-[#e0566e]/70")}>{m.name}</span>
+                          <span aria-hidden className="mb-1 min-w-4 flex-1 border-b-2 border-dotted border-[#d8c9a6]" />
+                          <span className="shrink-0 font-mono text-[0.95rem] font-bold text-[#137a4b] dark:text-[#9fe08d] num">{money(m.price)}</span>
+                        </span>
+                        <span className="line-clamp-2 block text-[0.82rem] leading-relaxed text-ink-3 italic">{m.desc || "—"}</span>
+                        <span className="mt-1.5 flex flex-wrap items-center gap-1.5">
+                          {!m.active ? <Badge>Disembunyikan</Badge> : out ? <Badge tone="bad">Habis</Badge> : a?.portions <= 5 ? <Badge tone="warn">Sisa {a.portions} porsi</Badge> : <Badge tone="good">Tersedia{a?.noRecipe ? "" : ` · ${a.portions >= 99 ? "99+" : a.portions} porsi`}</Badge>}
+                          {m.video && <Badge><PlayCircle size={12} />Video</Badge>}
+                          {edit && <span className="inline-flex items-center gap-1.5 text-[0.72rem] text-ink-3">modal <b className="num">{money(cost)}</b> · <b className={cx("num", margin < 40 ? "text-warn" : "text-[#137a4b] dark:text-[#9fe08d]")}>margin {margin}%</b></span>}
+                        </span>
+                        {out && m.active && a?.limiting && <span className="mt-1 block text-[0.78rem] text-bad">{availText(a)}: sisa {qtyUnit(a.limiting.free, a.limiting.ingredient.unit)}, butuh {qtyUnit(a.limiting.need, a.limiting.ingredient.unit)} per porsi.</span>}
+                      </span>
+                    </button>
+                    {edit && <span className="absolute top-2 right-0 flex gap-1 opacity-0 transition-opacity group-hover:opacity-100 focus-within:opacity-100 max-lg:opacity-100 max-lg:static max-lg:mt-2 max-lg:justify-end">
+                      <button type="button" aria-label={m.active ? `Sembunyikan ${m.name}` : `Tampilkan ${m.name}`} title={m.active ? "Sembunyikan dari tamu" : "Tampilkan lagi"} onClick={() => act({ type: "menu/toggle", menuId: m.id, active: !m.active } as any)} className="grid size-8 place-items-center rounded-full bg-card text-ink-2 shadow ring-1 ring-line hover:text-ink">{m.active ? <EyeOff size={14} /> : <Eye size={14} />}</button>
+                      <button type="button" aria-label={`Ubah ${m.name}`} onClick={() => setDraft(structuredClone(m))} className="grid size-8 place-items-center rounded-full bg-card text-ink-2 shadow ring-1 ring-line hover:text-ink"><Pencil size={14} /></button>
+                    </span>}
+                  </li>
+                );
+              })}
+            </ul>
+          ) : <Empty title="Tidak ada menu di sini" desc={filter === "out" ? "Semua menu sedang bisa dipesan." : "Ubah saringan atau tambah menu baru."} />}
+        </div>
       </div>
-      <div role="radiogroup" aria-label="Kategori" className="mb-5 flex flex-wrap gap-2">
-        {(["all", ...CATS] as const).map((c) => {
-          const on = cat === c;
-          const n = c === "all" ? ws.menu.length : ws.menu.filter((m) => m.category === c).length;
-          const col = c === "all" ? CAT_TINT.all : CAT_TINT[c] || CAT_TINT.all;
-          return (
-            <button key={c} type="button" role="radio" aria-checked={on} onClick={() => setCat(c as any)}
-              className={cx("inline-flex items-center gap-2 rounded-full py-1.5 pr-2 pl-3.5 text-[0.875rem] font-bold ring-1 transition-all", on ? "text-white ring-transparent" : "bg-card text-ink-2 ring-line hover:ring-line-2")}
-              style={on ? { background: `linear-gradient(135deg, ${col[0]}, ${col[1]})` } : undefined}>
-              {c === "all" ? "Semua kategori" : c}
-              <span className={cx("grid h-6 min-w-6 place-items-center rounded-full px-1.5 text-[0.75rem] num", on ? "bg-white/25" : "bg-paper-2")}>{n}</span>
-            </button>
-          );
-        })}
-      </div>
-      {list.length ? (
-        <ul className="grid gap-4 [grid-template-columns:repeat(auto-fill,minmax(min(100%,250px),1fr))]">
-          {list.map((m) => {
-            const a = avail[m.id];
-            const out = (a?.portions ?? 0) <= 0;
-            const cost = recipeCost(m, ings);
-            const margin = m.price ? Math.round(((m.price - cost) / m.price) * 100) : 0;
-            const tint = CAT_TINT[m.category] || CAT_TINT.all;
-            return (
-              <li key={m.id} className={cx("flex flex-col overflow-hidden rounded-[24px] bg-card ring-1 ring-line transition-shadow hover:shadow-[0_20px_40px_-28px_rgba(30,70,30,.6)]", !m.active && "opacity-60")}>
-                <div className="relative grid h-[132px] place-items-center" style={{ background: `radial-gradient(circle at 50% 70%, #ffffffcc 0 28%, transparent 60%), linear-gradient(135deg, ${tint[2]}, ${tint[3]})` }}>
-                  <FoodArt art={m.art} photo={m.photo} size={96} className={cx("drop-shadow-[0_10px_14px_rgba(0,0,0,.18)]", out && "grayscale")} />
-                  <span className="absolute top-3 left-3 rounded-full bg-white/85 px-2.5 py-0.5 text-[0.72rem] font-bold" style={{ color: tint[1] }}>{m.category}</span>
-                  {m.spicy > 0 && <span className="absolute top-3 right-3 inline-flex rounded-full bg-white/85 px-1.5 py-1 text-chili" aria-label={`Pedas ${m.spicy}`}>{Array.from({ length: m.spicy }).map((_, i) => <Flame key={i} size={12} />)}</span>}
-                  {edit && <button type="button" aria-label={m.active ? `Sembunyikan ${m.name}` : `Tampilkan ${m.name}`} title={m.active ? "Sembunyikan dari tamu" : "Tampilkan lagi"} onClick={() => act({ type: "menu/toggle", menuId: m.id, active: !m.active } as any)} className="absolute right-3 bottom-3 grid size-8 place-items-center rounded-full bg-white/85 text-ink-2 hover:bg-white">{m.active ? <EyeOff size={15} /> : <Eye size={15} />}</button>}
-                </div>
-                <div className="flex flex-1 flex-col p-4">
-                  <p className="font-display text-[1.15rem] leading-snug">{m.name}</p>
-                  <p className="mt-0.5 font-extrabold text-[#137a4b] num">{money(m.price)}</p>
-                  <div className="mt-2.5 flex flex-wrap gap-1.5">
-                    {!m.active ? <Badge>Disembunyikan</Badge> : out ? <Badge tone="bad">Habis</Badge> : a?.portions <= 5 ? <Badge tone="warn">Sisa {a.portions} porsi</Badge> : <Badge tone="good">Tersedia{a?.noRecipe ? "" : ` · ${a.portions >= 99 ? "99+" : a.portions} porsi`}</Badge>}
-                    {m.video && <Badge><PlayCircle size={12} />Video</Badge>}
-                  </div>
-                  {edit && (
-                    <div className="mt-3">
-                      <div className="mb-1 flex justify-between text-[0.75rem] text-ink-3"><span>Modal {money(cost)}</span><span className={cx("font-bold", margin < 40 ? "text-warn" : "text-[#137a4b]")}>Margin {margin}%</span></div>
-                      <div className="h-1.5 overflow-hidden rounded-full bg-paper-3"><div className="h-full rounded-full" style={{ width: `${Math.max(0, Math.min(100, margin))}%`, background: margin < 40 ? "linear-gradient(90deg,#ffd977,#f2a93b)" : "linear-gradient(90deg,#5fcf4e,#17a463)" }} /></div>
-                    </div>
-                  )}
-                  {out && m.active && a?.limiting && <p className="mt-2 text-[0.8125rem] text-bad">{availText(a)}: sisa {qtyUnit(a.limiting.free, a.limiting.ingredient.unit)}, butuh {qtyUnit(a.limiting.need, a.limiting.ingredient.unit)} per porsi.</p>}
-                  <div className="mt-auto flex flex-wrap gap-2 pt-4">
-                    <Button size="sm" variant="secondary" className="flex-1" onClick={() => setView(m)}>Lihat resep</Button>
-                    {edit && <Button size="sm" variant="ghost" icon={<Pencil size={14} />} onClick={() => setDraft(structuredClone(m))}>Ubah</Button>}
-                  </div>
-                </div>
-              </li>
-            );
-          })}
-        </ul>
-      ) : <Empty title="Tidak ada menu di sini" desc={filter === "out" ? "Semua menu sedang bisa dipesan." : "Ubah saringan atau tambah menu baru."} />}
 
       <Modal open={!!view} onClose={() => setView(null)} title={view?.name || ""} desc={view ? `${view.category} · ${money(view.price)} · target masak ${view.prepMin} menit` : ""} size="lg">
         {view && (
