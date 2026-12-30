@@ -18,7 +18,7 @@ const ROAD_Z = 16, ROAD2_Z = -60, ROAD_X = 44;
 function rng(seed: number) { return () => ((seed = (seed * 16807) % 2147483647) - 1) / 2147483646; }
 
 export function City({ quality, night = false, xmas = false, shadows = false }: { floors: number; name: string; quality: "low" | "high"; night?: boolean; xmas?: boolean; shadows?: boolean }) {
-  const lamps = useMemo(() => { const o: [number, number][] = []; for (let x = -260; x <= 260; x += 18) { o.push([x + 3, ROAD_Z - 4.6], [x + 12, ROAD_Z + 4.6]); if (Math.abs(x + 6 - MARKET.x) > 16) o.push([x + 6, ROAD2_Z + 4.6]); } for (let z = -260; z <= 120; z += 18) o.push([ROAD_X - 4.6, z]); return o; }, []);
+  const lamps = useMemo(() => { const o: [number, number][] = []; for (let x = -260; x <= 260; x += 18) { o.push([x + 3, ROAD_Z - 4.6], [x + 12, ROAD_Z + 4.6]); if (Math.abs(x + 6 - MARKET.x) > 16) o.push([x + 6, ROAD2_Z + 4.6]); } for (let z = -260; z <= 120; z += 18) o.push([ROAD_X - 4.6, z]); return o.filter(([x, z]) => !(Math.abs(x - ROAD_X) < 11 && (Math.abs(z - ROAD_Z) < 11 || Math.abs(z - ROAD2_Z) < 11))); }, []);
   return (
     <group>
       <Ground xmas={xmas} night={night} />
@@ -277,22 +277,31 @@ function Cars({ count, night, shadows }: { count: number; night: boolean; shadow
       let want = c.speed;
       if (RIDE.on) {
         const s0 = c.t - 350;
-        const [px, pz, fx, fz] = c.lane === 0 ? [s0, ROAD_Z - 1.6, 1, 0] : c.lane === 1 ? [-s0, ROAD_Z + 1.6, -1, 0]
-          : c.lane === 2 ? (i % 2 ? [-s0, ROAD2_Z + 1.6, -1, 0] : [s0, ROAD2_Z - 1.6, 1, 0])
-          : c.lane === 3 ? [ROAD_X - 1.6, -s0 - 60, 0, -1] : [ROAD_X + 1.6, s0 - 60, 0, 1];
+        const [px, pz, fx, fz] = c.lane === 0 ? [s0, ROAD_Z - 1.3, 1, 0] : c.lane === 1 ? [-s0, ROAD_Z + 1.3, -1, 0]
+          : c.lane === 2 ? (i % 2 ? [-s0, ROAD2_Z + 1.3, -1, 0] : [s0, ROAD2_Z - 1.3, 1, 0])
+          : c.lane === 3 ? [ROAD_X - 1.3, -s0 - 60, 0, -1] : [ROAD_X + 1.3, s0 - 60, 0, 1];
         const dx = RIDE.p.x - px, dz = RIDE.p.z - pz;
         const ahead = dx * fx + dz * fz, side = Math.abs(dx * fz - dz * fx);
         if (side < 4.6 && ahead > -3.2 && ahead < 16) want = 0;
+        // dekat sekali dari arah mana pun: berhenti
+        if (Math.hypot(dx, dz) < 7 && ahead > -2) want = 0;
+        // perempatan: bila skuter mendekati/melintas, mobil menunggu di garis henti, yang sudah di tengah lanjut keluar
+        for (const iz of [ROAD_Z, ROAD2_Z]) {
+          if (Math.hypot(RIDE.p.x - ROAD_X, RIDE.p.z - iz) > 26) continue;
+          const ix = ROAD_X - px, iz2 = iz - pz;
+          const toI = ix * fx + iz2 * fz, off = Math.abs(ix * fz - iz2 * fx);
+          if (off < 3 && toI > 5 && toI < 24) want = 0;
+        }
         
       }
       c.v += (want - c.v) * Math.min(1, d * (want < c.v ? 12 : 1.5));
       c.t = (c.t + c.v * d + 700) % 700;
       const s = c.t - 350;
-      if (c.lane === 0) { o.position.set(s, 0, ROAD_Z - 1.6); o.rotation.y = Math.PI / 2; }
-      else if (c.lane === 1) { o.position.set(-s, 0, ROAD_Z + 1.6); o.rotation.y = -Math.PI / 2; }
-      else if (c.lane === 2) { o.position.set(s, 0, ROAD2_Z + (i % 2 ? 1.6 : -1.6)); o.rotation.y = i % 2 ? -Math.PI / 2 : Math.PI / 2; if (i % 2) o.position.x = -s; }
-      else if (c.lane === 3) { o.position.set(ROAD_X - 1.6, 0, -s - 60); o.rotation.y = Math.PI; }
-      else { o.position.set(ROAD_X + 1.6, 0, s - 60); o.rotation.y = 0; }
+      if (c.lane === 0) { o.position.set(s, 0, ROAD_Z - 1.3); o.rotation.y = Math.PI / 2; }
+      else if (c.lane === 1) { o.position.set(-s, 0, ROAD_Z + 1.3); o.rotation.y = -Math.PI / 2; }
+      else if (c.lane === 2) { o.position.set(s, 0, ROAD2_Z + (i % 2 ? 1.3 : -1.3)); o.rotation.y = i % 2 ? -Math.PI / 2 : Math.PI / 2; if (i % 2) o.position.x = -s; }
+      else if (c.lane === 3) { o.position.set(ROAD_X - 1.3, 0, -s - 60); o.rotation.y = Math.PI; }
+      else { o.position.set(ROAD_X + 1.3, 0, s - 60); o.rotation.y = 0; }
       o.updateMatrix();
       for (const m of all) m?.setMatrixAt(i, o.matrix);
     });

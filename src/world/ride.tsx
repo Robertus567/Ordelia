@@ -13,16 +13,30 @@ import { RIDE } from "./rideState";
 export { RIDE };
 const ROAD_Z = 16, ROAD2_Z = -60, ROAD_X = 44;
 
-/** Titik jalur skuter (y = 0) dari depan kedai ke pelataran pasar. */
-const ROUTE: [number, number][] = [
-  [-3, 12.4], [3, 12.6], [12, ROAD_Z - 3.5], [30, ROAD_Z - 3.5], [ROAD_X - 5.5, ROAD_Z - 3.5],
-  [ROAD_X - 3.5, ROAD_Z - 7], [ROAD_X - 3.5, -10], [ROAD_X - 3.5, ROAD2_Z + 7], [ROAD_X + 3, ROAD2_Z - 3.5],
-  [64, ROAD2_Z - 3.5], [MARKET.x - 9, ROAD2_Z - 3.5], [MARKET.x - 1.6, ROAD2_Z - 4.4], [MARKET.x, ROAD2_Z - 7], [MARKET.x, ROAD2_Z - 9.6],
+/* Lajur skuter: 2,9 m dari garis tengah di sisi kiri arah jalan (mobil di 1,3 m), jadi ada jarak ±0,5 m ke mobil
+   dan ±0,9 m ke trotoar. Belok kiri menyusuri sudut dalam (radius 1,1 m), belok kanan melebar lewat tengah perempatan.
+   Rute pulang punya jalur sendiri di lajur seberang, bukan rute berangkat yang dibalik (itu melawan arus). */
+const L = 2.9;
+const arc = (cx: number, cz: number, r: number, a0: number, a1: number): [number, number][] =>
+  [0, 0.25, 0.5, 0.75, 1].map((k) => { const a = a0 + (a1 - a0) * k; return [cx + Math.cos(a) * r, cz + Math.sin(a) * r]; });
+const D = Math.PI / 180;
+const GO: [number, number][] = [
+  [-3, 12.4], [3, 12.8], [10, ROAD_Z - L], [24, ROAD_Z - L], [ROAD_X - 6, ROAD_Z - L],
+  ...arc(ROAD_X - 4, ROAD_Z - 4, 4 - L, 90 * D, 0),
+  [ROAD_X - L, 4], [ROAD_X - L, -30], [ROAD_X - L, ROAD2_Z + 4],
+  ...arc(ROAD_X + 4, ROAD2_Z + 4, 4 + L, 180 * D, 270 * D).slice(1),
+  [ROAD_X + 10, ROAD2_Z - L], [64, ROAD2_Z - L], [MARKET.x - 9, ROAD2_Z - L], [MARKET.x - 1.6, ROAD2_Z - 4.4], [MARKET.x, ROAD2_Z - 7], [MARKET.x, ROAD2_Z - 9.6],
+];
+const BACK: [number, number][] = [
+  [MARKET.x, ROAD2_Z - 9.6], [MARKET.x, ROAD2_Z - 6.6], [MARKET.x - 0.4, ROAD2_Z - 3], [MARKET.x - 2, ROAD2_Z + 0.2], [MARKET.x - 4.5, ROAD2_Z + 2.4], [MARKET.x - 8, ROAD2_Z + L], [64, ROAD2_Z + L], [ROAD_X + 8, ROAD2_Z + L],
+  ...arc(ROAD_X + 4, ROAD2_Z + 4, 4 - L, 270 * D, 180 * D),
+  [ROAD_X + L, ROAD2_Z + 10], [ROAD_X + L, -30], [ROAD_X + L, ROAD_Z - 4],
+  ...arc(ROAD_X - 4, ROAD_Z - 4, 4 + L, 0, 90 * D).slice(1),
+  [ROAD_X - 10, ROAD_Z + L], [20, ROAD_Z + L], [11, ROAD_Z + 2.6], [5, ROAD_Z - 1.4], [1, 12.8], [-3, 12.4],
 ];
 
 export function ridePath(to: "market" | "inside") {
-  const pts = ROUTE.map(([x, z]) => new THREE.Vector3(x, 0, z));
-  if (to === "inside") pts.reverse();
+  const pts = (to === "market" ? GO : BACK).map(([x, z]) => new THREE.Vector3(x, 0, z));
   const curve = new THREE.CatmullRomCurve3(pts, false, "centripetal");
   // titik akhir yang dipandang kamera: fasad pasar / fasad kedai
   const goal = to === "market" ? new THREE.Vector3(MARKET.x, 5.2, MARKET.z + 18) : new THREE.Vector3(0, 2.4, 8);

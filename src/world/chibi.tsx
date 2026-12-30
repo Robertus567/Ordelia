@@ -1,3 +1,4 @@
+import { Fragment } from "react";
 import { forwardRef, useImperativeHandle, useMemo, useRef } from "react";
 import * as THREE from "three";
 import { useFrame } from "@react-three/fiber";
@@ -207,17 +208,25 @@ export const Chibi = forwardRef<ChibiHandle, { look: Look; p?: V3; r?: number; s
             {/* rambut: helm mulus + poni samping satu sapuan */}
             <mesh geometry={geo.dome} material={hair} position={[0, 0.02, -0.02]} scale={[0.325, 0.31, 0.3]} castShadow />
             {hs === "wavy" ? <>
-              {/* belahan samping: sapuan besar ke kanan + sapuan kecil ke kiri, dahi tetap terlihat */}
-              <P g={geo.ball} mt={hair} p={[0.07, 0.16, 0.19]} s={[0.24, 0.085, 0.11]} r={[0.35, 0, -0.32]} />
-              <P g={geo.ball} mt={hair} p={[-0.17, 0.12, 0.17]} s={[0.12, 0.07, 0.09]} r={[0.3, 0, 0.5]} />
-              {/* helai depan membingkai wajah, bergelombang */}
-              {[-1, 1].map((k) => [0, 1, 2].map((j) => <P key={`${k}${j}`} g={geo.ball} mt={hair} p={[k * (0.27 + (j % 2) * 0.025), -0.04 - j * 0.11, 0.08 - j * 0.02]} s={[0.065, 0.075, 0.07]} />))}
-              {/* rambut belakang panjang bergelombang ke punggung */}
-              <P g={geo.ball} mt={hair} p={[0, -0.06, -0.13]} s={[0.31, 0.27, 0.21]} />
-              {[0, 1, 2, 3].map((j) => <P key={j} g={geo.ball} mt={hair} p={[(j % 2 ? 0.025 : -0.025), -0.27 - j * 0.1, -0.19 - j * 0.012]} s={[0.24 - j * 0.02, 0.08, 0.09]} />)}
-              {/* jepit bunga */}
-              <P g={geo.ball} mt={m("#ffd977")} p={[-0.2, 0.15, 0.17]} s={0.03} />
-              <P g={geo.ball} mt={m("#f49aa8")} p={[-0.23, 0.17, 0.15]} s={0.022} />
+              {/* gaya anime: poni runcing berhelai, sisakan dahi & mata terlihat */}
+              {([[-0.19, 0.08, 0.2, 0.35], [-0.1, 0.07, 0.25, 0.12], [-0.01, 0.075, 0.265, -0.05], [0.09, 0.07, 0.255, -0.2], [0.18, 0.085, 0.21, -0.38]] as const).map(([x, y, z, rz], i) => <P key={i} g={geo.ball} mt={hair} p={[x, y, z]} s={[0.058, 0.115, 0.05]} r={[-0.25, 0, rz]} />)}
+              {/* helai samping panjang lurus membingkai wajah, ujung melengkung ke dalam */}
+              {[-1, 1].map((k) => <Fragment key={k}>
+                <P g={geo.ball} mt={hair} p={[k * 0.272, -0.17, 0.07]} s={[0.055, 0.25, 0.07]} r={[0.08, 0, k * 0.06]} />
+                <P g={geo.ball} mt={hair} p={[k * 0.255, -0.4, 0.1]} s={[0.045, 0.06, 0.055]} />
+              </Fragment>)}
+              {/* rambut belakang lurus panjang sampai pinggang */}
+              <P g={geo.ball} mt={hair} p={[0, -0.04, -0.12]} s={[0.315, 0.28, 0.21]} />
+              <P g={geo.ball} mt={hair} p={[0, -0.36, -0.2]} s={[0.29, 0.42, 0.11]} r={[0.12, 0, 0]} />
+              <P g={geo.ball} mt={hair} p={[0, -0.7, -0.27]} s={[0.24, 0.1, 0.08]} />
+              {/* pita besar di sisi kepala */}
+              <group position={[0.2, 0.2, 0.08]} rotation={[0, 0.4, -0.35]}>
+                <P g={geo.ball} mt={m("#f49aa8")} p={[-0.07, 0.01, 0]} s={[0.075, 0.05, 0.03]} r={[0, 0, 0.35]} />
+                <P g={geo.ball} mt={m("#f49aa8")} p={[0.07, 0.01, 0]} s={[0.075, 0.05, 0.03]} r={[0, 0, -0.35]} />
+                <P g={geo.ball} mt={m("#e0566e")} p={[0, 0, 0.012]} s={0.03} />
+                <P g={geo.ball} mt={m("#f49aa8")} p={[-0.03, -0.06, -0.005]} s={[0.02, 0.05, 0.015]} r={[0, 0, -0.3]} />
+                <P g={geo.ball} mt={m("#f49aa8")} p={[0.03, -0.06, -0.005]} s={[0.02, 0.05, 0.015]} r={[0, 0, 0.3]} />
+              </group>
             </> : <P g={geo.ball} mt={hair} p={[-0.1, 0.17, 0.17]} s={[0.2, 0.08, 0.12]} r={[0.3, 0, 0.25]} />}
             {hs !== "short" && hs !== "wavy" && <P g={geo.ball} mt={hair} p={[0, -0.06, -0.12]} s={[0.3, hs === "bob" ? 0.22 : 0.27, 0.2]} />}
             {hs === "bob" && [-1, 1].map((k) => <P key={k} g={geo.ball} mt={hair} p={[k * 0.27, -0.1, 0.02]} s={[0.07, 0.14, 0.12]} />)}
