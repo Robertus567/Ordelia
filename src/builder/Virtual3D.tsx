@@ -27,6 +27,8 @@ export default function Virtual3D({ view, live: canPoll }: { view: PublicView; l
   const floors = view.floors.slice().sort((a, b) => a.level - b.level);
   const [floorId, setFloorId] = useState(floors[0]?.id || "");
   const [walk, setWalk] = useState<WalkMode>("off");
+  // pembuka: tampak luar gedung di sudut jalan, lalu kamera masuk ke denah atas
+  const [stage, setStage] = useState<"street" | "inside">("street");
   const [pick, setPick] = useState<Table | null>(null);
   const [inView, setInView] = useState(false);
   const joy = useRef({ x: 0, y: 0 });
@@ -53,10 +55,29 @@ export default function Virtual3D({ view, live: canPoll }: { view: PublicView; l
   return (
     <div ref={box} className="relative aspect-[4/5] overflow-hidden rounded-[28px] border border-[var(--s-line)] bg-[#1a0d12] shadow-[0_40px_90px_-50px_rgba(0,0,0,.7)] @2xl:aspect-[16/9]">
       {inView ? (
-        <World ws={ws} viewer="guest" floorId={floorId} scene="inside" gentleWheel walk={walk} quality={mobile ? "low" : "high"} pickAny
-          walkInput={joy} pickTable={pick?.id} tableFocus={walk === "off" ? pick?.id : null} onTable={(pt) => setPick(pt.table)} autoRotate={walk === "off" && !pick} />
+        <World ws={ws} viewer="guest" floorId={floorId} scene={stage === "street" ? "street" : "inside"} gentleWheel walk={stage === "street" ? "off" : walk} quality={mobile ? "low" : "high"} pickAny overhead
+          walkInput={joy} pickTable={pick?.id} tableFocus={walk === "off" ? pick?.id : null} onTable={(pt) => setPick(pt.table)} autoRotate={stage === "street"} />
       ) : <div className="absolute inset-0 grid place-items-center text-[0.875rem] text-white/60">Memuat ruang 3D…</div>}
 
+      {stage === "street" && inView && (
+        <div className="absolute inset-x-0 bottom-0 z-10 bg-[linear-gradient(to_top,rgba(10,30,20,.78),rgba(10,30,20,.35)_60%,transparent)] p-5 pt-16 text-white @2xl:p-8 @2xl:pt-24">
+          <p className="text-[0.72rem] font-semibold tracking-[0.2em] text-white/75 uppercase">{fl?.label || view.settings.name}</p>
+          <p className="mt-1 max-w-[18ch] font-display text-[1.9rem] leading-[1.05] @2xl:text-[2.6rem]">{view.settings.name}</p>
+          <p className="mt-2 max-w-[42ch] text-[0.875rem] leading-snug text-white/85">Lihat ke dalam, pilih meja yang kamu suka, dan lihat pemandangan dari kursinya sebelum booking.</p>
+          <div className="mt-4 flex flex-wrap items-center gap-3">
+            <button type="button" onClick={() => setStage("inside")}
+              className="inline-flex h-11 items-center gap-2 rounded-full bg-[var(--s-accent)] [background-image:var(--s-grad)] px-5 text-[0.9rem] font-semibold text-[var(--s-accentInk)] shadow-lg transition-transform hover:-translate-y-0.5">
+              <Armchair size={16} />Pilih meja
+            </button>
+            <span className="inline-flex items-center gap-2 rounded-full bg-black/35 px-3.5 py-2 text-[0.78rem] font-semibold backdrop-blur-md">
+              <span className="relative flex size-2"><span className="absolute inline-flex size-full animate-ping rounded-full bg-[#5fd08a] opacity-70" /><span className="relative inline-flex size-2 rounded-full bg-[#5fd08a]" /></span>
+              {`${ws.tables.filter((t) => tableState(ws, t) === "free").length} meja kosong sekarang`}
+            </span>
+          </div>
+        </div>
+      )}
+
+      {stage === "inside" && <>
       {/* atas: lantai & ringkasan */}
       <div className={cx("pointer-events-none absolute inset-x-3 top-3 flex flex-wrap items-start justify-between gap-2 transition-opacity", pick && "opacity-0 @2xl:opacity-100 [&>*]:pointer-events-none @2xl:[&>*]:pointer-events-auto")}>
         <div className="pointer-events-auto flex items-center gap-1 rounded-full bg-black/45 p-1 text-white backdrop-blur-md">
@@ -85,6 +106,7 @@ export default function Virtual3D({ view, live: canPoll }: { view: PublicView; l
           {walk === "off" ? <><Footprints size={16} />Jalan-jalan</> : <><Eye size={16} />Lihat dari atas</>}
         </button>
       </div>
+      </>}
     </div>
   );
 }

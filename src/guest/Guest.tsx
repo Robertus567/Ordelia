@@ -485,6 +485,9 @@ function TableStep({ ws, mode, tableId, setTableId, party, setParty, when, setWh
   const list = ws.tables.filter((t) => t.floorId === floorId);
   const reason = pre && !pick ? (!fits(pre) ? `Meja ${pre.code} hanya muat ${pre.seats} orang. Pilih meja yang lebih besar.` : booking ? (when && bookingBlocked(ws, pre.id, when)) || `Meja ${pre.code} sudah dipesan di sekitar jam itu. Ganti jam atau meja.` : `Meja ${pre.code} sedang dipakai. Pilih meja lain atau booking untuk nanti.`) : null;
   const choose = (t: Table) => setTableId(t.id);
+  // 3D: setelah meja dipilih, kamera turun ke kursi meja itu; tamu bisa kembali ke denah atas kapan saja
+  const [seat, setSeat] = useState(false);
+  useEffect(() => { if (!pick) setSeat(false); }, [pick?.id]);
 
   return (
     <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1.5fr)_minmax(320px,1fr)]">
@@ -518,7 +521,14 @@ function TableStep({ ws, mode, tableId, setTableId, party, setParty, when, setWh
         <div className={cx("relative overflow-hidden rounded-[22px] border border-line bg-card", view === "3d" ? "h-[340px] md:h-[440px]" : "")}>
           {view === "3d" ? (
             <Suspense fallback={<div className="grid h-full place-items-center text-ink-3">Menyiapkan ruang 3D…</div>}>
-              <World ws={ws} viewer="guest" floorId={floorId} scene="inside" gentleWheel quality={isMobile() ? "low" : "high"} pickTable={pick?.id} openTable={open} onTable={(pt) => choose(pt.table)} />
+              <World ws={ws} viewer="guest" floorId={floorId} scene="inside" gentleWheel overhead tableCard={false} tableFocus={seat ? pick?.id : null} quality={isMobile() ? "low" : "high"} pickTable={pick?.id} openTable={open}
+                onTable={(pt) => { choose(pt.table); if (open(pt.table)) setSeat(true); }} />
+              {pick && (
+                <button type="button" onClick={() => setSeat(!seat)}
+                  className="absolute top-3 left-3 z-10 inline-flex h-9 items-center gap-1.5 rounded-full bg-white/85 px-3.5 text-[0.8125rem] font-semibold text-[#1f2a1c] shadow-[0_8px_20px_-10px_rgba(20,60,30,.6)] ring-1 ring-[#cfd8bd] backdrop-blur-md transition hover:bg-white">
+                  {seat ? <><MapIcon size={14} />Kembali ke denah</> : <><Armchair size={14} />{`Lihat dari kursi ${pick.code}`}</>}
+                </button>
+              )}
             </Suspense>
           ) : <div className="aspect-[3/2] p-1"><Plan2D ws={ws} floorId={floorId} viewer="guest" pickTable={pick?.id} openTable={open} onTable={(pt) => choose(pt.table)} /></div>}
         </div>

@@ -3442,5 +3442,8 @@
  "{0} poin": "{0} points",
  "{0} langkah": "{0} steps",
  "{0} catatan": "{0} records",
- "Tetap di mode jalan · Esc untuk menutup kartu": "Still in walk mode · Esc to close this card"
+ "Tetap di mode jalan · Esc untuk menutup kartu": "Still in walk mode · Esc to close this card",
+ "Lihat dari kursi {0}": "View from seat {0}",
+ "Lihat ke dalam, pilih meja yang kamu suka, dan lihat pemandangan dari kursinya sebelum booking.": "Look inside, pick the table you like, and see the view from its seat before booking.",
+ "{0} meja kosong sekarang": "{0} tables free now"
 }

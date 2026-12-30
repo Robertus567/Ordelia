@@ -66,6 +66,8 @@ export function SceneReady({ k }: { k: string }) {
 export function DevProbe() {
   const gl = useThree((s) => s.gl);
   const scene = useThree((s) => s.scene);
-  useEffect(() => { if (import.meta.env.DEV) (window as any).__od = { gl, scene }; }, [gl, scene]);
+  const camera = useThree((s) => s.camera);
+  const size = useThree((s) => s.size);
+  useEffect(() => { if (import.meta.env.DEV) (window as any).__od = { gl, scene, camera, size }; }, [gl, scene, camera, size]);
   return null;
 }

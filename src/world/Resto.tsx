@@ -1,4 +1,4 @@
-import { memo, useMemo, useRef } from "react";
+import { memo, useEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
 import { useFrame } from "@react-three/fiber";
 import type { WorkspaceState } from "../domain/types";
@@ -278,6 +278,7 @@ export const Resto = memo(function Resto({ ws, plan, viewer, onTable, quality, p
           <group key={pt.table.id} position={[pt.x, 0, pt.z]} onClick={onTable && canPick ? (e) => { e.stopPropagation(); onTable(pt); } : undefined}
             onPointerOver={onTable && canPick ? (e) => { e.stopPropagation(); document.body.style.cursor = "pointer"; } : undefined} onPointerOut={() => (document.body.style.cursor = "")}>
             <LuxeTable seats={pt.seats} r={pt.r} ring={ring} dishes={guest && !chosen ? 0 : served} dirty={st === "dirty"} night={night} pulse={st === "requested" && !guest || chosen} quality={quality} />
+            {guest && <TableGlow seats={pt.seats} r={pt.r} open={canPick && (open || chosen)} chosen={chosen} night={night} />}
           </group>
         );
       })}
@@ -287,6 +288,48 @@ export const Resto = memo(function Resto({ ws, plan, viewer, onTable, quality, p
     </group>
   );
 });
+
+/* Cahaya meja (tampilan tamu): kolam cahaya hangat di lantai + nyala lilin, seperti denah restoran bercahaya
+   dilihat dari atas. Meja yang bisa dipilih menyala butter hangat, meja terpilih diberi bingkai hijau bersudut bulat. */
+let _glowTex: THREE.Texture | null = null;
+function glowTex() {
+  if (_glowTex) return _glowTex;
+  const c = document.createElement("canvas"); c.width = c.height = 128;
+  const g = c.getContext("2d")!; const gr = g.createRadialGradient(64, 64, 0, 64, 64, 64);
+  gr.addColorStop(0, "rgba(255,255,255,1)"); gr.addColorStop(0.35, "rgba(255,255,255,.55)"); gr.addColorStop(1, "rgba(255,255,255,0)");
+  g.fillStyle = gr; g.fillRect(0, 0, 128, 128);
+  _glowTex = new THREE.CanvasTexture(c); _glowTex.colorSpace = THREE.SRGBColorSpace; return _glowTex;
+}
+const _glowMat = new Map<string, THREE.Material>();
+function glowMat(color: string, opacity: number) {
+  const k = color + opacity; let m = _glowMat.get(k);
+  if (!m) _glowMat.set(k, (m = new THREE.MeshBasicMaterial({ map: glowTex(), color, transparent: true, opacity, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false })));
+  return m;
+}
+function roundRectGeo(w: number, d: number, rad: number, line: number) {
+  const sh = (W: number, D: number, R: number) => { const s = new THREE.Shape(); const x = -W / 2, y = -D / 2; s.moveTo(x + R, y); s.lineTo(x + W - R, y); s.quadraticCurveTo(x + W, y, x + W, y + R); s.lineTo(x + W, y + D - R); s.quadraticCurveTo(x + W, y + D, x + W - R, y + D); s.lineTo(x + R, y + D); s.quadraticCurveTo(x, y + D, x, y + D - R); s.lineTo(x, y + R); s.quadraticCurveTo(x, y, x + R, y); return s; };
+  const outer = sh(w, d, rad); const hole = sh(w - line * 2, d - line * 2, Math.max(0.05, rad - line));
+  outer.holes.push(hole as unknown as THREE.Path);
+  return new THREE.ShapeGeometry(outer, 6);
+}
+function TableGlow({ seats, r, open, chosen, night }: { seats: number; r: number; open: boolean; chosen: boolean; night: boolean }) {
+  const { w, d, long } = chairSpots(seats, r);
+  const fw = (long ? w : r * 2) + 1.9, fd = (long ? d : r * 2) + 1.9;
+  const frame = useMemo(() => (chosen ? roundRectGeo(fw, fd, 0.5, 0.09) : null), [chosen, fw, fd]);
+  useEffect(() => () => frame?.dispose(), [frame]);
+  const pool = Math.max(fw, fd) * 1.05;
+  const warm = chosen ? "#ffe08a" : open ? "#ffd977" : "#c9c2b4";
+  return (
+    <group>
+      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.02, 0]} material={glowMat(warm, open || chosen ? (night ? 0.75 : 0.5) : 0.12)}><planeGeometry args={[pool, pool]} /></mesh>
+      {(open || chosen) && <mesh position={[0, 0.8, 0]} rotation={[-Math.PI / 2, 0, 0]} material={glowMat("#fff1c4", night ? 0.55 : 0.32)}><planeGeometry args={[0.55, 0.55]} /></mesh>}
+      {frame && <>
+        <mesh geometry={frame} rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.03, 0]}><meshBasicMaterial color="#ffffff" toneMapped={false} /></mesh>
+        <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.025, 0]} scale={[1.04, 1.04, 1]} geometry={frame}><meshBasicMaterial color="#17a463" toneMapped={false} /></mesh>
+      </>}
+    </group>
+  );
+}
 
 /** Karpet besar bordeaux dengan bingkai emas & motif medali. */
 function Rug({ x0, x1, z0, z1 }: { x0: number; x1: number; z0: number; z1: number }) {

@@ -12,6 +12,7 @@ import { MarketInside, marketLayout, type MarketFocus } from "./MarketInside";
 import { useMood } from "./mood";
 import { Snow } from "./decor";
 import { SkyDome } from "./paris";
+import { chairSpots } from "./luxe";
 import { Chibi, lookFor, type ChibiHandle } from "./chibi";
 import { RIDE, Scooter, ridePath, ridePose } from "./ride";
 import { Bake } from "./bake";
@@ -25,7 +26,7 @@ import { ArrowUpDown, Bath, Briefcase, DoorOpen, Droplets, Sprout, HeartHandshak
 const SPOT_ICON: Record<string, LucideIcon> = { dapur: ChefHat, pesanan: ClipboardList, persediaan: Package, kantor: Briefcase, kasir: Wallet, menu: UtensilsCrossed, lift: ArrowUpDown, toilet: Bath, wastafel: Droplets, exit: DoorOpen, akuarium: Sprout, loyalitas: HeartHandshake, lounge: Sofa };
 const SPOT_TONE: Record<string, [string, string]> = { kantor: ["#6d9bff", "#3d63d6"], lift: ["#ffd977", "#f2a93b"], toilet: ["#7cc2f0", "#3d8fc6"], wastafel: ["#6fd6cf", "#1f9c94"], exit: ["#b8a48f", "#7d6852"], akuarium: ["#5fcf4e", "#17a463"], loyalitas: ["#f49aa8", "#e0566e"] };
 
-export type Scene = "inside" | "trip" | "market";
+export type Scene = "inside" | "trip" | "market" | "street";
 export type WalkMode = "off" | "tps" | "fps";
 export type Near = { kind: "spot"; spot: Spot } | { kind: "table"; table: PlacedTable } | null;
 export type Trip = { to: "market" | "inside"; key: number };
@@ -59,6 +60,10 @@ export interface WorldProps {
   pickAny?: boolean;
   /** kamera mendekat ke meja ini (widget website: kartu booking tampil di samping meja) */
   tableFocus?: string | null;
+  /** fokus meja menggeser komposisi agar kartu booking di atas kanvas punya tempat (bawaan: ya) */
+  tableCard?: boolean;
+  /** denah dilihat lurus dari atas (pilih meja): meja menyala hangat, meja terpilih berbingkai */
+  overhead?: boolean;
   /** meja yang boleh dipilih tamu (bawaan: yang kosong sekarang) */
   openTable?: (t: import("../domain/types").Table) => boolean;
   labels?: boolean;
@@ -74,7 +79,7 @@ export function World(p: WorldProps) {
   return (
     <div className={p.className} style={{ position: "absolute", inset: 0 }}>
       <WorldCanvas {...p} reg={reg} ver={anchors.length + ":" + (anchors[0]?.id || "") + (p.scene || "")} />
-      <LabelLayer anchors={anchors} reg={reg} hidden={!!p.trip || p.scene === "trip" || p.labels === false} />
+      <LabelLayer anchors={anchors} reg={reg} hidden={!!p.trip || p.scene === "trip" || p.scene === "street" || p.labels === false} />
     </div>
   );
 }
@@ -92,7 +97,7 @@ function WorldCanvas(p: WorldProps & { reg: MutableRefObject<Registry>; ver: str
   const walking = (p.walk ?? "off") !== "off";
   const fade = scene === "market" ? 16 : walking ? 9 : undefined;
   return (
-    <Canvas dpr={dpr} shadows={{ enabled: true, type: THREE.PCFShadowMap }} frameloop="always"
+    <Canvas resize={{ offsetSize: true }} dpr={dpr} shadows={{ enabled: true, type: THREE.PCFShadowMap }} frameloop="always"
       camera={{ fov: 40, near: 0.1, far: 1800, position: [0, 30, 30] }}
       gl={{ antialias: true, powerPreference: "high-performance", alpha: true, toneMapping: THREE.ACESFilmicToneMapping, toneMappingExposure: 1.1 }}
       onPointerMissed={() => (document.body.style.cursor = "")}>
@@ -143,7 +148,7 @@ function Stage(p: WorldProps & { tier: Tier }) {
   const tier = p.tier;
   const sh = tier > 0; // peta bayangan aktif
   const tall = walk !== "off";
-  const kind = scene === "trip" ? "city" : scene === "market" ? "market" : tall ? "walk" : "diorama";
+  const kind = scene === "trip" || scene === "street" ? "city" : scene === "market" ? "market" : tall ? "walk" : "diorama";
   return (
     <group>
       <Atmos kind={kind} night={night} xmas={xmas} />
@@ -171,6 +176,17 @@ function Stage(p: WorldProps & { tier: Tier }) {
           {tall && xmas && <Snow count={hi ? 900 : 400} area={[80, 18, 30]} center={[0, 0, plan.H + 12]} />}
           <SpotHits plan={plan} viewer={p.viewer} onSpot={p.onSpot} />
           {tall && <Walker plan={plan} viewer={p.viewer} mode={walk} input={p.walkInput} onNear={p.onNear} xmas={xmas} paused={p.paused} />}
+        </>
+      )}
+      {scene === "street" && (
+        <>
+          {/* tampak luar: gedung rumah makan di sudut jalan kota (pembuka widget website) */}
+          <SkyDome night={night} xmas={xmas} />
+          <hemisphereLight args={night ? ["#9fa0ff", "#2a1d2a", 0.65] : ["#eaf6ff", "#8a9a6c", 0.95]} />
+          <Sun night={night} tier={tier} />
+          <City floors={p.ws.floors.length} name={p.ws.settings.name} quality={p.quality} night={night} xmas={xmas} shadows={sh} lite />
+          <Building floors={p.ws.floors.length} name={p.ws.settings.name} night={night} xmas={xmas} />
+          {xmas && <Snow count={hi ? 900 : 400} area={[120, 50, 120]} center={[0, 0, 10]} />}
         </>
       )}
       {scene === "trip" && (
@@ -266,6 +282,40 @@ function SpotHits({ plan, viewer, onSpot }: { plan: FloorPlan; viewer: string; o
 }
 
 /* ===== Kamera ===== */
+/** Tampak luar gedung dari seberang sudut jalan (pembuka widget website). */
+const STREET_POSE: CamPose = [18, 5.2, 21.5, -3, 3.6, 4];
+
+/** Denah lurus dari atas: semua meja masuk layar. Di layar tegak (HP) denah diputar agar deretan meja memanjang ke bawah
+ *  dan meja tetap cukup besar untuk diketuk. */
+function overheadPose(plan: FloorPlan, aspect: number, fov: number) {
+  const xs = plan.tables.flatMap((t) => [t.x - t.r - 1.3, t.x + t.r + 1.3]), zs = plan.tables.flatMap((t) => [t.z - t.r - 1.3, t.z + t.r + 1.3]);
+  const portrait = aspect < 0.95;
+  const box = xs.length
+    ? { x0: Math.min(...xs, -HALF_W + 0.5), x1: Math.max(...xs, HALF_W - 0.5), z0: Math.min(...zs), z1: portrait ? Math.max(...zs) : Math.max(...zs, plan.H) }
+    : { x0: -HALF_W, x1: HALF_W, z0: BACK, z1: plan.H };
+  const cx = (box.x0 + box.x1) / 2, cz = (box.z0 + box.z1) / 2;
+  const across = portrait ? box.x1 - box.x0 : box.z1 - box.z0; // tinggi di layar
+  const along = portrait ? box.z1 - box.z0 : box.x1 - box.x0; // lebar di layar
+  const t = Math.tan(THREE.MathUtils.degToRad(fov / 2));
+  const h = Math.max(across / (2 * t), along / (2 * t * aspect)) * 1.08 + 0.8;
+  const tilt = h * 0.14; // sedikit miring agar meja & kursi tetap terasa bervolume
+  return { pos: portrait ? new THREE.Vector3(cx + tilt, h, cz) : new THREE.Vector3(cx, h, cz + tilt), target: new THREE.Vector3(cx, 0, cz) };
+}
+
+/** Duduk di kursi meja: kamera setinggi mata di kursi kosong (yang menghadap ke dalam ruangan), menatap ke seberang meja. */
+function seatPose(pt: PlacedTable, ws: WorldProps["ws"]) {
+  const { out } = chairSpots(pt.seats, pt.r);
+  const used = Math.max(0, openBillOfTable(ws, pt.table.id)?.guests || 0);
+  const free = out.slice(used);
+  if (!free.length) return null;
+  const c = free.reduce((a, b) => (b.p[2] > a.p[2] ? b : a));
+  const len = Math.hypot(c.p[0], c.p[2]) || 1, dx = c.p[0] / len, dz = c.p[2] / len;
+  return {
+    pos: new THREE.Vector3(pt.x + c.p[0] * 1.3, 1.34, pt.z + c.p[2] * 1.3),
+    target: new THREE.Vector3(pt.x - dx * 2.4, 0.8, pt.z - dz * 2.4),
+  };
+}
+
 function fitPose(box: Box2, aspect: number, fov: number) {
   const portrait = aspect < 0.95;
   const cx = (box.x0 + box.x1) / 2, cz = (box.z0 + box.z1) / 2;
@@ -343,13 +393,15 @@ function Rig(p: WorldProps & { plan: FloorPlan }) {
       if (f?.kind === "cashier") return pose(mk.cashier);
       return pose(mk.entrance);
     }
+    if (scene === "street") return pose(STREET_POSE);
     if (p.focus) return pose(p.focus.cam);
     const ft = p.tableFocus ? p.plan.tables.find((t) => t.table.id === p.tableFocus) : null;
-    if (ft) return pose([ft.x + 0.4, 4.9, ft.z + 6.2, ft.x, 0.6, ft.z]);
+    if (ft) return seatPose(ft, p.ws) || pose([ft.x + 0.4, 4.9, ft.z + 6.2, ft.x, 0.6, ft.z]);
+    if (p.overhead) return overheadPose(p.plan, asp, 40);
     const fb = focusBox(p.plan, p.viewer);
     // lantai dasar: teras taman di depan ikut dibingkai agar tidak terpotong
     const box = p.plan.level === 1 && fb.z1 >= p.plan.H - 1 ? { x0: fb.x0 - 0.9, x1: fb.x1 + 0.9, z0: fb.z0, z1: p.plan.H + 3.9 } : fb;
-    return fitPose(box, size.width / Math.max(1, size.height), cam.fov);
+    return fitPose(box, size.width / Math.max(1, size.height), 40);
   };
 
   const introDone = useRef(0);
@@ -388,7 +440,7 @@ function Rig(p: WorldProps & { plan: FloorPlan }) {
     anim.current = { curve: new THREE.QuadraticBezierCurve3(from, mid, g.pos), ft, tt: g.target, t0: performance.now(), d: THREE.MathUtils.clamp(dist / 14, 0.9, 1.9) };
     setBusy(true);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [p.viewer, p.floorId, scene, walk, size.width, size.height, p.plan, focusKey, mfKey, p.intro]);
+  }, [p.viewer, p.floorId, scene, walk, size.width, size.height, p.plan, focusKey, mfKey, p.intro, p.overhead]);
 
   useEffect(() => {
     if (!p.trip) return;
@@ -401,16 +453,16 @@ function Rig(p: WorldProps & { plan: FloorPlan }) {
   }, [p.trip?.key]);
 
   // saat fokus: lensa lebih lebar & komposisi digeser ke kanan (kartu fitur ada di kiri bawah)
-  const wantFov = walk === "tps" ? 58 : walk === "fps" ? 66 : p.focus ? 50 : scene === "market" || scene === "trip" ? 52 : 40;
+  const wantFov = walk === "tps" ? 58 : walk === "fps" ? 66 : p.focus ? 50 : p.tableFocus && scene === "inside" ? 56 : scene === "street" ? 42 : scene === "market" || scene === "trip" ? 52 : 40;
   useEffect(() => { if (scene !== "trip") RIDE.on = false; }, [scene]);
   useEffect(() => {
     if (p.focus && size.width >= 768) cam.setViewOffset(size.width, size.height, -size.width * 0.13, size.height * 0.03, size.width, size.height);
     // fokus meja: meja digeser ke kiri (layar lebar) atau ke atas (HP) agar kartu booking punya tempat di sampingnya
-    else if (p.tableFocus) cam.setViewOffset(size.width, size.height, size.width >= 640 ? size.width * 0.2 : 0, size.width >= 640 ? 0 : size.height * 0.24, size.width, size.height);
+    else if (p.tableFocus && p.tableCard !== false) cam.setViewOffset(size.width, size.height, size.width >= 640 ? size.width * 0.2 : 0, size.width >= 640 ? 0 : size.height * 0.24, size.width, size.height);
     else cam.clearViewOffset();
     cam.updateProjectionMatrix();
     return () => { cam.clearViewOffset(); cam.updateProjectionMatrix(); };
-  }, [focusKey, size.width, size.height, cam]);
+  }, [focusKey, size.width, size.height, cam, p.tableCard]);
   useFrame(() => {
     const now = performance.now();
     if (!fly.current && Math.abs(cam.fov - wantFov) > 0.05) { cam.fov += (wantFov - cam.fov) * 0.08; cam.updateProjectionMatrix(); }
@@ -445,8 +497,13 @@ function Rig(p: WorldProps & { plan: FloorPlan }) {
 
   if (walk !== "off" || scene === "trip") return null;
   const focus = !!p.focus || !!p.tableFocus || (scene === "market");
-  return <OrbitControls ref={controls} makeDefault enableDamping dampingFactor={0.1} autoRotate={p.autoRotate && !busy} autoRotateSpeed={0.35} enabled={!busy} enablePan={!focus}
-    minDistance={focus ? 1.2 : 6} maxDistance={focus ? (scene === "market" ? 14 : 9) : 120} maxPolarAngle={focus ? Math.PI * 0.52 : Math.PI * 0.45} minPolarAngle={focus ? 0.35 : 0.15} />;
+  // kunci terpisah: batas putar tampak jalan tidak boleh terbawa ke denah (kontrol dipasang ulang)
+  if (scene === "street") return <OrbitControls key="street" ref={controls} makeDefault enableDamping dampingFactor={0.1} autoRotate={p.autoRotate && !busy} autoRotateSpeed={0.25} enabled={!busy} enablePan={false} enableZoom={false}
+    minAzimuthAngle={-0.5} maxAzimuthAngle={1.1} maxPolarAngle={Math.PI * 0.44} minPolarAngle={Math.PI * 0.3} />;
+  // denah atas: boleh sedikit dimiringkan, tidak berputar ke bawah lantai
+  const top = !!p.overhead && !focus;
+  return <OrbitControls key="room" ref={controls} makeDefault enableDamping dampingFactor={0.1} autoRotate={p.autoRotate && !busy && !top} autoRotateSpeed={0.35} enabled={!busy} enablePan={!focus}
+    minDistance={focus ? 1.2 : 6} maxDistance={focus ? (scene === "market" ? 14 : 9) : 120} maxPolarAngle={focus ? Math.PI * 0.52 : top ? Math.PI * 0.3 : Math.PI * 0.45} minPolarAngle={focus ? 0.35 : top ? 0 : 0.15} />;
 }
 
 /* ===== Mode jalan: orang ketiga (TPS) & orang pertama (FPS) dengan karakter maid ===== */
@@ -590,9 +647,10 @@ function useAnchors(p: WorldProps): Anchor[] {
         <span className="size-2 rounded-full bg-white" />{pt.table.code}</span>) }] : [];
   }
   const out: Anchor[] = [];
-  // ruang berpintu tertutup untuk peran ini: papan nama kecil saja (tidak bisa diklik)
+  // denah atas untuk memilih meja: cukup label meja (label ruang muncul lagi saat mode jalan)
+  const tablesOnly = !!p.overhead && (p.walk ?? "off") === "off";
   const locked = lockedFor(plan, p.viewer);
-  plan.rooms.filter((r) => locked.has(r.id)).forEach((r) => out.push({ id: "cap" + r.id, x: (r.x0 + r.x1) / 2, y: 3.0, z: (r.z0 + r.z1) / 2, z2: 0, node: <span className="pointer-events-none flex items-center gap-1 rounded-full bg-white/80 px-2 py-0.5 text-[10.5px] font-semibold whitespace-nowrap text-[#4f5a49] ring-1 ring-[#cfd8bd] backdrop-blur-sm">🔒 {r.name}</span> }));
+  if (!tablesOnly) plan.rooms.filter((r) => locked.has(r.id)).forEach((r) => out.push({ id: "cap" + r.id, x: (r.x0 + r.x1) / 2, y: 3.0, z: (r.z0 + r.z1) / 2, z2: 0, node: <span className="pointer-events-none flex items-center gap-1 rounded-full bg-white/80 px-2 py-0.5 text-[10.5px] font-semibold whitespace-nowrap text-[#4f5a49] ring-1 ring-[#cfd8bd] backdrop-blur-sm">🔒 {r.name}</span> }));
   plan.tables.forEach((pt) => {
     const st = tableState(p.ws, pt.table);
     const chosen = p.pickTable === pt.table.id;
@@ -607,7 +665,7 @@ function useAnchors(p: WorldProps): Anchor[] {
         <span className="size-2 rounded-full" style={{ background: dot }} />{pt.table.code}{bill?.guestName ? <span className="lbl-guest font-normal text-[#717c6a]">· {bill.guestName.split(" ")[0]}</span> : null}
       </button>) });
   });
-  plan.spots.filter((s) => spotAllowed(s, p.viewer) && s.area !== "meja" && !s.sub).forEach((s) => {
+  if (!tablesOnly) plan.spots.filter((s) => spotAllowed(s, p.viewer) && s.area !== "meja" && !s.sub).forEach((s) => {
     const b = p.badges?.[s.area === "kantor" ? "keuangan" : s.area];
     const I = SPOT_ICON[s.id === "lounge" ? "lounge" : s.area] || Briefcase;
     const tone = SPOT_TONE[s.area] || (TONE[s.area as Area] ? [TONE[s.area as Area][1], TONE[s.area as Area][1]] : ["#5fcf4e", "#17a463"]);
