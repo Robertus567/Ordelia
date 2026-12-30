@@ -10,7 +10,6 @@ import { cx, minutesSince, qtyUnit, time } from "../../lib/format";
 import { useNow } from "../useNow";
 import { FoodArt } from "../../ui/FoodArt";
 
-type Col = "antre" | "masak" | "siap";
 
 /** Warna kepala tiket per keadaan: [gradasi awal, gradasi akhir, teks]. */
 const TONE = {
@@ -20,25 +19,13 @@ const TONE = {
   late: { g: ["#f49aa8", "#e0566e"], ink: "#ffffff", ring: "#ffffff", label: "Terlambat" },
 } as const;
 
-/** Cincin waktu: penuh saat mencapai target masak. */
-function Ring({ pct, label, color }: { pct: number; label: string; color: string }) {
-  const r = 20, c = 2 * Math.PI * r;
-  return (
-    <span className="relative grid size-[54px] shrink-0 place-items-center" aria-hidden>
-      <svg viewBox="0 0 48 48" className="absolute inset-0 -rotate-90"><circle cx="24" cy="24" r={r} fill="none" stroke={color} strokeOpacity=".22" strokeWidth="4" /><circle cx="24" cy="24" r={r} fill="none" stroke={color} strokeWidth="4" strokeLinecap="round" strokeDasharray={c} strokeDashoffset={c * (1 - Math.min(1, pct / 100))} /></svg>
-      <span className="text-[0.9rem] font-extrabold num" style={{ color }}>{label}</span>
-    </span>
-  );
-}
-
-
-/** Keterangan warna & ikon tiket. */
+/** Keterangan warna jepit tiket. */
 function Legend() {
-  const chip = (k: keyof typeof TONE, t: string) => <span className="inline-flex items-center gap-1.5 rounded-full bg-card px-2.5 py-1 ring-1 ring-line"><span className="size-3 rounded-full" style={{ background: `linear-gradient(135deg, ${TONE[k].g[0]}, ${TONE[k].g[1]})` }} />{t}</span>;
+  const chip = (k: keyof typeof TONE, t: string) => <span className="inline-flex items-center gap-1.5"><span className="h-3 w-5 rounded-sm" style={{ background: `linear-gradient(135deg, ${TONE[k].g[0]}, ${TONE[k].g[1]})` }} />{t}</span>;
   return (
-    <div className="mb-4 flex flex-wrap items-center gap-2 text-[0.75rem] font-semibold text-ink-2">
-      {chip("queue", "Antre")}{chip("cook", "Dimasak, sesuai target")}{chip("near", "Mendekati target")}{chip("late", "Terlambat")}
-      <span className="inline-flex items-center gap-1.5 rounded-full bg-card px-2.5 py-1 ring-1 ring-line"><Timer size={13} />Angka di cincin = menit berjalan</span>
+    <div className="mb-4 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-[0.75rem] font-semibold text-ink-2">
+      <span className="font-extrabold text-ink">Warna jepit:</span>{chip("queue", "Antre")}{chip("cook", "Dimasak, sesuai target")}{chip("near", "Mendekati target")}{chip("late", "Terlambat")}
+      <span className="inline-flex items-center gap-1.5"><Timer size={13} />Sumbu di kiri tiket = waktu berjalan</span>
     </div>
   );
 }
@@ -47,8 +34,7 @@ export default function Kitchen() {
   const ws = useWs((s) => s.ws)!;
   const me = useMe()!;
   const now = useNow(15000);
-  const [pick, setPick] = useState<Col | null>(null);
-  const [mine, setMine] = useState(false);
+    const [mine, setMine] = useState(false);
   const [voiding, setVoiding] = useState<{ o: Order; it: OrderItem } | null>(null);
   const [recipe, setRecipe] = useState<{ m: MenuItem; qty: number } | null>(null);
   const ingMap = useMemo(() => new Map(ws.ingredients.map((i) => [i.id, i])), [ws.ingredients]);
@@ -75,82 +61,75 @@ export default function Kitchen() {
     const pct = stage === "masak" ? Math.min(100, (since / Math.max(1, target)) * 100) : 0;
     const T = TONE[tone];
     return (
-      <article className="overflow-hidden rounded-[22px] bg-card shadow-[0_16px_36px_-26px_rgba(30,70,30,.6)] ring-1 ring-line">
-        <header className="flex items-center gap-3 px-4 py-3.5" style={{ background: `linear-gradient(135deg, ${T.g[0]}, ${T.g[1]})`, color: T.ink }}>
-          <div className="min-w-0 flex-1">
-            <p className="flex items-center gap-2"><span className="font-mono text-[1.15rem] font-extrabold tracking-wide" title="Kode pesanan">{o.no}</span><span className="rounded-full bg-black/10 px-2 py-0.5 text-[0.7rem] font-bold">{T.label}</span></p>
-            <p className="truncate font-display text-[1.1rem] leading-tight">{billPlace(ws, bill)}</p>
-            <p className="truncate text-[0.75rem] opacity-80">{bill.guestName || "Tamu"}{o.source === "guest" ? " · pesan sendiri" : ""}</p>
-          </div>
-          <Ring pct={stage === "masak" ? pct : Math.min(100, (since / 10) * 100)} label={`${since}′`} color={T.ring} />
-        </header>
-        {/* sobekan tiket */}
-        <div className="relative h-0 border-t-2 border-dashed border-line-2" aria-hidden><span className="absolute -top-[9px] -left-2 size-4 rounded-full bg-paper" /><span className="absolute -top-[9px] -right-2 size-4 rounded-full bg-paper" /></div>
-        <p className="flex flex-wrap gap-1.5 px-4 pt-3 text-[0.75rem] font-semibold text-ink-2">
-          <span className="inline-flex items-center gap-1 rounded-full bg-paper-2 px-2 py-0.5"><LogIn size={12} />Masuk {time(inAt)}</span>
-          <span className="inline-flex items-center gap-1 rounded-full bg-paper-2 px-2 py-0.5"><Target size={12} />{stage === "masak" ? `Target ${time(dueAt)}` : `Target ${target} menit`}</span>
-        </p>
-        {o.note && <p className="mx-4 mt-2.5 flex items-start gap-2 rounded-xl bg-brass-soft/60 px-3 py-2 text-[0.8125rem] font-medium text-[#6d4b14]"><StickyNote size={14} className="mt-0.5 shrink-0" />{o.note}</p>}
-        <div className="h-2.5" />
-        <ul className="divide-y divide-dashed divide-line border-t border-line">
-          {items.map((it) => {
-            const m = menuOf(it.menuId);
-            return (
-              <li key={it.id} className="flex items-center gap-2.5 px-4 py-2.5">
-                <span className="grid size-9 shrink-0 place-items-center rounded-full bg-[#dcf5e3] text-[0.875rem] font-extrabold text-[#137a4b] num">{it.qty}×</span>
-                <div className="min-w-0 flex-1">
-                  <p className="line-clamp-2 font-semibold leading-snug" title={it.name}>{it.name}</p>
-                  <p className="flex flex-wrap items-center gap-x-2 text-[0.72rem] text-ink-3">
-                    {m && <button type="button" aria-label={`Resep ${it.name}`} onClick={() => setRecipe({ m, qty: it.qty })} className="inline-flex items-center gap-1 font-semibold text-[#a8720f] hover:underline">{m.video ? <PlayCircle size={11} /> : <BookOpen size={11} />}Resep</button>}
-                    {stage === "masak" && it.chefId && <span className="inline-flex items-center gap-1"><ChefHat size={11} />{staffName(ws, it.chefId).split(" ")[0]}</span>}
-                  </p>
-                  {it.note && <p className="text-[0.78rem] font-semibold text-chili">“{it.note}”</p>}
-                </div>
-                <button type="button" aria-label={`Batalkan ${it.name}`} title="Batalkan item" onClick={() => setVoiding({ o, it })} className="grid size-8 shrink-0 place-items-center rounded-lg text-ink-3 hover:bg-paper-2"><MoreHorizontal size={16} /></button>
-                {stage === "antre"
-                  ? <Button size="sm" icon={<Flame size={14} />} onClick={() => act({ type: "item/start", orderId: o.id, itemId: it.id } as any)}>Masak</Button>
-                  : <Button size="sm" variant="brass" icon={<CheckCircle2 size={14} />} onClick={() => act({ type: "item/ready", orderId: o.id, itemId: it.id } as any)}>Siap</Button>}
-              </li>
-            );
-          })}
-        </ul>
-        {stage === "antre" && items.length > 1 && (
-          <button type="button" onClick={() => startAll(o, items)} className="flex w-full items-center justify-center gap-1.5 border-t border-line bg-paper/60 px-4 py-2 text-[0.8125rem] font-semibold text-forest hover:bg-forest-soft"><Flame size={14} />Masak semua ({items.length} item)</button>
-        )}
+      <article className="relative w-[272px] shrink-0 snap-start pt-4">
+        {/* jepit rel */}
+        <span aria-hidden className="absolute top-0 left-1/2 z-10 h-7 w-14 -translate-x-1/2 rounded-b-lg rounded-t-sm shadow-md" style={{ background: `linear-gradient(135deg, ${T.g[0]}, ${T.g[1]})` }}><span className="absolute inset-x-3 top-1.5 h-1 rounded-full bg-black/15" /></span>
+        <div className="od-ticket relative bg-[#fffdf5] pb-5 shadow-[0_18px_30px_-22px_rgba(30,60,30,.7)] dark:bg-[#22291f]">
+          {/* sumbu waktu */}
+          <span aria-hidden className="absolute top-0 bottom-5 left-0 w-1.5 bg-paper-3"><span className="absolute inset-x-0 bottom-0 transition-[height] duration-700" style={{ height: `${stage === "masak" ? pct : Math.min(100, (since / 10) * 100)}%`, background: `linear-gradient(0deg, ${T.g[1]}, ${T.g[0]})` }} /></span>
+          <header className="px-4 pt-5 pb-2 pl-5">
+            <p className="flex items-center justify-between gap-2"><span className="font-mono text-[1.25rem] font-extrabold tracking-wider" title="Kode pesanan">{o.no}</span><span className="rounded-md px-1.5 py-0.5 text-[0.7rem] font-extrabold" style={{ background: `linear-gradient(135deg, ${T.g[0]}, ${T.g[1]})`, color: T.ink }}>{T.label} · {since}′</span></p>
+            <p className="truncate font-display text-[1.15rem] leading-tight">{billPlace(ws, bill)}</p>
+            <p className="truncate text-[0.75rem] text-ink-3">{bill.guestName || "Tamu"}{o.source === "guest" ? " · pesan sendiri" : ""}</p>
+            <p className="mt-1.5 flex flex-wrap gap-x-3 font-mono text-[0.72rem] text-ink-2">
+              <span className="inline-flex items-center gap-1"><LogIn size={11} />{time(inAt)}</span>
+              <span className="inline-flex items-center gap-1"><Target size={11} />{stage === "masak" ? time(dueAt) : `${target} mnt`}</span>
+            </p>
+          </header>
+          {o.note && <p className="mx-4 mb-2 ml-5 flex items-start gap-1.5 bg-[#fff3b8] px-2.5 py-1.5 text-[0.8rem] font-semibold text-[#6d4b14] shadow-sm -rotate-1 dark:bg-[#4a3d14] dark:text-[#ffe9a3]"><StickyNote size={13} className="mt-0.5 shrink-0" />{o.note}</p>}
+          <ul className="border-t-2 border-dashed border-line-2 pl-1">
+            {items.map((it) => {
+              const m = menuOf(it.menuId);
+              return (
+                <li key={it.id} className="border-b border-dashed border-line px-4 py-2.5">
+                  <div className="flex items-start gap-2">
+                    <span className="font-mono text-[1.05rem] font-extrabold text-[#0b8580] num">{it.qty}×</span>
+                    <div className="min-w-0 flex-1">
+                      <p className="line-clamp-2 font-bold leading-snug" title={it.name}>{it.name}</p>
+                      {it.note && <p className="text-[0.78rem] font-semibold text-chili">“{it.note}”</p>}
+                      <p className="flex flex-wrap items-center gap-x-2 text-[0.72rem] text-ink-3">
+                        {m && <button type="button" aria-label={`Resep ${it.name}`} onClick={() => setRecipe({ m, qty: it.qty })} className="inline-flex items-center gap-1 font-bold text-[#0b8580] hover:underline">{m.video ? <PlayCircle size={11} /> : <BookOpen size={11} />}Resep</button>}
+                        {stage === "masak" && it.chefId && <span className="inline-flex items-center gap-1"><ChefHat size={11} />{staffName(ws, it.chefId).split(" ")[0]}</span>}
+                      </p>
+                    </div>
+                    <button type="button" aria-label={`Batalkan ${it.name}`} title="Batalkan item" onClick={() => setVoiding({ o, it })} className="grid size-7 shrink-0 place-items-center rounded-lg text-ink-3 hover:bg-paper-2"><MoreHorizontal size={15} /></button>
+                  </div>
+                  {stage === "antre"
+                    ? <button type="button" onClick={() => act({ type: "item/start", orderId: o.id, itemId: it.id } as any)} className="mt-2 flex h-9 w-full items-center justify-center gap-1.5 rounded-lg bg-[linear-gradient(120deg,#ff9b6b,#e0566e)] text-[0.85rem] font-extrabold text-[#ffffff] transition-transform active:scale-[.98]"><Flame size={15} />Masak</button>
+                    : <button type="button" onClick={() => act({ type: "item/ready", orderId: o.id, itemId: it.id } as any)} className="mt-2 flex h-9 w-full items-center justify-center gap-1.5 rounded-lg bg-[linear-gradient(120deg,#5fcf4e,#17a463)] text-[0.85rem] font-extrabold text-[#ffffff] transition-transform active:scale-[.98]"><CheckCircle2 size={15} />Siap saji</button>}
+                </li>
+              );
+            })}
+          </ul>
+          {stage === "antre" && items.length > 1 && (
+            <button type="button" onClick={() => startAll(o, items)} className="mx-4 mt-2 flex w-[calc(100%-2rem)] items-center justify-center gap-1.5 rounded-lg border-2 border-dashed border-[#e0566e]/50 py-1.5 text-[0.8rem] font-extrabold text-[#c23d5a] hover:bg-[#fde3e8]"><Flame size={14} />Masak semua ({items.length})</button>
+          )}
+        </div>
       </article>
     );
   };
 
   const counts = { antre: queue.reduce((a, t) => a + t.items.length, 0), masak: cooking.reduce((a, t) => a + t.items.length, 0), siap: ready.length };
   const lateCount = cooking.reduce((a, t) => a + (t.items.some((i) => minutesSince(i.at.cooking || now, now) > (menuOf(i.menuId)?.prepMin || 10) + ws.settings.lateAfterMin) ? 1 : 0), 0);
-  // tahap yang dibuka: pilihan koki, atau otomatis tahap pertama yang ada isinya
-  const col: Col = pick || (counts.antre ? "antre" : counts.masak ? "masak" : counts.siap ? "siap" : "antre");
-  const STAGES: { c: Col; label: string; short: string; hint: string; icon: typeof Timer; dot: string }[] = [
-    { c: "antre", label: "Antre", short: "Antre", hint: "Belum mulai dimasak", icon: LogIn, dot: "bg-ink-3" },
-    { c: "masak", label: "Sedang dimasak", short: "Masak", hint: lateCount ? `${lateCount} pesanan terlambat` : "Di atas kompor", icon: Flame, dot: "bg-forest" },
-    { c: "siap", label: "Siap di konter", short: "Siap", hint: "Menunggu diantar pelayan", icon: CheckCircle2, dot: "bg-brass" },
-  ];
-  const GRID = "grid items-start gap-4 [grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr))]";
-  const Column = ({ c }: { c: Col }) => (
-    <section aria-label={STAGES.find((x) => x.c === c)!.label} key={c} className="anim-rise">
-      {c === "antre" && (queue.length ? <div className={GRID}>{queue.map((t) => <Ticket key={t.order.id} o={t.order} bill={t.bill} items={t.items} stage="antre" />)}</div> : <Empty title="Antrean kosong" desc="Pesanan baru akan muncul di sini dan kamu mendapat notifikasi." />)}
-      {c === "masak" && (cooking.length ? <div className={GRID}>{cooking.map((t) => <Ticket key={t.order.id} o={t.order} bill={t.bill} items={t.items} stage="masak" />)}</div> : <Empty title={mine ? "Kamu belum memasak apa pun" : "Belum ada yang dimasak"} desc="Tekan “Masak” pada tiket antre. Bahan otomatis terpotong dari stok sesuai resep." />)}
-      {c === "siap" && (ready.length ? (
-        <ul className={cx(GRID, "gap-2.5")}>{ready.map(({ order, bill, item }) => (
-          <li key={item.id} className="flex items-center gap-3 rounded-2xl border border-line bg-card px-3.5 py-3">
-            <span className="grid size-9 shrink-0 place-items-center rounded-full bg-[#e1ebf4] text-[0.875rem] font-extrabold text-[#3d63d6] num">{item.qty}×</span>
-            <div className="min-w-0 flex-1"><p className="truncate font-semibold leading-snug">{item.name}</p><p className="truncate text-[0.75rem] text-ink-3"><span className="font-mono font-semibold text-ink-2">{order.no}</span> · {billPlace(ws, bill)}</p></div>
-            <Badge tone="forest"><Timer size={12} className="mr-1 inline" />{minutesSince(item.at.ready || now, now)}′</Badge>
-          </li>))}
-          <p className="col-span-full text-[0.8125rem] text-ink-3">Pelayan sudah dikabari untuk mengantar.</p>
-        </ul>
-      ) : <Empty title="Konter saji kosong" desc="Masakan yang ditandai siap akan menunggu pelayan di sini." />)}
+  const Rail = ({ title, hint, count, icon: I, tone, children, empty }: { title: string; hint: string; count: number; icon: typeof Timer; tone: string; children: React.ReactNode; empty: React.ReactNode }) => (
+    <section aria-label={title} className="mb-6">
+      <div className="mb-1 flex items-center gap-2.5">
+        <span className="grid size-9 place-items-center rounded-xl text-white" style={{ background: tone }}><I size={18} /></span>
+        <h2 className="font-display text-[1.35rem]">{title}</h2>
+        <span className="rounded-md bg-paper-2 px-2 py-0.5 font-mono text-[0.85rem] font-bold">{count}</span>
+        <span className="hidden text-[0.8rem] text-ink-3 sm:inline">{hint}</span>
+      </div>
+      {/* rel logam tempat tiket dijepit */}
+      <div className="relative">
+        <div aria-hidden className="absolute inset-x-0 top-3 h-3 rounded-full bg-[linear-gradient(180deg,#e9eee4,#b9c4b0_55%,#8d9a85)] shadow-inner dark:bg-[linear-gradient(180deg,#4a5546,#2f382c)]" />
+        {count ? <div className="relative -mx-1 flex snap-x items-start gap-4 overflow-x-auto px-1 pb-3">{children}</div> : <div className="relative pt-10">{empty}</div>}
+      </div>
     </section>
   );
 
   return (
     <div>
-      <PageHead how={["Tekan Masak saat hidangan mulai diolah. Bahan di gudang berkurang sesuai takaran.", "Tekan Siap begitu hidangan selesai. Pelayan langsung dikabari untuk mengantar.", "Tiket berkepala merah muda berarti hidangan sudah melewati perkiraan waktu masaknya."]} eyebrow="Melayani" title="Dapur" desc="Pesanan terlama selalu di depan. “Masak” mengurangi bahan sesuai takaran, “Siap” memanggil pelayan."
+      <PageHead how={["Tekan Masak saat hidangan mulai diolah. Bahan di gudang berkurang sesuai takaran.", "Tekan Siap begitu hidangan selesai. Pelayan langsung dikabari untuk mengantar.", "Tiket berjepit merah muda berarti hidangan sudah melewati perkiraan waktu masaknya."]} eyebrow="Melayani" title="Dapur" desc="Pesanan terlama selalu di depan. “Masak” mengurangi bahan sesuai takaran, “Siap” memanggil pelayan."
         actions={<>
           <Segmented size="sm" label="Tampilkan" value={mine ? "mine" : "all"} onChange={(v) => setMine(v === "mine")} options={[{ value: "all", label: "Semua koki" }, { value: "mine", label: "Masakanku" }]} />
         </>} />
@@ -162,26 +141,35 @@ export default function Kitchen() {
         </Link>
       )}
       <Legend />
-      {/* alur tahap masak: satu tahap tampil penuh, jadi tidak perlu menggulir tiga kolom panjang */}
-      <div role="tablist" aria-label="Tahap masak" className="mb-4 grid grid-cols-3 gap-2">
-        {STAGES.map((st) => {
-          const on = col === st.c;
-          const c = st.c === "antre" ? ["#ffd977", "#e0951f", "#fff1c9"] : st.c === "masak" ? (lateCount ? ["#f49aa8", "#e0566e", "#fde3e8"] : ["#5fcf4e", "#17a463", "#dcf5e3"]) : ["#7cc2f0", "#3d7fd6", "#e1ebf4"];
-          return (
-            <button key={st.c} type="button" role="tab" aria-selected={on} onClick={() => setPick(st.c)}
-              className={cx("flex min-w-0 items-center gap-2.5 rounded-[20px] p-2.5 text-left ring-1 transition-all sm:p-3", on ? "text-white ring-transparent" : "bg-card ring-line hover:ring-line-2")}
-              style={on ? { background: `linear-gradient(135deg, ${c[0]}, ${c[1]})`, boxShadow: `0 14px 28px -16px ${c[1]}` } : undefined}>
-              <span className={cx("hidden size-10 shrink-0 place-items-center rounded-2xl sm:grid", on && "bg-white/25")} style={on ? undefined : { background: c[2], color: c[1] }}><st.icon size={19} /></span>
-              <span className="min-w-0 flex-1">
-                <span className="block truncate text-[0.8125rem] font-bold sm:text-[0.875rem]"><span className="sm:hidden">{st.short}</span><span className="hidden sm:inline">{st.label}</span></span>
-                <span className={cx("hidden truncate text-[0.72rem] md:block", on ? "text-white/85" : st.c === "masak" && lateCount ? "font-semibold text-bad" : "text-ink-3")}>{st.hint}</span>
+      <Rail title="Rel antre" hint="Belum mulai dimasak, terlama paling kiri" count={counts.antre} icon={LogIn} tone="linear-gradient(135deg,#ffd977,#e0951f)" empty={<Empty title="Antrean kosong" desc="Pesanan baru akan muncul di sini dan kamu mendapat notifikasi." />}>
+        {queue.map((t) => <Ticket key={t.order.id} o={t.order} bill={t.bill} items={t.items} stage="antre" />)}
+      </Rail>
+      <Rail title="Di atas kompor" hint={lateCount ? `${lateCount} pesanan terlambat` : "Sedang dimasak"} count={counts.masak} icon={Flame} tone={lateCount ? "linear-gradient(135deg,#f49aa8,#e0566e)" : "linear-gradient(135deg,#5fcf4e,#17a463)"} empty={<Empty title={mine ? "Kamu belum memasak apa pun" : "Belum ada yang dimasak"} desc="Tekan “Masak” pada tiket antre. Bahan otomatis terpotong dari stok sesuai resep." />}>
+        {cooking.map((t) => <Ticket key={t.order.id} o={t.order} bill={t.bill} items={t.items} stage="masak" />)}
+      </Rail>
+      {/* konter saji: piring di bawah lampu penghangat */}
+      <section aria-label="Konter saji" className="rounded-[24px] bg-[linear-gradient(180deg,#fff6d8,#fffdf5)] p-4 ring-1 ring-[#f2d98a] dark:bg-[linear-gradient(180deg,#2d2814,#1b2119)] dark:ring-[#4a4220] sm:p-5">
+        <div className="mb-3 flex items-center gap-2.5">
+          <span className="grid size-9 place-items-center rounded-xl bg-[linear-gradient(135deg,#8fd3f4,#3d7fd6)] text-white"><CheckCircle2 size={18} /></span>
+          <h2 className="font-display text-[1.35rem]">Konter saji</h2>
+          <span className="rounded-md bg-white/70 px-2 py-0.5 font-mono text-[0.85rem] font-bold dark:bg-white/10">{counts.siap}</span>
+          <span className="hidden text-[0.8rem] text-ink-3 sm:inline">Pelayan sudah dikabari untuk mengantar</span>
+        </div>
+        {ready.length ? (
+          <ul className="flex flex-wrap gap-4">{ready.map(({ order, bill, item }) => { const mm = menuOf(item.menuId); return (
+            <li key={item.id} className="grid w-[118px] justify-items-center text-center">
+              <span aria-hidden className="mb-1 h-2 w-16 rounded-full bg-[radial-gradient(closest-side,rgba(255,170,60,.65),transparent)]" />
+              <span className="relative grid size-[84px] place-items-center rounded-full bg-[#ffffff] shadow-[0_8px_14px_-8px_rgba(0,0,0,.4)] ring-4 ring-[#f3ead3] dark:bg-[#e9e4d6]">
+                {mm ? <FoodArt art={mm.art} photo={mm.photo} size={70} /> : <UtensilsCrossed size={26} />}
+                <span className="absolute -top-1 -right-1 grid size-7 place-items-center rounded-full bg-[#0b8580] text-[0.75rem] font-extrabold text-[#ffffff] num">{item.qty}×</span>
               </span>
-              <span className="font-display text-[1.6rem] leading-none num">{counts[st.c]}</span>
-            </button>
-          );
-        })}
-      </div>
-      <Column c={col} />
+              <p className="mt-1.5 line-clamp-2 text-[0.8rem] font-bold leading-tight">{item.name}</p>
+              <p className="text-[0.72rem] text-ink-3"><span className="font-mono font-bold text-ink-2">{order.no}</span> · {billPlace(ws, bill)}</p>
+              <span className="mt-0.5 inline-flex items-center gap-1 text-[0.72rem] font-bold text-[#0b8580]"><Timer size={11} />{minutesSince(item.at.ready || now, now)}′ menunggu</span>
+            </li>); })}
+          </ul>
+        ) : <p className="py-4 text-center text-[0.9rem] text-ink-3">Konter saji kosong. Masakan yang ditandai siap akan menunggu pelayan di sini.</p>}
+      </section>
       <Modal open={!!recipe} onClose={() => setRecipe(null)} title={recipe ? `Resep ${recipe.m.name}` : ""} desc={recipe ? `${recipe.qty} porsi · target ${recipe.m.prepMin} menit` : ""} size="lg">
         {recipe && <RecipeBody m={recipe.m} ings={ingMap} qty={recipe.qty} />}
       </Modal>

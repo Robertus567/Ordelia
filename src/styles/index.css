@@ -365,3 +365,6 @@ html.dark .page-banner {
 .od-flip { animation: od-flip .55s cubic-bezier(.22, 1, .36, 1) both; transform-origin: left center; }
 .od-flip-back { animation: od-flip-back .55s cubic-bezier(.22, 1, .36, 1) both; transform-origin: right center; }
 @media (prefers-reduced-motion: reduce) { .od-flip, .od-flip-back { animation: none; } }
+
+/* Tiket dapur: tepi bawah bergerigi seperti sobekan kertas. */
+.od-ticket { -webkit-mask: linear-gradient(#000 0 0) top / 100% calc(100% - 10px) no-repeat, conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) bottom / 16px 10px repeat-x; mask: linear-gradient(#000 0 0) top / 100% calc(100% - 10px) no-repeat, conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) bottom / 16px 10px repeat-x; }
