@@ -14,6 +14,7 @@ import { Button, Field, Input, Stepper, Switch } from "../../ui/kit";
 import { ThemeToggle } from "../../ui/theme";
 import { LangToggle } from "../../ui/lang";
 import { cx } from "../../lib/format";
+import { k3Css, k3Html } from "../../ui/kedai3d";
 
 const ORDER: Role[] = ["owner", "deputy", "cashier", "chef", "waiter"];
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
@@ -34,87 +35,81 @@ export default function Auth() {
   };
 
   return (
-    <div className="min-h-dvh bg-paper lg:grid lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)]">
-      <BrandPanel mode={mode} />
-      <main className="flex min-h-dvh flex-col">
-        <header className="flex h-16 shrink-0 items-center justify-between gap-3 px-5 md:px-8">
-          <Link to="/" aria-label="Beranda Ordelia" className="lg:hidden"><Logo size={34} /></Link>
-          <Link to="/" className="hidden items-center gap-1.5 rounded-full px-3 py-2 text-[0.875rem] font-semibold text-ink-2 transition hover:bg-paper-2 hover:text-ink lg:inline-flex"><ArrowLeft size={16} />Beranda</Link>
-          <div className="flex items-center gap-1.5">
-            <LangToggle />
-            <ThemeToggle />
+    <div className="relative min-h-dvh overflow-hidden bg-[radial-gradient(#17a46326_1.5px,transparent_1.5px),linear-gradient(160deg,#eefae6,#e2f4f0_50%,#fff2d6)] [background-size:20px_20px,auto] dark:bg-[radial-gradient(#5fcf4e1f_1.5px,transparent_1.5px),linear-gradient(160deg,#121d14,#0f1f1d_50%,#221d12)]">
+      <Garden mode={mode} />
+      <header className="relative z-10 mx-auto flex h-16 max-w-6xl items-center justify-between gap-3 px-4 sm:px-6">
+        <Link to="/" aria-label="Beranda Ordelia" className="inline-flex items-center gap-2"><Logo size={34} /></Link>
+        <div className="flex items-center gap-1.5">
+          <Link to="/" className="hidden h-10 items-center gap-1.5 rounded-xl px-3 text-[0.875rem] font-bold text-ink-2 transition hover:bg-white/60 sm:inline-flex"><ArrowLeft size={16} />Beranda</Link>
+          <LangToggle />
+          <ThemeToggle />
+        </div>
+      </header>
+      <main className="relative z-10 flex justify-center px-4 pt-6 pb-16 sm:px-6 lg:pt-10">
+        <div className="w-full max-w-[520px]">
+          <div role="tablist" aria-label="Masuk atau daftar" className="flex gap-1.5 pl-5">
+            {([["masuk", "Masuk", <LogIn key="i" size={17} />], ["daftar", "Daftar", <UserPlus key="u" size={17} />]] as const).map(([v, l, ic]) => (
+              <button key={v} type="button" role="tab" aria-selected={mode === v} onClick={() => setMode(v)}
+                className={cx("relative inline-flex h-12 items-center gap-2 rounded-t-2xl border-2 border-b-0 px-5 text-[1rem] font-extrabold transition-colors", mode === v ? "z-10 -mb-[2px] border-[#0f5a3c] bg-card text-[#0f5a3c] dark:text-[#bfe8b3]" : "border-transparent bg-white/50 text-ink-2 hover:bg-white/80 dark:bg-white/5")}>
+                {ic}{l}{mode === v && <span aria-hidden className="absolute -top-1.5 right-3 size-3 rounded-full bg-[#f49aa8]" />}
+              </button>
+            ))}
           </div>
-        </header>
-        <div className="flex flex-1 flex-col items-center px-5 pt-4 pb-10 md:px-8 lg:justify-center lg:pt-0">
-          <div className="w-full max-w-[500px]">
-            <PillToggle label="Masuk atau daftar" value={mode} onChange={setMode}
-              options={[{ value: "masuk", label: "Masuk", icon: <LogIn size={17} /> }, { value: "daftar", label: "Daftar", icon: <UserPlus size={17} /> }]} />
-            <div key={mode} className="anim-rise mt-7">
+          <div className="rounded-[26px] border-2 border-[#0f5a3c] bg-card p-6 shadow-[8px_8px_0_#0f5a3c] sm:p-8">
+            <div key={mode} className="anim-rise">
               {mode === "masuk" ? <SignIn /> : <Register />}
             </div>
           </div>
+          <ul className="mt-8 flex flex-wrap justify-center gap-2 text-[0.8125rem] font-bold">
+            {[[UtensilsCrossed, "Pesanan & dapur", "#c9f0c0"], [Globe2, "Website & booking", "#e6dcfb"], [Wallet, "Kasir & buku kas", "#ffd977"]].map(([I, t, c]) => { const Ic = I as typeof Wallet; return <li key={t as string} className="inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1 text-[#1f3a2c]" style={{ background: c as string }}><Ic size={14} />{t as string}</li>; })}
+          </ul>
         </div>
       </main>
     </div>
   );
 }
 
-/* ---------- Panel merek (layar lebar) ---------- */
-function BrandPanel({ mode }: { mode: "masuk" | "daftar" }) {
+/* ---------- Latar kebun (layar lebar): kedai CSS-3D, stiker cuplikan, dan sapaan ---------- */
+function Garden({ mode }: { mode: "masuk" | "daftar" }) {
   return (
-    <aside className="relative hidden overflow-hidden bg-[radial-gradient(120%_90%_at_15%_0%,#6a1830,#2c0d19_55%,#150a10)] text-[#f6ecdd] lg:sticky lg:top-0 lg:flex lg:h-dvh lg:flex-col lg:px-10 lg:py-8 xl:px-14 [@media(max-height:700px)]:lg:py-6">
-      <div aria-hidden className="pointer-events-none absolute -top-40 -right-40 size-[520px] rounded-full border border-[#f2b84b]/15" />
-      <div aria-hidden className="pointer-events-none absolute -top-24 -right-24 size-[360px] rounded-full border border-[#f2b84b]/20" />
-      <div aria-hidden className="pointer-events-none absolute -bottom-32 -left-20 size-[420px] rounded-full bg-[#f2b84b]/[0.06] blur-3xl" />
-      <Link to="/" aria-label="Beranda Ordelia" className="relative w-fit"><Logo invert /></Link>
-
-      <div className="relative my-auto min-h-0 py-8 [@media(max-height:700px)]:py-4">
-        <p className="text-[0.75rem] font-semibold tracking-[0.24em] uppercase text-[#d8a878]">{mode === "masuk" ? "Selamat datang kembali" : "Mulai gratis"}</p>
-        <h1 className="mt-3 max-w-[16ch] font-display text-[clamp(2.25rem,min(3.4vw,6.2vh),3.1rem)] leading-[1.04] font-medium text-[#fbfcf6]">
-          {mode === "masuk" ? "Rumah makanmu sudah menunggu." : "Buka rumah makanmu dalam dua menit."}
-        </h1>
-        <p className="mt-4 max-w-[44ch] text-[1rem] leading-relaxed text-[#e8d7c0] [@media(max-height:620px)]:mt-3 [@media(max-height:620px)]:text-[0.9375rem]">
-          {mode === "masuk"
-            ? "Setiap peran langsung melihat pekerjaannya sendiri: koki ke dapur, kasir ke meja kasir, pelayan ke ruang makan."
-            : "Isi nama rumah makan dan akun pemilik. Meja, lantai, dan menu contoh disiapkan otomatis, bisa diubah kapan saja."}
-        </p>
-
-        {/* cuplikan layar sungguhan dalam bentuk kartu kecil */}
-        <div aria-hidden className="relative mt-9 h-[292px] max-w-[470px] origin-top-left [@media(max-height:860px)]:mt-6 [@media(max-height:860px)]:mb-[-58px] [@media(max-height:860px)]:scale-[0.8] [@media(max-height:740px)]:mt-5 [@media(max-height:740px)]:mb-[-102px] [@media(max-height:740px)]:scale-[0.65] [@media(max-height:659px)]:hidden">
-          <MiniCard className="absolute top-0 left-0 w-[60%] -rotate-[1.5deg]" icon={<ChefHat size={15} />} title="Dapur · P-024" tag="Dimasak" tagTone="amber">
-            <ul className="grid gap-1 text-[0.8125rem] text-[#5a4148]">
-              <li className="flex justify-between"><span>2× Nasi Rendang Sapi</span><span className="text-[#9b7b5a]">6 mnt</span></li>
-              <li className="flex justify-between"><span>1× Es Jeruk Peras</span><span className="text-[#2f7a55]">Siap</span></li>
-            </ul>
-          </MiniCard>
-          <MiniCard className="absolute top-[116px] right-0 w-[56%] rotate-[1.5deg]" icon={<CalendarCheck2 size={15} />} title="Booking R-007" tag="Lunas QRIS" tagTone="green">
-            <p className="text-[0.8125rem] text-[#5a4148]">Meja A2 · Sabtu 19.00 · 4 orang</p>
-          </MiniCard>
-          <MiniCard className="absolute bottom-0 left-[4%] w-[50%] -rotate-[0.5deg]" icon={<Wallet size={15} />} title="Pemasukan hari ini" tag="+12%" tagTone="green">
-            <div className="flex items-end justify-between gap-3">
-              <span className="font-display text-[1.35rem] leading-none font-semibold text-[#0f5a3c]">Rp 4,2 jt</span>
-              <span aria-hidden className="flex h-7 items-end gap-[3px]">{[40, 62, 48, 75, 58, 90, 100].map((h, i) => <span key={i} style={{ height: `${h}%` }} className="w-[5px] rounded-t-[2px] bg-gradient-to-t from-[#1fa463] to-[#d9a85a]" />)}</span>
-            </div>
-          </MiniCard>
-        </div>
+    <div aria-hidden className="pointer-events-none absolute inset-0 hidden xl:block">
+      <div className="absolute top-28 left-[max(2rem,calc(50%-590px))] w-[270px]">
+        <p className="inline-flex -rotate-2 rounded-lg bg-[#ffd977] px-3 py-1 text-[0.8rem] font-extrabold text-[#5a3d00] shadow-[2px_3px_0_#0f5a3c]">{mode === "masuk" ? "Selamat datang kembali" : "Mulai gratis"}</p>
+        <p className="mt-4 font-display text-[2.4rem] leading-[1.05] text-ink">{mode === "masuk" ? "Kebun kerjamu sudah disiram." : "Tanam rumah makanmu dalam dua menit."}</p>
+        <p className="mt-3 text-[0.95rem] leading-relaxed text-ink-2">{mode === "masuk" ? "Koki langsung ke dapur, kasir ke meja kasir, pelayan ke ruang makan." : "Meja, lantai, dan menu contoh disiapkan otomatis, bisa diubah kapan saja."}</p>
       </div>
-
-      <ul className="relative grid grid-cols-3 gap-4 border-t border-white/10 pt-5 text-[0.8125rem] text-[#dcc8b2]">
-        <li className="flex items-center gap-2"><UtensilsCrossed size={15} className="shrink-0 text-[#d8a878]" />Pesanan & dapur</li>
-        <li className="flex items-center gap-2"><Globe2 size={15} className="shrink-0 text-[#d8a878]" />Website & booking</li>
-        <li className="flex items-center gap-2"><Wallet size={15} className="shrink-0 text-[#d8a878]" />Kasir & keuangan</li>
-      </ul>
-    </aside>
+      <div className="absolute bottom-10 left-[max(1rem,calc(50%-600px))] h-[260px] w-[320px] [&_.k3]:!scale-[1.15]" style={{ ["--k3-roof" as string]: "#17a463", ["--k3-awn" as string]: "#f49aa8" }}>
+        <style>{k3Css}</style>
+        <div dangerouslySetInnerHTML={{ __html: k3Html("Ordelia") }} />
+      </div>
+      <div className="absolute top-36 right-[max(1.5rem,calc(50%-600px))] grid w-[250px] gap-4">
+        <MiniCard className="rotate-[2deg]" icon={<ChefHat size={15} />} title="Dapur · P-024" tag="Dimasak" tagTone="amber">
+          <ul className="grid gap-1 text-[0.8125rem] text-ink-2">
+            <li className="flex justify-between"><span>2× Nasi Rendang</span><span>6 mnt</span></li>
+            <li className="flex justify-between"><span>1× Es Jeruk</span><span className="text-[#17a463]">Siap</span></li>
+          </ul>
+        </MiniCard>
+        <MiniCard className="-rotate-[2deg] translate-x-6" icon={<CalendarCheck2 size={15} />} title="Booking R-007" tag="Lunas QRIS" tagTone="green">
+          <p className="text-[0.8125rem] text-ink-2">Meja A2 · Sabtu 19.00 · 4 orang</p>
+        </MiniCard>
+        <MiniCard className="rotate-[1deg]" icon={<Wallet size={15} />} title="Masuk hari ini" tag="+12%" tagTone="green">
+          <div className="flex items-end justify-between gap-3">
+            <span className="font-display text-[1.35rem] leading-none text-[#0f5a3c] dark:text-[#bfe8b3]">Rp 4,2 jt</span>
+            <span className="flex h-7 items-end gap-[3px]">{[40, 62, 48, 75, 58, 90, 100].map((h, i) => <span key={i} style={{ height: `${h}%` }} className="w-[5px] rounded-t-[2px] bg-gradient-to-t from-[#17a463] to-[#5fcf4e]" />)}</span>
+          </div>
+        </MiniCard>
+      </div>
+    </div>
   );
 }
 
 function MiniCard({ className, icon, title, tag, tagTone, children }: { className?: string; icon: ReactNode; title: string; tag: string; tagTone: "amber" | "green"; children: ReactNode }) {
   return (
-    <div className={cx("rounded-2xl border border-[#ecdcc4] bg-[#fbfcf6] p-3.5 shadow-[0_18px_40px_-18px_rgba(0,0,0,.6)] transition duration-300 hover:-translate-y-1 hover:rotate-0", className)}>
+    <div className={cx("rounded-2xl border-2 border-[#0f5a3c] bg-card p-3.5 shadow-[4px_4px_0_#0f5a3c]", className)}>
       <div className="mb-2 flex items-center gap-2">
-        <span className="grid size-7 place-items-center rounded-lg bg-[#e7f2d8] text-[#12804f]">{icon}</span>
-        <span className="min-w-0 flex-1 text-[0.8125rem] leading-tight font-semibold text-[#0f5a3c]">{title}</span>
-        <span className={cx("rounded-full px-2 py-0.5 text-[0.6875rem] font-semibold", tagTone === "green" ? "bg-[#e1f1e7] text-[#23704a]" : "bg-[#fbeccd] text-[#8a5a12]")}>{tag}</span>
+        <span className="grid size-7 place-items-center rounded-lg bg-[#e4f5df] text-[#17a463]">{icon}</span>
+        <span className="min-w-0 flex-1 text-[0.8125rem] leading-tight font-extrabold">{title}</span>
+        <span className={cx("rounded-md px-2 py-0.5 text-[0.6875rem] font-bold", tagTone === "green" ? "bg-[#c9f0c0] text-[#0f5a3c]" : "bg-[#ffe9a8] text-[#7a4e00]")}>{tag}</span>
       </div>
       {children}
     </div>
@@ -125,13 +120,13 @@ function MiniCard({ className, icon, title, tag, tagTone, children }: { classNam
 function PillToggle<T extends string>({ value, onChange, options, label, size = "lg" }: { value: T; onChange: (v: T) => void; options: { value: T; label: string; icon?: ReactNode }[]; label: string; size?: "lg" | "md" }) {
   const i = Math.max(0, options.findIndex((o) => o.value === value));
   return (
-    <div role="tablist" aria-label={label} className={cx("relative grid rounded-full border border-line bg-paper-2 p-1", size === "lg" ? "h-[52px]" : "h-11")} style={{ gridTemplateColumns: `repeat(${options.length}, minmax(0, 1fr))` }}>
-      <span aria-hidden className="absolute inset-y-1 left-1 rounded-full bg-[linear-gradient(135deg,#447f33,#1fa463)] shadow-[0_8px_18px_-8px_rgba(79,143,58,.7)] transition-transform duration-300 ease-[cubic-bezier(.2,.8,.2,1)]"
+    <div role="tablist" aria-label={label} className={cx("relative grid rounded-xl bg-paper-2 p-1", size === "lg" ? "h-[52px]" : "h-11")} style={{ gridTemplateColumns: `repeat(${options.length}, minmax(0, 1fr))` }}>
+      <span aria-hidden className="absolute inset-y-1 left-1 rounded-lg border-2 border-[#0f5a3c] bg-card shadow-[2px_2px_0_#0f5a3c] transition-transform duration-300 ease-[cubic-bezier(.2,.8,.2,1)]"
         style={{ width: `calc((100% - 0.5rem) / ${options.length})`, transform: `translateX(${i * 100}%)` }} />
       {options.map((o) => (
         <button key={o.value} type="button" role="tab" aria-selected={o.value === value} onClick={() => onChange(o.value)}
-          className={cx("relative z-10 inline-flex items-center justify-center gap-2 rounded-full font-semibold whitespace-nowrap transition-colors", size === "lg" ? "text-[1rem]" : "text-[0.9rem]",
-            o.value === value ? "text-[#ffffff]" : "text-ink-2 hover:text-ink")}>
+          className={cx("relative z-10 inline-flex items-center justify-center gap-2 rounded-lg font-extrabold whitespace-nowrap transition-colors", size === "lg" ? "text-[1rem]" : "text-[0.9rem]",
+            o.value === value ? "text-[#0f5a3c] dark:text-[#bfe8b3]" : "text-ink-2 hover:text-ink")}>
           {o.icon}{o.label}
         </button>
       ))}
@@ -290,7 +285,7 @@ function RestoMark({ e }: { e: DirEntry }) {
   if (e.demo) return <span className="grid size-12 shrink-0 place-items-center overflow-hidden rounded-xl"><LogoMark size={48} /></span>;
   if (e.logo) return <img src={e.logo} alt="" className="size-12 shrink-0 rounded-xl border border-line bg-white object-contain p-1" />;
   const ini = (e.logoText || e.name).split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]).join("").toUpperCase();
-  return <span className="grid size-12 shrink-0 place-items-center rounded-xl bg-[linear-gradient(140deg,#0f5a3c,#1fa463)] font-display text-[1.15rem] font-semibold text-[#f3d9a4]">{ini || "R"}</span>;
+  return <span className="grid size-12 shrink-0 place-items-center rounded-xl bg-[linear-gradient(140deg,#0f5a3c,#1fa463)] font-display text-[1.15rem] font-semibold text-[#ffffff]">{ini || "R"}</span>;
 }
 
 function StaffForm({ onSwitch }: { onSwitch: () => void }) {
