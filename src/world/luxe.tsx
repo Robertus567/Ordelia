@@ -185,7 +185,7 @@ export const GEO = {
   box: new THREE.BoxGeometry(1, 1, 1),
   cyl: new THREE.CylinderGeometry(1, 1, 1, 28),
   cyl8: new THREE.CylinderGeometry(1, 1, 1, 8),
-  sph: new THREE.SphereGeometry(1, 20, 14),
+  sph: new THREE.SphereGeometry(1, 14, 10),
   cone: new THREE.ConeGeometry(1, 1, 20),
   torus: new THREE.TorusGeometry(1, 0.06, 8, 40),
   oct: new THREE.OctahedronGeometry(1, 0),

@@ -1,4 +1,5 @@
 import { useLayoutEffect, useMemo, useRef } from "react";
+import { RIDE } from "./rideState";
 import * as THREE from "three";
 import { useFrame } from "@react-three/fiber";
 import { B, C, mat } from "./parts";
@@ -263,7 +264,7 @@ function Cars({ count, night, shadows }: { count: number; night: boolean; shadow
     const tones = ["#9fd6a6", "#f7f1e3", "#f49aa8", "#7cc2f0", "#ffd977", "#5fcf4e", "#ffb38a", "#c9b2e6"];
     return Array.from({ length: count }, (_, i) => {
       const lane = i % 5; // 0,1: jalan depan; 2: jalan belakang; 3,4: jalan melintang
-      return { lane, t: r() * 700, speed: 7 + r() * 6, c: new THREE.Color(tones[i % tones.length]) };
+      return { lane, t: r() * 700, speed: 7 + r() * 6, v: 9, c: new THREE.Color(tones[i % tones.length]) };
     });
   }, [count]);
   useLayoutEffect(() => { cars.forEach((c, i) => body.current!.setColorAt(i, c.c)); body.current!.instanceColor!.needsUpdate = true; }, [cars]);
@@ -272,7 +273,20 @@ function Cars({ count, night, shadows }: { count: number; night: boolean; shadow
     const d = Math.min(dt, 0.05);
     const all = [body.current, dark.current, rims.current, head.current, tail.current, shade.current];
     cars.forEach((c, i) => {
-      c.t = (c.t + c.speed * d) % 700;
+      // mobil memberi jalan pada skuter: mengerem bila skuter di depannya, menyingkir maju bila skuter tepat di belakang
+      let want = c.speed;
+      if (RIDE.on) {
+        const s0 = c.t - 350;
+        const [px, pz, fx, fz] = c.lane === 0 ? [s0, ROAD_Z - 2, 1, 0] : c.lane === 1 ? [-s0, ROAD_Z + 2, -1, 0]
+          : c.lane === 2 ? (i % 2 ? [-s0, ROAD2_Z + 2, -1, 0] : [s0, ROAD2_Z - 2, 1, 0])
+          : c.lane === 3 ? [ROAD_X - 2, -s0 - 60, 0, -1] : [ROAD_X + 2, s0 - 60, 0, 1];
+        const dx = RIDE.p.x - px, dz = RIDE.p.z - pz;
+        const ahead = dx * fx + dz * fz, side = Math.abs(dx * fz - dz * fx);
+        if (side < 4.2 && ahead > -1 && ahead < 12) want = 0;
+        else if (side < 4.2 && ahead <= -1 && ahead > -6) want = c.speed + 8;
+      }
+      c.v += (want - c.v) * Math.min(1, d * (want < c.v ? 6 : 2));
+      c.t = (c.t + c.v * d + 700) % 700;
       const s = c.t - 350;
       if (c.lane === 0) { o.position.set(s, 0, ROAD_Z - 2); o.rotation.y = Math.PI / 2; }
       else if (c.lane === 1) { o.position.set(-s, 0, ROAD_Z + 2); o.rotation.y = -Math.PI / 2; }

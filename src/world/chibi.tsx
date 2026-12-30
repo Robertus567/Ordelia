@@ -30,11 +30,11 @@ const TOPS = ["#5fcf4e", "#f49aa8", "#ffd977", "#8fd3f4", "#c7b6f5", "#ff9b6b", 
 const BOTTOMS = ["#1f3a2c", "#34506b", "#6b4a2e", "#3f3a52"];
 
 const geo = {
-  ball: new THREE.SphereGeometry(1, 22, 16),
+  ball: new THREE.SphereGeometry(1, 16, 12),
   cap: new THREE.CapsuleGeometry(1, 1, 6, 12),
   cyl: new THREE.CylinderGeometry(1, 1, 1, 20),
   skirt: new THREE.CylinderGeometry(0.6, 1, 1, 22, 1, true),
-  dome: new THREE.SphereGeometry(1, 22, 14, 0, Math.PI * 2, 0, Math.PI * 0.56),
+  dome: new THREE.SphereGeometry(1, 16, 10, 0, Math.PI * 2, 0, Math.PI * 0.56),
   leaf: new THREE.SphereGeometry(1, 10, 8),
   ring: new THREE.TorusGeometry(1, 0.16, 8, 24),
   arc: new THREE.TorusGeometry(1, 0.28, 6, 14, Math.PI * 0.8),

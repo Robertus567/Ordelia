@@ -101,7 +101,9 @@ export default function Room({ panel = false }: { panel?: boolean }) {
   useEffect(() => { if (!ws.floors.some((f) => f.id === floorId)) setFloorId(floors[0].id); }, [ws.floors]);
   // dari halaman Belanja: ?ke=supermarket langsung berangkat
   useEffect(() => {
-    if (params.get("ke") === "supermarket" && gl) { params.delete("ke"); setParams(params, { replace: true }); go("market"); }
+    if (params.get("ke") !== "supermarket" || !gl) return;
+    const id = window.setTimeout(() => { params.delete("ke"); setParams(params, { replace: true }); go("market"); }, 0);
+    return () => clearTimeout(id);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [params.get("ke")]);
 
@@ -112,11 +114,18 @@ export default function Room({ panel = false }: { panel?: boolean }) {
   const go = (to: "market" | "inside") => {
     setLift(false); setWalk("off"); setNear(null); clearFocusSilently();
     play("whoosh"); setFlash(true);
-    later(() => { setScene("trip"); setTrip({ to, key: Date.now() }); setFlash(false); }, 620);
+    later(() => { setScene("trip"); setTrip({ to, key: Date.now() }); openWhenReady(); }, 620);
   };
   const arrive = (to: "market" | "inside") => {
     setFlash(true);
-    later(() => { setTrip(null); setScene(to); setMFocus(null); setFlash(false); play("open"); }, 620);
+    later(() => { setTrip(null); setScene(to); setMFocus(null); openWhenReady(() => play("open")); }, 620);
+  };
+  /** Tirai baru dibuka setelah adegan berikutnya selesai disiapkan (shader terkompilasi), paling lama 2,5 detik. */
+  const openWhenReady = (after?: () => void) => {
+    let done = false;
+    const open = () => { if (done) return; done = true; window.removeEventListener("od:scene-ready", open); setFlash(false); after?.(); };
+    window.addEventListener("od:scene-ready", open);
+    later(open, 2500);
   };
   const clearFocusSilently = () => { if (params.has("fokus")) { params.delete("fokus"); setParams(params, { replace: true }); } };
 

@@ -9,14 +9,15 @@ import { blobTex } from "./cityfx";
 /* Perjalanan Ordelia ke pasar: bukan terbang di atas atap, tapi naik skuter pengantar di jalan raya
    (lajur kiri, khas jalan Indonesia), dengan kamera mengikuti dari belakang. */
 
-export const RIDE = { on: false, p: new THREE.Vector3(), yaw: 0, roll: 0, bob: 0 };
+import { RIDE } from "./rideState";
+export { RIDE };
 const ROAD_Z = 16, ROAD2_Z = -60, ROAD_X = 44;
 
 /** Titik jalur skuter (y = 0) dari depan kedai ke pelataran pasar. */
 const ROUTE: [number, number][] = [
-  [-3, 12.4], [3, 13.6], [12, ROAD_Z - 1.5], [30, ROAD_Z - 1.5], [ROAD_X - 3.5, ROAD_Z - 2.2],
-  [ROAD_X - 1.6, ROAD_Z - 7], [ROAD_X - 1.6, -10], [ROAD_X - 1.6, ROAD2_Z + 7], [ROAD_X + 3, ROAD2_Z - 1.6],
-  [64, ROAD2_Z - 1.6], [MARKET.x - 9, ROAD2_Z - 1.8], [MARKET.x - 1.6, ROAD2_Z - 4.4], [MARKET.x, ROAD2_Z - 7], [MARKET.x, ROAD2_Z - 9.6],
+  [-3, 12.4], [3, 13.2], [12, ROAD_Z - 3.1], [30, ROAD_Z - 3.1], [ROAD_X - 5, ROAD_Z - 3.3],
+  [ROAD_X - 3.1, ROAD_Z - 7], [ROAD_X - 3.1, -10], [ROAD_X - 3.1, ROAD2_Z + 7], [ROAD_X + 3, ROAD2_Z - 3.1],
+  [64, ROAD2_Z - 3.1], [MARKET.x - 9, ROAD2_Z - 3.1], [MARKET.x - 1.6, ROAD2_Z - 4.4], [MARKET.x, ROAD2_Z - 7], [MARKET.x, ROAD2_Z - 9.6],
 ];
 
 export function ridePath(to: "market" | "inside") {

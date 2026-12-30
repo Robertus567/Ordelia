@@ -14,7 +14,7 @@ import { Snow } from "./decor";
 import { ParisBackdrop, SkyDome } from "./paris";
 import { Chibi, lookFor, type ChibiHandle } from "./chibi";
 import { RIDE, Scooter, ridePath, ridePose } from "./ride";
-import { DPR_MAX, SHADOW_SIZE, ShadowPump, initialTier, type Tier } from "./gfx";
+import { DPR_MAX, SHADOW_SIZE, SceneReady, ShadowPump, initialTier, type Tier } from "./gfx";
 import { LabelLayer, Projector, type Anchor, type Registry } from "./labels";
 import { openBillOfTable, tableState, TABLE_STATE_LABEL, ingredientState } from "../domain/logic";
 import type { Area } from "../domain/roles";
@@ -97,6 +97,7 @@ function WorldCanvas(p: WorldProps & { reg: MutableRefObject<Registry>; ver: str
       onPointerMissed={() => (document.body.style.cursor = "")}>
       <PerformanceMonitor onDecline={decline} onIncline={incline} />
       <ShadowPump tier={tier} />
+      <SceneReady k={`${scene}:${p.walk ?? "off"}:${p.floorId ?? ""}`} />
       <Env />
       <Suspense fallback={null}><Stage {...p} tier={tier} /></Suspense>
       <Projector reg={p.reg} ver={p.ver} fade={fade} />
