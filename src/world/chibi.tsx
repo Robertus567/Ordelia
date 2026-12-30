@@ -73,7 +73,7 @@ export function lookFor(kind: Outfit, seed = 0, xmas = false): Look {
     case "maid":
     case "waiter": return { outfit: "waiter", sprout: true, fem: true, skin: FAIR, hair, hairStyle: seed % 2 ? "bun" : "bob", top: "#19a7b8", bottom: "#1f3a2c", accent: "#ffd977", hat: xmas ? "santa" : "band" };
     case "cashier": return { outfit: "cashier", sprout: true, fem: true, skin: FAIR, hair: "#3b2a20", hairStyle: "long", top: "#f49aa8", bottom: "#fffaf0", accent: "#e0566e", hat: xmas ? "santa" : "beret" };
-    case "owner": return { outfit: "owner", sprout: true, fem: true, skin: FAIR, hair: "#25201c", hairStyle: "long", top: "#17a463", bottom: "#1f3a2c", accent: "#ffd977", hat };
+    case "owner": return { outfit: "owner", sprout: true, fem: true, skin: FAIR, hair: "#25201c", hairStyle: "long", top: "#b08ff0", bottom: "#fff6e8", accent: "#ffd977", hat };
     case "suit": return { outfit: "suit", skin, hair, hairStyle: pick(["short", "bob"] as const, 5), top: pick(["#34506b", "#3f3a52", "#2f5d4c"] as const, 4), bottom: "#1f2a22", accent: pick(TOPS, 6), hat };
     case "dress": return { outfit: "dress", fem: true, skin, hair, hairStyle: pick(["long", "bob", "twin", "bun"] as const, 5), top: pick(TOPS, 4), bottom: "#fffaf0", accent: pick(TOPS, 6), hat };
     default: return { outfit: "casual", skin, hair, hairStyle: pick(["short", "bob", "long", "bun"] as const, 5), top: pick(TOPS, 4), bottom: pick(BOTTOMS, 6), accent: "#fffaf0", hat };
