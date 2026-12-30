@@ -1,3 +1,4 @@
+import { Fragment } from "react";
 import { useTheme } from "../ui/theme";
 import { lazy, Suspense, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
@@ -571,7 +572,8 @@ function PayChooser({ ws, lines, onPay, cashLabel, allowEmpty, confirmEmpty }: {
     { id: "cash", title: "Tunai di kasir", desc: cashLabel, icon: Banknote },
   ];
   return (
-    <section className="rounded-[22px] border border-line bg-card p-5">
+    <section className="relative bg-[#fffdf6] px-5 pt-5 pb-8 shadow-[0_24px_40px_-30px_rgba(40,60,30,.7)] ring-1 ring-[#eadfc6] [mask:conic-gradient(from_-45deg_at_bottom,#0000,#000_1deg_89deg,#0000_90deg)_50%/16px_100%] dark:bg-[#1d2219] dark:ring-[#33402c]">
+      <p className="text-center font-mono text-[0.68rem] tracking-[0.3em] text-ink-3">— {ws.settings.name.toUpperCase()} —</p>
       {empty && allowEmpty ? (
         <>
           <h2 className="font-sans text-[1.0625rem] font-semibold">Tanpa pesanan di muka</h2>
@@ -580,32 +582,32 @@ function PayChooser({ ws, lines, onPay, cashLabel, allowEmpty, confirmEmpty }: {
         </>
       ) : (
         <>
-          <h2 className="font-sans text-[1.0625rem] font-semibold">Pesanan</h2>
-          <ul className="mt-3 divide-y divide-line">
+          <h2 className="mt-1 text-center font-display text-[1.35rem]">Nota pesanan</h2>
+          <ul className="mt-3 border-y border-dashed border-[#d8c9a6] font-mono text-[0.86rem] dark:border-[#3a4632]">
             {lines.map((l) => { const m = ws.menu.find((x) => x.id === l.menuId); return (
-              <li key={l.menuId} className="flex items-center gap-3 py-2.5">
-                <FoodArt art={m?.art || "rice-plate"} photo={m?.photo} size={40} />
-                <span className="min-w-0 flex-1"><span className="block truncate font-medium">{l.qty}× {m?.name}</span>{l.note && <span className="block truncate text-[0.8125rem] text-ink-3">“{l.note}”</span>}</span>
+              <li key={l.menuId} className="flex items-center gap-3 py-2">
+                <FoodArt art={m?.art || "rice-plate"} photo={m?.photo} size={36} />
+                <span className="min-w-0 flex-1"><span className="block truncate font-bold">{l.qty}× {m?.name}</span>{l.note && <span className="block truncate text-[0.8125rem] text-ink-3">“{l.note}”</span>}</span>
                 <span className="font-medium num">{money((m?.price || 0) * l.qty)}</span>
               </li>); })}
           </ul>
-          <dl className="mt-2 grid grid-cols-[1fr_auto] gap-y-1 border-t border-line pt-3 text-[0.9rem]">
+          <dl className="mt-2 grid grid-cols-[1fr_auto] gap-y-1 pt-1 font-mono text-[0.84rem]">
             <dt className="text-ink-3">Subtotal</dt><dd className="text-right num">{money(c.subtotal)}</dd>
             {!!c.service && <><dt className="text-ink-3">Layanan {ws.settings.servicePct}%</dt><dd className="text-right num">{money(c.service)}</dd></>}
             {!!c.tax && <><dt className="text-ink-3">Pajak {ws.settings.taxPct}%</dt><dd className="text-right num">{money(c.tax)}</dd></>}
-            <dt className="pt-1 font-semibold">Total</dt><dd className="pt-1 text-right font-display text-[1.35rem] leading-none num">{money(c.total)}</dd>
+            <dt className="mt-1 border-t-2 border-double border-[#d8c9a6] pt-2 font-bold tracking-widest">TOTAL</dt><dd className="mt-1 border-t-2 border-double border-[#d8c9a6] pt-2 text-right font-display text-[1.5rem] leading-none text-[#137a4b] num dark:text-[#9fe08d]">{money(c.total)}</dd>
           </dl>
-          <h3 className="mt-6 mb-2 font-sans text-[0.9375rem] font-semibold">Cara bayar</h3>
-          <div className="grid gap-2" role="radiogroup" aria-label="Cara bayar">
-            {OPTS.map((o) => (
-              <button key={o.id} type="button" role="radio" aria-checked={method === o.id} onClick={() => setMethod(o.id)}
-                className={cx("flex items-center gap-3 rounded-2xl border p-3 text-left transition", method === o.id ? "border-forest bg-forest-soft/60 shadow-[inset_0_0_0_1px_var(--color-forest)]" : "border-line hover:border-ink-3")}>
-                <span className={cx("grid size-10 shrink-0 place-items-center rounded-xl", method === o.id ? "bg-forest text-[#ffffff]" : "bg-paper-2 text-ink-2")}><o.icon size={19} /></span>
-                <span className="min-w-0 flex-1"><span className="block font-semibold">{o.title}</span><span className="block text-[0.8125rem] text-ink-3">{o.desc}</span></span>
-                <span className={cx("grid size-5 shrink-0 place-items-center rounded-full border-2", method === o.id ? "border-forest bg-forest" : "border-line-2")}>{method === o.id && <span className="size-1.5 rounded-full bg-white" />}</span>
-              </button>
-            ))}
+          <h3 className="mt-6 mb-2 text-center font-mono text-[0.72rem] tracking-[0.24em] text-ink-3">CARA BAYAR</h3>
+          <div className="grid grid-cols-3 gap-2" role="radiogroup" aria-label="Cara bayar">
+            {OPTS.map((o) => { const on = method === o.id; const col = { qris: ["#6fd3c4", "#0b8580"], debit: ["#7cc2f0", "#2f78c8"], cash: ["#ffd977", "#e0951f"] }[o.id]; return (
+              <button key={o.id} type="button" role="radio" aria-checked={on} onClick={() => setMethod(o.id)}
+                className={cx("grid place-items-center gap-1.5 rounded-2xl px-1.5 py-3 text-center transition", on ? "-translate-y-0.5 text-white" : "bg-card text-ink-2 ring-1 ring-line hover:ring-line-2")}
+                style={on ? { background: `linear-gradient(150deg, ${col[0]}, ${col[1]})`, boxShadow: `0 4px 0 ${col[1]}88` } : undefined}>
+                <o.icon size={22} />
+                <span className="text-[0.82rem] leading-tight font-extrabold">{o.title}</span>
+              </button>); })}
           </div>
+          <p className="mt-2 rounded-xl bg-paper-2/70 px-3 py-2 text-center text-[0.8125rem] text-ink-2">{OPTS.find((o) => o.id === method)?.desc}</p>
           <Button size="lg" block className="mt-5" icon={method === "cash" ? <Send size={18} /> : <Lock size={17} />}
             onClick={() => (method === "cash" ? onPay("cash") : setSheet(true))}>
             {method === "cash" ? "Kirim pesanan" : `Bayar ${money(c.total)}`}
@@ -683,7 +685,7 @@ function Active({ ws, bill }: { ws: WorkspaceState; bill: Bill }) {
   return (
     <div>
       {bill.status === "requested" && (
-        <div className="mb-4 rounded-2xl border border-brass/40 bg-brass-soft px-4 py-3">
+        <div className="mb-4 rounded-2xl bg-[#fff4cf] px-4 py-3 shadow-[4px_4px_0_#f2a93b] ring-1 ring-[#f2a93b] dark:bg-[#3a2f12]">
           <p className="font-semibold">Tagihan sudah dikirim ke kasir</p>
           <p className="text-[0.9rem] text-ink-2">Silakan menuju kasir dan sebut nomor <b className="num">{bill.no}</b>. Sisa dibayar <b className="num">{money(t.due)}</b>, bisa tunai, QRIS, debit, atau transfer.</p>
         </div>
@@ -705,7 +707,7 @@ function Active({ ws, bill }: { ws: WorkspaceState; bill: Bill }) {
       </Modal>
 
       {bill.status === "open" && hasOrders && (
-        <div className="fixed inset-x-0 bottom-0 z-20 border-t border-line bg-card/95 px-4 py-3 backdrop-blur pb-safe">
+        <div className="fixed inset-x-0 bottom-0 z-20 rounded-t-[22px] bg-[linear-gradient(120deg,#0b5e43,#0b8580)] px-4 py-3 text-white shadow-[0_-10px_30px_-12px_rgba(11,94,67,.6)] pb-safe [&_.text-ink-3]:text-white/70 [&_.text-ok]:text-[#ffd977]">
           <div className="mx-auto flex max-w-6xl items-center gap-3 md:px-2">
             <div className="min-w-0 flex-1">
               {t.due > 0 ? (
@@ -720,7 +722,7 @@ function Active({ ws, bill }: { ws: WorkspaceState; bill: Bill }) {
               ) : <Button variant="secondary" icon={<Receipt size={17} />} onClick={() => setConfirmBill(true)}>Minta tagihan</Button>
             ) : allDone ? (
               <Button icon={<Check size={17} />} onClick={() => act({ type: "bill/leave", billId: bill.id } as any, { asGuest: true })}>Selesai makan</Button>
-            ) : <span className="rounded-full bg-paper-2 px-3 py-2 text-[0.8125rem] font-semibold text-ink-2">{active} item disiapkan</span>}
+            ) : <span className="inline-flex items-center gap-1.5 rounded-full bg-white/15 px-3 py-2 text-[0.8125rem] font-bold"><ChefHat size={15} />{active} item disiapkan</span>}
           </div>
         </div>
       )}
@@ -737,8 +739,9 @@ function Status({ ws, bill, onMenu }: { ws: WorkspaceState; bill: Bill; onMenu: 
     <div className="grid gap-5 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
       <div className="grid content-start gap-3">
         {orders.map((o) => (
-          <section key={o.id} className="card p-4">
-            <div className="mb-3 flex items-center justify-between"><p className="font-semibold"><span className="font-mono text-[0.8125rem] text-ink-3">{o.no}</span> · dikirim {time(o.createdAt)}</p>
+          <section key={o.id} className="relative overflow-hidden rounded-[18px] bg-[#fffdf6] p-4 pl-6 ring-1 ring-[#eadfc6] dark:bg-[#1d2219] dark:ring-[#33402c]">
+            <span aria-hidden className={cx("absolute inset-y-0 left-0 w-2", o.status === "rejected" ? "bg-[#e0566e]" : o.status === "pending" ? "bg-[#f2a93b]" : "bg-[linear-gradient(#5fcf4e,#0b8580)]")} />
+            <div className="mb-3 flex flex-wrap items-center justify-between gap-2 border-b border-dashed border-[#d8c9a6] pb-2 dark:border-[#3a4632]"><p className="font-mono text-[0.8125rem]"><b className="rounded bg-[#0b1a14] px-1.5 py-0.5 tracking-wider text-[#ffd977]">{o.no}</b> <span className="text-ink-3">· {time(o.createdAt)}</span></p>
               {o.status === "pending" ? <Badge tone="warn">Menunggu dicek pelayan</Badge> : o.status === "rejected" ? <Badge tone="bad">Tidak bisa diproses</Badge> : <Badge tone="good">Diterima dapur</Badge>}</div>
             {o.status === "rejected" && <p className="mb-3 rounded-md bg-bad-soft px-3 py-2 text-[0.875rem] text-bad">Alasan: {o.rejectReason}</p>}
             <ul className="grid gap-3">
@@ -754,7 +757,7 @@ function Status({ ws, bill, onMenu }: { ws: WorkspaceState; bill: Bill; onMenu: 
                       <p className={cx("font-semibold", it.status === "void" && "text-ink-3 line-through")}>{it.qty}× {it.name}</p>
                       {it.note && <p className="text-[0.8125rem] text-ink-3">“{it.note}”</p>}
                       <p className={cx("mt-0.5 inline-flex items-center gap-1 text-[0.8125rem] font-semibold", it.status === "void" ? "text-bad" : it.status === "served" ? "text-ok" : it.status === "ready" ? "text-forest" : "text-warn")}><Icon size={14} />{ITEM_LABEL_GUEST[it.status]}{it.status === "void" && it.voidReason ? ` · ${it.voidReason}` : ""}</p>
-                      {idx >= 0 && <div className="mt-1.5 flex gap-1" aria-hidden>{steps.map((s, k) => <span key={s} className={cx("h-1 flex-1 rounded-full", k <= idx ? "bg-forest" : "bg-line")} />)}</div>}
+                      {idx >= 0 && <div className="mt-2 flex items-center" aria-hidden>{steps.map((s, k) => { const I = STEP_ICON[s]; return (<Fragment key={s}>{k > 0 && <span className={cx("h-0.5 flex-1", k <= idx ? "bg-[#17a463]" : "border-t-2 border-dotted border-line-2")} />}<span className={cx("grid size-6 shrink-0 place-items-center rounded-full", k < idx ? "bg-[#17a463] text-white" : k === idx ? "bg-[#ffd977] text-[#5a3a08] ring-2 ring-[#f2a93b] anim-pulse" : "bg-paper-2 text-ink-3")}><I size={12} /></span></Fragment>); })}</div>}
                     </div>
                     {it.status === "queued" && o.status !== "rejected" && (cancel === it.id
                       ? <div className="flex shrink-0 flex-col gap-1"><Button size="sm" variant="danger" onClick={() => { act({ type: "item/void", orderId: o.id, itemId: it.id, reason: "Dibatalkan tamu" } as any, { asGuest: true }); setCancel(null); }}>Batalkan</Button><Button size="sm" variant="ghost" onClick={() => setCancel(null)}>Tidak</Button></div>
@@ -766,7 +769,7 @@ function Status({ ws, bill, onMenu }: { ws: WorkspaceState; bill: Bill; onMenu: 
           </section>
         ))}
       </div>
-      <aside className="card h-fit p-4"><h2 className="mb-3 font-sans text-[1rem] font-semibold tracking-normal">Rincian tagihan</h2><BillLines ws={ws} bill={bill} guest /><GuestPerks ws={ws} bill={bill} /></aside>
+      <aside className="h-fit rounded-[18px] bg-[#fffdf6] p-4 ring-1 ring-[#eadfc6] dark:bg-[#1d2219] dark:ring-[#33402c]"><h2 className="mb-3 border-b border-dashed border-[#d8c9a6] pb-2 text-center font-mono text-[0.75rem] font-bold tracking-[0.24em] text-ink-2">RINCIAN TAGIHAN</h2><BillLines ws={ws} bill={bill} guest /><GuestPerks ws={ws} bill={bill} /></aside>
     </div>
   );
 }
@@ -823,10 +826,10 @@ function Paid({ ws, bill, onNew }: { ws: WorkspaceState; bill: Bill; onNew: () =
   const p = bill.payment;
   return (
     <div className="mx-auto max-w-md pt-6 text-center">
-      <span className="mx-auto grid size-16 place-items-center rounded-full bg-ok-soft text-ok anim-rise"><CheckCircle2 size={32} /></span>
+      <span className="mx-auto grid size-24 -rotate-12 place-items-center rounded-full border-[3px] border-double border-[#17a463] font-mono text-[1.05rem] font-black tracking-[0.2em] text-[#17a463] anim-rise">LUNAS</span>
       <h1 className="mt-4 font-display text-[2rem] leading-tight">Terima kasih, {(bill.guestName || "kak").split(" ")[0]}.</h1>
       {p && <p className="mt-1 text-ink-2">Lunas <b className="num">{money(p.total)}</b> via {PAY_LABEL[p.method]}, pukul {time(p.paidAt)}.</p>}
-      <div className="mt-6 rounded-[22px] border border-line bg-card p-4 text-left"><BillLines ws={ws} bill={bill} guest discount={p?.discount || 0} /></div>
+      <div className="mt-6 bg-[#fffdf6] p-4 pb-7 text-left ring-1 ring-[#eadfc6] [mask:conic-gradient(from_-45deg_at_bottom,#0000,#000_1deg_89deg,#0000_90deg)_50%/16px_100%] dark:bg-[#1d2219] dark:ring-[#33402c]"><BillLines ws={ws} bill={bill} guest discount={p?.discount || 0} /></div>
       <div className="mt-6 flex flex-col items-center gap-3">
         <Button size="lg" onClick={onNew}>Kembali ke beranda</Button>
         <Link to={`/s/${ws.settings.slug}-${ws.id}`} className="text-[0.875rem] font-semibold text-forest hover:underline">Lihat website {ws.settings.name}</Link>
