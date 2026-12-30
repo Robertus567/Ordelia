@@ -87,41 +87,51 @@ export default function Team() {
             <label className="relative block sm:w-72"><span className="sr-only">Cari anggota tim</span><Search size={17} className="pointer-events-none absolute top-1/2 left-3.5 -translate-y-1/2 text-ink-3" /><input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Cari nama, email, telepon…" className="h-11 w-full rounded-full border border-line-2 bg-card pr-4 pl-10 text-[0.9rem] field-ring" /></label>
           </div>
           {!list.length ? <Empty title="Tidak ada anggota yang cocok" desc="Ubah kata kunci atau saringan peran." /> : (
-            <ul className="grid gap-4 @2xl:grid-cols-2 @5xl:grid-cols-3">
-              {list.map((s) => {
+            <div className="relative pt-3">
+              {/* rel gantungan */}
+              <span aria-hidden className="absolute inset-x-2 top-0 h-2.5 rounded-full bg-[linear-gradient(180deg,#9fb3a8,#6f8579)] shadow-[0_3px_6px_-2px_rgba(0,0,0,.35)]" />
+            <ul className="grid gap-x-4 gap-y-6 [grid-template-columns:repeat(auto-fill,minmax(min(100%,220px),1fr))]">
+              {list.map((s, idx) => {
                 const self = s.id === me.id;
                 const c = ROLE_COL[s.role]; const I = ROLE_ICON[s.role];
                 return (
-                  <li key={s.id} className={cx("flex flex-col overflow-hidden rounded-[24px] bg-card ring-1 ring-line transition-shadow hover:shadow-[0_20px_40px_-28px_rgba(30,70,30,.6)]", !s.active && "opacity-75")}>
-                    {/* pita kartu pegawai berwarna sesuai peran */}
-                    <div className={cx("relative h-[68px] px-4 pt-3", !s.active && "grayscale")} style={{ background: `linear-gradient(135deg, ${c[0]}, ${c[1]})` }}>
-                      <span aria-hidden className="absolute top-2.5 left-1/2 h-2 w-10 -translate-x-1/2 rounded-full bg-white/45" />
-                      <I aria-hidden size={64} strokeWidth={1.4} className="pointer-events-none absolute -right-2 -bottom-3 text-white/20" />
-                      <span className="relative inline-flex items-center gap-1 rounded-full bg-white/90 px-2.5 py-0.5 text-[0.72rem] font-bold" style={{ color: c[1] }}><I size={12} />{ROLE_LABEL[s.role]}</span>
-                    </div>
-                    <div className="flex flex-1 flex-col px-4 pb-3">
-                      <div className="relative z-[1] -mt-7 flex items-end justify-between gap-2">
-                        <span className={cx("rounded-full", !s.active && "grayscale")}><Avatar name={s.name} size={56} ring="var(--color-card)" /></span>
-                        <span className="mb-0.5 text-[0.72rem] whitespace-nowrap text-ink-3">sejak {dateShort(s.since)}</span>
+                  <li key={s.id} className="flex flex-col items-center">
+                    {/* tali & klip */}
+                    <span aria-hidden className="h-7 w-3.5 rounded-b-sm" style={{ background: `repeating-linear-gradient(180deg, ${c[1]} 0 5px, ${c[0]} 5px 10px)` }} />
+                    <span aria-hidden className="-mt-1 h-3 w-8 rounded-md bg-[#b9c4bd] ring-1 ring-[#8d9c93]" />
+                    <div style={{ rotate: `${[-1.2, 0.8, -0.5, 1.1][idx % 4]}deg` }} className={cx("-mt-1 flex w-full flex-1 flex-col overflow-hidden rounded-[18px] bg-card text-center ring-1 ring-line shadow-[0_18px_30px_-22px_rgba(20,50,30,.7)] transition-transform hover:rotate-0", !s.active && "opacity-75")}>
+                      <div className={cx("relative px-4 pt-5 pb-9", !s.active && "grayscale")} style={{ background: `linear-gradient(160deg, ${c[0]}, ${c[1]})` }}>
+                        <span aria-hidden className="absolute top-2 left-1/2 h-1.5 w-9 -translate-x-1/2 rounded-full bg-white/60" />
+                        <I aria-hidden size={70} strokeWidth={1.3} className="pointer-events-none absolute -bottom-4 -left-3 text-white/20" />
+                        <p className="font-mono text-[0.66rem] tracking-[0.24em] text-white/90">{ws.settings.name.toUpperCase()}</p>
+                        <span className="mt-1.5 inline-flex items-center gap-1 rounded-full bg-white/90 px-2.5 py-0.5 text-[0.72rem] font-bold" style={{ color: c[1] }}><I size={12} />{ROLE_LABEL[s.role]}</span>
                       </div>
-                      <p className="mt-2 flex flex-wrap items-baseline gap-x-2 gap-y-0.5"><span className={cx("font-display text-[1.2rem] leading-snug", !s.active && "text-ink-3")}>{s.name}</span>{self && <span className="rounded-full bg-forest-soft px-2 py-0.5 text-[0.7rem] font-bold text-forest">kamu</span>}</p>
-                      <p className="mt-1 text-[0.8125rem] leading-snug text-ink-3">{ROLE_DUTY[s.role]}</p>
-                      <div className="mt-2.5 mb-3 grid gap-1 text-[0.8125rem] text-ink-2">
-                        <span className="flex min-w-0 items-start gap-2"><span className="grid size-6 shrink-0 place-items-center rounded-lg" style={{ background: c[2], color: c[1] }}><Mail size={12} /></span><span className="min-w-0 pt-0.5 break-all" title={s.email}>{s.email || <i className="text-ink-3">belum ada email</i>}</span></span>
-                        {s.phone && <span className="flex items-center gap-2"><span className="grid size-6 shrink-0 place-items-center rounded-lg" style={{ background: c[2], color: c[1] }}><Phone size={12} /></span>{s.phone}</span>}
-                      </div>
-                      <div className="mt-auto flex flex-wrap items-center justify-between gap-2 border-t border-dashed border-line pt-2.5">
-                        {edit && !self ? (
-                          <label className="inline-flex cursor-pointer items-center gap-2 text-[0.8125rem] font-semibold">
-                            <input type="checkbox" className="peer sr-only" checked={s.active} onChange={(e) => toggle(s, e.target.checked)} aria-label={`Akun ${s.name} aktif`} />
-                            <span aria-hidden className="relative h-6 w-10 shrink-0 rounded-full bg-line-2 transition-colors peer-checked:bg-forest peer-focus-visible:ring-2 peer-focus-visible:ring-forest peer-focus-visible:ring-offset-2 after:absolute after:top-0.5 after:left-0.5 after:size-5 after:rounded-full after:bg-white after:shadow after:transition-transform peer-checked:after:translate-x-4" />
-                            <span className={s.active ? "text-ok" : "text-ink-3"}>{s.active ? "Aktif" : "Nonaktif"}</span>
-                          </label>
-                        ) : <Badge tone={s.active ? "good" : "neutral"} dot>{s.active ? "Aktif" : "Nonaktif"}</Badge>}
-                        <div className="flex items-center gap-0.5">
-                          {edit && <Button size="sm" variant="ghost" icon={<Pencil size={14} />} onClick={() => setDraft({ ...s })} aria-label={`Ubah ${s.name}`} title="Ubah">Ubah</Button>}
-                          {(edit || self) && <Button size="sm" variant="ghost" icon={<KeyRound size={14} />} onClick={() => setReset(s)} aria-label={self ? "Ganti kata sandi saya" : `Atur kata sandi ${s.name}`} title={self ? "Sandi saya" : "Atur sandi"}>Sandi</Button>}
-                          {edit && !self && <button type="button" onClick={() => setRemoving(s)} aria-label={`Hapus ${s.name} dari tim`} title="Hapus dari tim" className="grid size-9 place-items-center rounded-full text-ink-3 transition-colors hover:bg-bad-soft hover:text-bad"><Trash2 size={16} /></button>}
+                      <div className="flex flex-1 flex-col items-center px-4 pb-3">
+                        <span className={cx("relative z-10 -mt-8 rounded-full", !s.active && "grayscale")}><Avatar name={s.name} size={64} ring="var(--color-card)" /></span>
+                        <p className="mt-1.5 flex flex-wrap items-baseline justify-center gap-x-2"><span className={cx("font-display text-[1.2rem] leading-snug", !s.active && "text-ink-3")}>{s.name}</span>{self && <span className="rounded-full bg-forest-soft px-2 py-0.5 text-[0.7rem] font-bold text-forest">kamu</span>}</p>
+                        <p className="mt-0.5 text-[0.78rem] leading-snug text-ink-3">{ROLE_DUTY[s.role]}</p>
+                        <div className="mt-2 grid w-full gap-0.5 text-[0.78rem] text-ink-2">
+                          <span className="flex min-w-0 items-center justify-center gap-1.5"><Mail size={12} style={{ color: c[1] }} className="shrink-0" /><span className="truncate" title={s.email}>{s.email || <i className="text-ink-3">belum ada email</i>}</span></span>
+                          {s.phone && <span className="flex items-center justify-center gap-1.5"><Phone size={12} style={{ color: c[1] }} />{s.phone}</span>}
+                        </div>
+                        {/* strip kode staf */}
+                        <div aria-hidden className="mt-2.5 flex h-6 w-full items-end justify-center gap-[2px] opacity-70">
+                          {Array.from({ length: 26 }, (_, k) => <span key={k} className="bg-ink" style={{ width: (s.id.charCodeAt(k % s.id.length) + k) % 3 ? 1.5 : 3, height: "100%" }} />)}
+                        </div>
+                        <p className="font-mono text-[0.66rem] text-ink-3">sejak {dateShort(s.since)}</p>
+                        <div className="mt-2 flex w-full flex-wrap items-center justify-between gap-1.5 border-t border-dashed border-line pt-2">
+                          {edit && !self ? (
+                            <label className="inline-flex cursor-pointer items-center gap-2 text-[0.8125rem] font-semibold">
+                              <input type="checkbox" className="peer sr-only" checked={s.active} onChange={(e) => toggle(s, e.target.checked)} aria-label={`Akun ${s.name} aktif`} />
+                              <span aria-hidden className="relative h-6 w-10 shrink-0 rounded-full bg-line-2 transition-colors peer-checked:bg-forest peer-focus-visible:ring-2 peer-focus-visible:ring-forest peer-focus-visible:ring-offset-2 after:absolute after:top-0.5 after:left-0.5 after:size-5 after:rounded-full after:bg-white after:shadow after:transition-transform peer-checked:after:translate-x-4" />
+                              <span className={s.active ? "text-ok" : "text-ink-3"}>{s.active ? "Aktif" : "Nonaktif"}</span>
+                            </label>
+                          ) : <Badge tone={s.active ? "good" : "neutral"} dot>{s.active ? "Aktif" : "Nonaktif"}</Badge>}
+                          <div className="flex items-center">
+                            {edit && <button type="button" onClick={() => setDraft({ ...s })} aria-label={`Ubah ${s.name}`} title="Ubah" className="grid size-9 place-items-center rounded-full text-ink-2 hover:bg-paper-2 hover:text-ink"><Pencil size={15} /></button>}
+                            {(edit || self) && <button type="button" onClick={() => setReset(s)} aria-label={self ? "Ganti kata sandi saya" : `Atur kata sandi ${s.name}`} title={self ? "Sandi saya" : "Atur sandi"} className="grid size-9 place-items-center rounded-full text-ink-2 hover:bg-paper-2 hover:text-ink"><KeyRound size={15} /></button>}
+                            {edit && !self && <button type="button" onClick={() => setRemoving(s)} aria-label={`Hapus ${s.name} dari tim`} title="Hapus dari tim" className="grid size-9 place-items-center rounded-full text-ink-3 transition-colors hover:bg-bad-soft hover:text-bad"><Trash2 size={15} /></button>}
+                          </div>
                         </div>
                       </div>
                     </div>
@@ -129,6 +139,7 @@ export default function Team() {
                 );
               })}
             </ul>
+            </div>
           )}
         </div>
 
