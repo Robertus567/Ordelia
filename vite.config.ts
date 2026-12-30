@@ -5,7 +5,7 @@ import { devApi } from "./server/dev-api.ts";
 import { k3Css, k3Html } from "./src/ui/kedai3d.ts";
 
 /** Splash sebelum JavaScript termuat memakai kedai 3D (CSS) yang sama dengan layar muat React. */
-const bootKedai = () => ({ name: "od-boot-kedai", transformIndexHtml: (html: string) => html.replace("<!--K3-->", k3Html()).replace("/*K3CSS*/", k3Css) });
+const bootKedai = () => ({ name: "od-boot-kedai", transformIndexHtml: (html: string) => html.replace("<!--K3-->", k3Html()).replace("<!--K3CSS-->", `<style>${k3Css}</style>`) });
 
 export default defineConfig({
   plugins: [react(), tailwindcss(), devApi(), bootKedai()],

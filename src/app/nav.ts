@@ -23,7 +23,7 @@ export const TONE: Record<Area, [string, string, string]> = {
   loyalitas: ["#fbe7eb", "#ad4154", "#e4566e"],
   tim: ["#f2e8f7", "#7c4595", "#a35bc4"],
   website: ["#e8ebfa", "#4454a4", "#5a6fd8"],
-  pengaturan: ["#edefeb", "#5f6957", "#7d8a72"],
+  pengaturan: ["#dcf3f6", "#0b6f86", "#19a7b8"],
   notifikasi: ["#fcebe8", "#b25446", "#ea6f5c"],
 };
 
