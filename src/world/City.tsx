@@ -142,20 +142,30 @@ export function Building({ floors, name, base, night = false, xmas = false }: { 
         <mesh position={[0, n * STOREY + 1.3, -1.5]} rotation={[-Math.PI / 2, 0, 0]} scale={[25.4 / 1.732, 20.4, 2.4]} material={mat(roof, { rough: 0.6 })} castShadow><cylinderGeometry args={[1, 1, 1, 3]} /></mesh>
       </>}
       {!base && <mesh position={[0, 2.66, 8.34]}><planeGeometry args={[9, 0.5]} /><meshBasicMaterial map={sign} toneMapped={false} transparent /></mesh>}
-      {/* kanopi bergaris hijau-krem dengan tepi bergelombang */}
-      {Array.from({ length: 16 }).map((_, k) => <mesh key={k} position={[-7.5 + k + 0.5, 2.25, 9.15]} rotation={[0.42, 0, 0]} material={mat(k % 2 ? "#f7f1e3" : "#17a463", { rough: 0.85 })}><boxGeometry args={[1, 0.05, 2.1]} /></mesh>)}
-      {Array.from({ length: 16 }).map((_, k) => <mesh key={"s" + k} position={[-7.5 + k + 0.5, 1.82, 10.1]} rotation={[Math.PI / 2, 0, 0]} material={mat(k % 2 ? "#f7f1e3" : "#17a463", { rough: 0.85 })}><cylinderGeometry args={[0.5, 0.5, 0.05, 12, 1, false, 0, Math.PI]} /></mesh>)}
       {xmas && !base && <Wreath p={[0, 1.95, 8.35]} />}
-      {xmas && <XmasTree p={[-9.5, 0, 10.6]} s={1.1} night={night} />}
-      {[-9.8, 9.8].map((x) => <group key={x}><B p={[x, 0, 9.6]} s={[0.8, 0.55, 0.8]} c="#f49aa8" /><mesh position={[x, 1.1, 9.6]} material={mat("#5fb07a")}><sphereGeometry args={[0.6, 12, 10]} /></mesh></group>)}
-      {/* teras: meja bistro & kursi rotan */}
-      {[-5, -2.6, 2.6, 5].map((x) => <group key={x} position={[x, 0, 10.6]}>
-        <B p={[0, 0, 0]} s={[0.05, 0.72, 0.05]} c="#26302a" />
-        <mesh position={[0, 0.74, 0]} material={mat("#f3ecdf", { rough: 0.3 })}><cylinderGeometry args={[0.32, 0.32, 0.03, 20]} /></mesh>
-        {[-0.45, 0.45].map((dx) => <B key={dx} p={[dx, 0.42, 0]} s={[0.36, 0.04, 0.36]} c="#d8b07a" />)}
-      </group>)}
-      <B p={[0, -0.01, 9.6]} s={[24.4, 0.02, 3]} c={xmas ? "#eef2f7" : "#e9dcc3"} cast={false} />
-      <StringLights a={[-12.2, 3.2, 8.5]} b={[12.2, 3.2, 8.5]} n={30} sag={0.2} night={night} />
+      <Storefront night={night} xmas={xmas} />
+    </group>
+  );
+}
+
+/** Bagian luar depan gedung (kanopi, pot, teras, lampu untai). Dipakai gedung di kota dan juga tampil dari dalam
+    restoran saat mode jalan, supaya pemandangan dari jendela sama dengan kota saat perjalanan. */
+export function Storefront({ night = false, xmas = false }: { night?: boolean; xmas?: boolean }) {
+  return (
+    <group>
+        {/* kanopi bergaris hijau-krem dengan tepi bergelombang */}
+        {Array.from({ length: 16 }).map((_, k) => <mesh key={k} position={[-7.5 + k + 0.5, 2.25, 9.15]} rotation={[0.42, 0, 0]} material={mat(k % 2 ? "#f7f1e3" : "#17a463", { rough: 0.85 })}><boxGeometry args={[1, 0.05, 2.1]} /></mesh>)}
+        {Array.from({ length: 16 }).map((_, k) => <mesh key={"s" + k} position={[-7.5 + k + 0.5, 1.82, 10.1]} rotation={[Math.PI / 2, 0, 0]} material={mat(k % 2 ? "#f7f1e3" : "#17a463", { rough: 0.85 })}><cylinderGeometry args={[0.5, 0.5, 0.05, 12, 1, false, 0, Math.PI]} /></mesh>)}
+        {xmas && <XmasTree p={[-9.5, 0, 10.6]} s={1.1} night={night} />}
+        {[-9.8, 9.8].map((x) => <group key={x}><B p={[x, 0, 9.6]} s={[0.8, 0.55, 0.8]} c="#f49aa8" /><mesh position={[x, 1.1, 9.6]} material={mat("#5fb07a")}><sphereGeometry args={[0.6, 12, 10]} /></mesh></group>)}
+        {/* teras: meja bistro & kursi rotan */}
+        {[-5, -2.6, 2.6, 5].map((x) => <group key={x} position={[x, 0, 10.6]}>
+          <B p={[0, 0, 0]} s={[0.05, 0.72, 0.05]} c="#26302a" />
+          <mesh position={[0, 0.74, 0]} material={mat("#f3ecdf", { rough: 0.3 })}><cylinderGeometry args={[0.32, 0.32, 0.03, 20]} /></mesh>
+          {[-0.45, 0.45].map((dx) => <B key={dx} p={[dx, 0.42, 0]} s={[0.36, 0.04, 0.36]} c="#d8b07a" />)}
+        </group>)}
+        <B p={[0, -0.01, 9.6]} s={[24.4, 0.02, 3]} c={xmas ? "#eef2f7" : "#e9dcc3"} cast={false} />
+        <StringLights a={[-12.2, 3.2, 8.5]} b={[12.2, 3.2, 8.5]} n={30} sag={0.2} night={night} />
     </group>
   );
 }

@@ -7,11 +7,11 @@ import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment
 import type { WorkspaceState, Ingredient } from "../domain/types";
 import { mx, planFor, focusBox, colliders, spotAllowed, lockedFor, BACK, STOREY, W as HALF_W, H as BACK_H, TABLE_DOT, type FloorPlan, type PlacedTable, type Spot, type Box2, type CamPose } from "./layout";
 import { Resto } from "./Resto";
-import { City, Building, MARKET } from "./City";
+import { City, Building, Storefront, MARKET } from "./City";
 import { MarketInside, marketLayout, type MarketFocus } from "./MarketInside";
 import { useMood } from "./mood";
 import { Snow } from "./decor";
-import { ParisBackdrop, SkyDome } from "./paris";
+import { SkyDome } from "./paris";
 import { Chibi, lookFor, type ChibiHandle } from "./chibi";
 import { RIDE, Scooter, ridePath, ridePose } from "./ride";
 import { DPR_MAX, SHADOW_SIZE, SceneReady, ShadowPump, initialTier, type Tier } from "./gfx";
@@ -155,8 +155,18 @@ function Stage(p: WorldProps & { tier: Tier }) {
           <directionalLight position={[-12, 9, -6]} color={night ? "#8fa3ff" : "#cfe8ff"} intensity={tall ? 0.18 : 0.32} />
           <Resto ws={p.ws} plan={plan} viewer={p.viewer} onTable={p.onTable} quality={p.quality} pickTable={p.pickTable} openTable={p.openTable} pickAny={p.pickAny} liftOpen={p.liftOpen} night={night} xmas={xmas} tall={tall} />
           {!tall && <Plinth plan={plan} night={night} />}
-          {tall && <ParisBackdrop night={night} xmas={xmas} depth={plan.H + BACK_H} />}
-          {tall && xmas && <Snow count={hi ? 900 : 400} area={[60, 16, 18]} center={[0, 0, plan.H + 9]} />}
+          {/* mode jalan: kota yang sama persis dengan adegan perjalanan (gedung, jalan raya, mobil, pejalan kaki).
+              Gedung kota berdepan di z = 8; ruang makan bisa lebih dalam (plan.H), jadi kota digeser agar fasad pas
+              dengan kaca depan, dan diturunkan setinggi lantai saat berada di lantai atas. */}
+          {tall && <>
+            <SkyDome night={night} xmas={xmas} />
+            <hemisphereLight args={night ? ["#9fa0ff", "#2a1d2a", 0.35] : ["#eaf6ff", "#8a9a6c", 0.45]} />
+            <group position={[0, -(plan.level - 1) * STOREY, plan.H - 8]}>
+              <City floors={p.ws.floors.length} name={p.ws.settings.name} quality={p.quality} night={night} xmas={xmas} shadows={false} />
+              <Storefront night={night} xmas={xmas} />
+            </group>
+          </>}
+          {tall && xmas && <Snow count={hi ? 900 : 400} area={[80, 18, 30]} center={[0, 0, plan.H + 12]} />}
           <SpotHits plan={plan} viewer={p.viewer} onSpot={p.onSpot} />
           {tall && <Walker plan={plan} viewer={p.viewer} mode={walk} input={p.walkInput} onNear={p.onNear} xmas={xmas} paused={p.paused} />}
         </>
