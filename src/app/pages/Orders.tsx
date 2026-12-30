@@ -86,45 +86,49 @@ export default function Orders() {
     <div>
       <PageHead how={["Pesanan dari HP tamu menunggu di Perlu dicek. Terima, atau tolak dengan alasan yang jelas.", "Pesanan yang diterima langsung muncul di Dapur, dan statusnya ikut bergerak di sini.", "Hidangan yang batal tersimpan di tab Dibatalkan beserta alasannya."]} eyebrow="Melayani" title="Daftar pesanan" desc="Perjalanan setiap pesanan: dicek, dimasak, diantar, lunas. Pesanan dari HP tamu bertanda ikon ponsel."
         actions={edit && <Button icon={<Plus size={17} />} onClick={() => { setTarget(""); setNewOrder(true); }}>Pesanan baru</Button>} />
-      <div className="mb-4 flex flex-col gap-3 xl:flex-row xl:items-stretch">
-        <div role="tablist" aria-label="Tahap pesanan" className="grid flex-1 grid-cols-2 gap-2 lg:grid-cols-4">
-          {STAGES.map((st) => {
-            const n = st.v === "batal" ? cancels.length : groups[st.v].length;
-            const on = tab === st.v;
-            return (
-              <button key={st.v} type="button" role="tab" aria-selected={on} onClick={() => setTab(st.v)}
-                className={cx("flex items-center gap-3 rounded-[20px] p-3 text-left ring-1 transition-all", on ? "text-white shadow-[0_14px_28px_-16px_var(--c)] ring-transparent" : "bg-card ring-line hover:ring-line-2")}
-                style={{ ["--c" as any]: st.c[1], background: on ? `linear-gradient(135deg, ${st.c[0]}, ${st.c[1]})` : undefined }}>
-                <span className={cx("grid size-10 shrink-0 place-items-center rounded-2xl", on ? "bg-white/25" : "")} style={on ? undefined : { background: st.c[2], color: st.c[1] }}><st.I size={19} /></span>
-                <span className="min-w-0 flex-1"><span className={cx("block text-[0.8125rem] font-bold", on ? "text-white/90" : "text-ink-2")}>{st.label}</span><span className="block font-display text-[1.5rem] leading-none num">{n}</span></span>
-              </button>
-            );
-          })}
-        </div>
-        <label className="relative block md:w-72 md:self-end">
-          <span className="sr-only">Cari pesanan</span>
-          <Search size={17} className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-ink-3" />
-          <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Cari nomor, meja, nama, menu…" className="h-11 w-full rounded-full border border-line-2 bg-card pr-4 pl-9 text-[0.9rem] field-ring xl:h-full xl:min-h-[64px] xl:rounded-[20px]" />
-        </label>
-      </div>
-      {tab === "cek" && !!groups.cek.length && <p className="mb-3 rounded-md bg-brass-soft px-3 py-2 text-[0.875rem] text-[#6d4b14]">Pastikan pesanan tamu masuk akal (jumlah, meja, catatan) sebelum diteruskan ke dapur. Pengaturan ini bisa dimatikan di Pengaturan.</p>}
+      <div className="grid gap-5 lg:grid-cols-[230px_minmax(0,1fr)]">
+        {/* rel tahap: daftar tegak di layar lebar, deretan geser di HP */}
+        <aside className="lg:sticky lg:top-4 lg:self-start">
+          <div role="tablist" aria-label="Tahap pesanan" aria-orientation="vertical" className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1 lg:flex-col lg:overflow-visible">
+            {STAGES.map((st, k) => {
+              const n = st.v === "batal" ? cancels.length : groups[st.v].length;
+              const on = tab === st.v;
+              return (
+                <button key={st.v} type="button" role="tab" aria-selected={on} onClick={() => setTab(st.v)}
+                  className={cx("relative flex shrink-0 items-center gap-3 rounded-2xl py-2.5 pr-3 pl-2.5 text-left transition-colors", on ? "bg-card shadow-[0_10px_24px_-18px_rgba(15,90,60,.8)] ring-2" : "hover:bg-card/70")}
+                  style={on ? { ["--tw-ring-color" as any]: st.c[1] } : undefined}>
+                  <span className="relative grid size-10 shrink-0 place-items-center rounded-full text-white" style={{ background: `linear-gradient(135deg, ${st.c[0]}, ${st.c[1]})` }}><st.I size={18} /></span>
+                  {k < STAGES.length - 1 && <span aria-hidden className="absolute top-[52px] left-[29px] hidden h-4 w-[3px] rounded-full bg-paper-3 lg:block" />}
+                  <span className="min-w-0 flex-1 text-[0.9rem] font-extrabold whitespace-nowrap">{st.label}</span>
+                  <span className="rounded-lg px-2 py-0.5 font-mono text-[0.9rem] font-bold" style={{ background: st.c[2], color: st.c[1] }}>{n}</span>
+                </button>
+              );
+            })}
+          </div>
+          <label className="relative mt-3 block">
+            <span className="sr-only">Cari pesanan</span>
+            <Search size={16} className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-ink-3" />
+            <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Cari nomor, meja, menu…" className="h-11 w-full rounded-xl border border-line-2 bg-card pr-3 pl-9 text-[0.9rem] field-ring" />
+          </label>
+        </aside>
+        <div className="min-w-0">
+      {tab === "cek" && !!groups.cek.length && <p className="mb-3 rounded-xl bg-brass-soft px-3 py-2 text-[0.875rem] text-[#6d4b14]">Pastikan pesanan tamu masuk akal (jumlah, meja, catatan) sebelum diteruskan ke dapur. Pengaturan ini bisa dimatikan di Pengaturan.</p>}
       {tab === "batal" ? (cancelShown.length ? (
-        <ul className="grid grid-cols-[minmax(0,1fr)] gap-2">
+        <ul className="grid gap-2">
           {cancelShown.map((c) => {
             const b = bills.get(c.o.billId);
             const lost = c.items.reduce((a, i) => a + i.price * i.qty, 0);
             return (
               <li key={c.key}>
-                <button type="button" onClick={() => setOpenId(c.o.id)} className="flex w-full items-start gap-3 rounded-lg border border-line bg-card p-3.5 text-left transition-colors hover:border-ink-3">
-                  <span className="grid size-10 shrink-0 place-items-center rounded-md bg-bad-soft text-bad"><X size={18} /></span>
-                  <span className="min-w-0 flex-1">
-                    <span className="flex flex-wrap items-center gap-x-2"><span className="font-semibold">{c.items.map((i) => `${i.qty}× ${i.name}`).join(", ")}</span>
-                      {c.whole ? <Badge tone="bad">Pesanan ditolak</Badge> : <Badge tone="neutral">1 item dari {c.o.no}</Badge>}
+                <button type="button" onClick={() => setOpenId(c.o.id)} className="grid w-full grid-cols-[auto_minmax(0,1fr)_auto] items-start gap-3 rounded-xl border-l-4 border-[#e0566e] bg-card p-3.5 text-left ring-1 ring-line transition-shadow hover:shadow-md">
+                  <span className="rounded-md bg-[#fde3e8] px-2 py-1 font-mono text-[0.85rem] font-extrabold text-[#c23d5a]">{c.o.no}</span>
+                  <span className="min-w-0">
+                    <span className="flex flex-wrap items-center gap-x-2"><span className="font-bold line-through decoration-[#e0566e]/60">{c.items.map((i) => `${i.qty}× ${i.name}`).join(", ")}</span>
+                      {c.whole ? <Badge tone="bad">Pesanan ditolak</Badge> : <Badge tone="neutral">1 item</Badge>}
                       {c.wasted && <Badge tone="warn">Bahan terbuang</Badge>}</span>
-                    <span className="mt-0.5 block text-[0.875rem] text-ink-2">{b ? billPlace(ws, b) : "—"} · <span className="font-mono text-ink-3">{c.o.no}</span> · {time(c.at)}</span>
-                    <span className="mt-1 block text-[0.8125rem] text-bad">Alasan: {c.reason}</span>
+                    <span className="mt-0.5 block text-[0.85rem] text-ink-2">{b ? billPlace(ws, b) : "—"} · {time(c.at)} · <span className="text-bad">{c.reason}</span></span>
                   </span>
-                  <span className="hidden text-right md:block"><span className="block font-semibold text-ink-3 line-through num">{money(lost)}</span><span className="text-[0.75rem] text-ink-3">tidak ditagih</span></span>
+                  <span className="text-right"><span className="block font-semibold text-ink-3 line-through num">{money(lost)}</span><span className="text-[0.72rem] text-ink-3">tidak ditagih</span></span>
                 </button>
               </li>
             );
@@ -132,7 +136,7 @@ export default function Orders() {
         </ul>
       ) : <Empty title="Tidak ada pembatalan hari ini" desc={q ? "Coba kata kunci lain." : "Item yang dibatalkan dari meja mana pun akan tampil di sini beserta alasannya."} />)
       : shown.length ? (
-        <ul className="grid grid-cols-[minmax(0,1fr)] gap-3 xl:grid-cols-2">
+        <ul className="grid gap-3">
           {shown.map((o) => {
             const b = bills.get(o.billId);
             const live = o.items.filter((i) => i.status !== "void");
@@ -144,51 +148,57 @@ export default function Orders() {
               { label: "Diantar", done: live.length > 0 && served === live.length },
               { label: "Lunas", done: b?.status === "paid" },
             ];
+            const at = steps.filter((x) => x.done).length; // posisi token di jalur
             const guest = o.source === "guest";
             return (
-              <li key={o.id} className="flex">
-                <div className="flex w-full flex-col overflow-hidden rounded-[22px] bg-card ring-1 ring-line transition-shadow hover:shadow-[0_18px_40px_-28px_rgba(30,70,30,.55)]">
-                  <button type="button" onClick={() => setOpenId(o.id)} className="flex flex-1 flex-col gap-3 p-4 text-left">
-                    <span className="flex items-start gap-3">
-                      <span className={cx("grid size-11 shrink-0 place-items-center rounded-2xl", guest ? "bg-[#fde3e8] text-[#c4475c]" : "bg-[#dcf5e3] text-[#137a4b]")} title={guest ? "Dipesan tamu dari HP" : `Dicatat ${staffName(ws, o.createdBy)}`}>{guest ? <Smartphone size={19} /> : <User size={19} />}</span>
-                      <span className="min-w-0 flex-1">
-                        <span className="block truncate font-display text-[1.15rem] leading-tight">{b ? billPlace(ws, b) : "—"}</span>
-                        <span className="mt-0.5 block text-[0.8125rem] text-ink-3"><span className="font-mono">{o.no}</span> · {time(o.createdAt)} · {ago(o.createdAt)}{guest ? " · dari HP tamu" : ""}</span>
+              <li key={o.id} className="overflow-hidden rounded-2xl bg-card ring-1 ring-line transition-shadow hover:shadow-[0_18px_40px_-28px_rgba(30,70,30,.55)]">
+                <button type="button" onClick={() => setOpenId(o.id)} className="grid w-full gap-3 p-4 text-left md:grid-cols-[minmax(0,1fr)_minmax(0,300px)] md:items-center">
+                  <span className="flex min-w-0 items-start gap-3">
+                    <span className="grid shrink-0 justify-items-center gap-1">
+                      <span className="rounded-lg bg-[#1f3a2c] px-2 py-1 font-mono text-[0.9rem] font-extrabold text-[#ffffff] dark:bg-[#bfe8b3] dark:text-[#10241a]">{o.no}</span>
+                      <span className={cx("inline-flex items-center gap-1 text-[0.7rem] font-bold", guest ? "text-[#c23d5a]" : "text-[#0b8580]")} title={guest ? "Dipesan tamu dari HP" : `Dicatat ${staffName(ws, o.createdBy)}`}>{guest ? <Smartphone size={12} /> : <User size={12} />}{guest ? "HP tamu" : "Pelayan"}</span>
+                    </span>
+                    <span className="min-w-0 flex-1">
+                      <span className="flex items-baseline justify-between gap-2"><span className="truncate font-display text-[1.15rem] leading-tight">{b ? billPlace(ws, b) : "—"}</span><span className="shrink-0 font-bold num">{money(total)}</span></span>
+                      <span className="block text-[0.78rem] text-ink-3">{time(o.createdAt)} · {ago(o.createdAt)}</span>
+                      <span className="mt-1.5 block text-[0.85rem] leading-relaxed text-ink-2">
+                        {(o.status === "rejected" ? o.items : live).slice(0, 6).map((i, k) => <span key={i.id}>{k > 0 && <span className="text-ink-3"> · </span>}<span className={cx(i.status === "served" && "font-bold text-[#137a4b] dark:text-[#9fe08d]")}>{i.qty}× {i.name}{i.status === "served" && " ✓"}</span></span>)}
+                        {live.length > 6 && <span className="text-ink-3"> · +{live.length - 6} lagi</span>}
                       </span>
-                      <span className="shrink-0 rounded-full bg-paper-2 px-3 py-1 text-[0.875rem] font-bold num">{money(total)}</span>
+                      {o.rejectReason && <span className="block text-[0.8125rem] text-bad">Ditolak: {o.rejectReason}</span>}
+                      {o.status !== "rejected" && o.items.some((i) => i.status === "void") && <span className="mt-1 inline-flex w-fit items-center gap-1 rounded-md bg-bad-soft px-2 py-0.5 text-[0.72rem] font-bold text-bad"><X size={12} />{o.items.filter((i) => i.status === "void").length} item dibatalkan</span>}
                     </span>
-                    <span className="flex flex-wrap gap-1.5">
-                      {(o.status === "rejected" ? o.items : live).slice(0, 6).map((i) => <span key={i.id} className={cx("rounded-full px-2.5 py-1 text-[0.8125rem] font-semibold", i.status === "served" ? "bg-[#dcf5e3] text-[#137a4b]" : "bg-paper-2 text-ink-2")}>{i.qty}× {i.name}</span>)}
-                      {live.length > 6 && <span className="rounded-full bg-paper-2 px-2.5 py-1 text-[0.8125rem] text-ink-3">+{live.length - 6} lagi</span>}
-                    </span>
-                    {o.status !== "rejected" && (
-                      <span className="flex items-center" aria-label={`Tahap: ${steps.filter((x) => x.done).map((x) => x.label).join(", ") || "baru masuk"}`}>
+                  </span>
+                  {o.status !== "rejected" && (
+                    /* jalur pelacakan: garis putus-putus dengan token pesanan di stasiun terakhir yang dilalui */
+                    <span className="relative block px-2 pt-1 pb-6" aria-label={`Tahap: ${steps.filter((x) => x.done).map((x) => x.label).join(", ") || "baru masuk"}`}>
+                      <span aria-hidden className="absolute top-[13px] right-4 left-4 h-[3px] bg-[repeating-linear-gradient(90deg,#b9dcc4_0_6px,transparent_6px_11px)]" />
+                      <span aria-hidden className="absolute top-[13px] left-4 h-[3px] rounded-full bg-[#17a463] transition-[width] duration-500" style={{ width: `calc((100% - 2rem) * ${Math.max(0, at - 1) / 3})` }} />
+                      <span className="relative flex justify-between">
                         {steps.map((st, k) => (
-                          <span key={st.label} className={cx("flex items-center", k < steps.length - 1 && "flex-1")}>
-                            <span className="flex flex-col items-center gap-1">
-                              <span className={cx("grid size-6 place-items-center rounded-full text-white", st.done ? "bg-[linear-gradient(135deg,#5fcf4e,#17a463)]" : "bg-paper-3")}>{st.done && <Check size={13} strokeWidth={3} />}</span>
-                              <span className={cx("text-[0.72rem] font-semibold whitespace-nowrap", st.done ? "text-[#137a4b]" : "text-ink-3")}>{st.label}</span>
-                            </span>
-                            {k < steps.length - 1 && <span className={cx("mx-1 mb-5 h-[3px] flex-1 rounded-full", steps[k + 1].done ? "bg-[#5fcf4e]" : "bg-paper-3")} />}
+                          <span key={st.label} className="relative grid w-0 justify-items-center">
+                            <span className={cx("grid size-[22px] place-items-center rounded-md border-2", st.done ? "border-[#17a463] bg-[#17a463] text-white" : "border-[#b9dcc4] bg-card")}>{st.done && <Check size={12} strokeWidth={3} />}</span>
+                            {k === at - 1 && <span aria-hidden className="absolute -top-3.5 text-[0.9rem]">🛎️</span>}
+                            <span className={cx("absolute top-7 text-[0.7rem] font-bold whitespace-nowrap", st.done ? "text-[#137a4b] dark:text-[#9fe08d]" : "text-ink-3")}>{st.label}</span>
                           </span>
                         ))}
                       </span>
-                    )}
-                    {o.rejectReason && <span className="block text-[0.8125rem] text-bad">Ditolak: {o.rejectReason}</span>}
-                    {o.status !== "rejected" && o.items.some((i) => i.status === "void") && <span className="inline-flex w-fit items-center gap-1 rounded-full bg-bad-soft px-2 py-0.5 text-[0.75rem] font-semibold text-bad"><X size={12} />{o.items.filter((i) => i.status === "void").length} item dibatalkan</span>}
-                  </button>
-                  {tab === "cek" && edit && (
-                    <div className="flex flex-wrap justify-end gap-2 border-t border-line bg-paper/50 px-4 py-3">
-                      <Button size="sm" variant="danger" icon={<X size={15} />} onClick={() => setRejecting(o)}>Tolak</Button>
-                      <Button size="sm" icon={<Check size={15} />} onClick={() => act({ type: "order/confirm", orderId: o.id } as any)}>Teruskan ke dapur</Button>
-                    </div>
+                    </span>
                   )}
-                </div>
+                </button>
+                {tab === "cek" && edit && (
+                  <div className="flex flex-wrap justify-end gap-2 border-t border-dashed border-line-2 bg-[#fff8e1] px-4 py-2.5 dark:bg-[#2a2614]">
+                    <Button size="sm" variant="danger" icon={<X size={15} />} onClick={() => setRejecting(o)}>Tolak</Button>
+                    <Button size="sm" icon={<Check size={15} />} onClick={() => act({ type: "order/confirm", orderId: o.id } as any)}>Teruskan ke dapur</Button>
+                  </div>
+                )}
               </li>
             );
           })}
         </ul>
       ) : <Empty title={{ cek: "Tidak ada yang perlu dicek", jalan: "Tidak ada pesanan berjalan", selesai: "Belum ada yang selesai hari ini", batal: "Tidak ada pembatalan" }[tab]} desc={q ? "Coba kata kunci lain." : undefined} />}
+        </div>
+      </div>
 
       <Modal open={!!order} onClose={() => setOpenId(null)} side title={order ? `Pesanan ${order.no}` : ""} desc={order && bills.get(order.billId) ? `${billPlace(ws, bills.get(order.billId)!)} · ${time(order.createdAt)} · ${order.source === "guest" ? "dari HP tamu" : `dicatat ${staffName(ws, order.createdBy)}`}` : ""}>
         {order && (
