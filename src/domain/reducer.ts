@@ -4,8 +4,8 @@ import type {
   PayMethod, PurchaseLine, Role, Settings, Site, Staff, StockMove, Table, WorkspaceState, Floor,
 } from "./types.js";
 import {
-  availabilityAll, billTotals, ingredientState, openBillOfTable, payBlockers, tableLabel, billPlace, staffName,
-  linesCharge, linesSubtotal, billCost, heldBooking, bookingClash, bookingBlocked, BOOK_GRACE_MIN, discountCap, CASHIER_DISC_MAX_PCT,
+  availabilityAll, billTotals, billableLines, ingredientState, openBillOfTable, payBlockers, tableLabel, billPlace, staffName,
+  linesCharge, linesSubtotal, billCost, heldBooking, bookingClash, bookingBlocked, BOOK_GRACE_MIN, BOOK_HOLD_MIN, discountCap, CASHIER_DISC_MAX_PCT,
 } from "./logic.js";
 import type { Booking, Loyalty, LoyaltyConfig, Member, Perk, Promo, Reward } from "./types.js";
 import {
@@ -132,8 +132,8 @@ export function reduce(prev: WorkspaceState, a: Action): WorkspaceState {
   };
   const fin = (e: Omit<FinanceEntry, "id" | "at" | "by">) => s.finance.unshift({ id: nid(), at: a.at, by, ...e });
   const guestA = "guest" in a.actor ? a.actor : null;
-  /** tamu pemilik tagihan: lewat billId perangkat, atau akun pelanggan yang membuka kunjungan itu */
-  const ownsBill = (b: Bill) => !!guestA && (guestA.billId === b.id || (!!b.customerId && b.customerId === guestA.customerId));
+  /** tamu pemilik tagihan: hanya akun pelanggan yang membuka kunjungan itu (id tagihan dari perangkat tidak dipercaya) */
+  const ownsBill = (b: Bill) => !!guestA?.customerId && b.customerId === guestA.customerId;
   s.bookings = (prev.bookings || []).map((x) => ({ ...x }));
   const booking = (id: string) => s.bookings!.find((x) => x.id === id) || fail("Booking tidak ditemukan.");
 
@@ -178,7 +178,8 @@ export function reduce(prev: WorkspaceState, a: Action): WorkspaceState {
     return perk;
   };
   /** setelah tagihan lunas: voucher terpakai, poin & tingkat member diperbarui */
-  const settleLoyalty = (b: Bill, net: number) => {
+  const settleLoyalty = (b: Bill, net: number, subtotal: number) => {
+    if (subtotal <= 0) { releasePerks(b); b.perks = undefined; return 0; } // semua item batal: bukan kunjungan belanja
     for (const p of b.perks || []) if (p.kind === "voucher") {
       const v = L.vouchers.find((x) => x.id === p.id);
       if (v) { v.status = "used"; v.usedAt = a.at; v.billId = b.id; }
@@ -200,6 +201,18 @@ export function reduce(prev: WorkspaceState, a: Action): WorkspaceState {
     }
     return pts;
   };
+  /** potongan dibayar di muka: bila item dibatalkan sampai belanja di bawah syarat minimal, potongan gugur */
+  const recheckPrepaidPerks = (b: Bill) => {
+    if (!b.perks?.some((p) => p.orderId)) return;
+    const sub = billTotals(s, b).subtotal;
+    b.perks = b.perks.filter((p) => {
+      if (!p.orderId) return true;
+      const min = p.kind === "voucher" ? L.vouchers.find((v) => v.id === p.id)?.minSpend || 0 : L.promos.find((x) => x.id === p.id)?.minSpend || 0;
+      if (sub >= min) return true;
+      if (p.kind === "voucher") { const v = L.vouchers.find((x) => x.id === p.id); if (v && v.status === "held") { v.status = "ready"; v.billId = undefined; } }
+      return false;
+    });
+  };
   /** lepas voucher yang ditahan tagihan (tagihan dibatalkan) */
   const releasePerks = (b: Bill) => {
     for (const p of b.perks || []) if (p.kind === "voucher") {
@@ -215,7 +228,7 @@ export function reduce(prev: WorkspaceState, a: Action): WorkspaceState {
     for (const [mid, q] of Object.entries(want)) {
       const m = menu(mid) || fail("Ada menu yang sudah dihapus. Periksa keranjang lagi.");
       if (!m.active) fail(`${m.name} sedang tidak dijual.`);
-      if (q < 1 || q > 50) fail(`Jumlah ${m.name} harus 1 sampai 50.`);
+      if (!Number.isInteger(q) || q < 1 || q > 50) fail(`Jumlah ${m.name} harus 1 sampai 50.`);
       const p = avail[mid]?.portions ?? 0;
       if (p <= 0) fail(`${m.name} sedang habis. Hapus dari keranjang atau pilih menu lain.`);
       if (q > p) fail(`${m.name} hanya tersisa ${p} porsi. Kurangi jumlahnya.`);
@@ -254,6 +267,7 @@ export function reduce(prev: WorkspaceState, a: Action): WorkspaceState {
     /* ---------- Tagihan / meja ---------- */
     case "bill/open": {
       if (s.bills.some((b) => b.id === a.billId)) break; // aksi terkirim dua kali
+      if (!guestA) need(a.actor, ["owner", "deputy", "cashier", "waiter"], "membuka tagihan");
       if (a.service === "dinein") {
         if (!a.tableId) fail("Pilih meja dulu.");
         const t = s.tables.find((x) => x.id === a.tableId) || fail("Meja tidak ditemukan.");
@@ -268,8 +282,11 @@ export function reduce(prev: WorkspaceState, a: Action): WorkspaceState {
         }
         if (a.guests > t.seats + 2) fail(`Meja ${t.code} hanya muat ${t.seats} orang. Pilih meja yang lebih besar.`);
         t.needsCleaning = false;
-      } else if (!guestA) need(a.actor, ["owner", "deputy", "cashier", "waiter"], "membuat pesanan bungkus");
+      }
       if (guestA && !guestA.customerId) fail("Masuk atau daftar akun pelanggan dulu untuk memesan.");
+      // satu akun pelanggan hanya menempati satu meja sekaligus
+      if (guestA && a.service === "dinein" && s.bills.some((b) => b.customerId === guestA.customerId && b.type === "dinein" && !b.leftAt && (b.status === "open" || b.status === "requested"))) fail("Kamu masih punya kunjungan yang berjalan di meja lain. Selesaikan dulu sebelum pindah meja.");
+      if (!Number.isInteger(a.guests) || a.guests > 60) fail("Jumlah tamu tidak valid.");
       if (a.guests < 1) fail("Jumlah tamu minimal 1 orang.");
       s.counters.bill += 1;
       const no = `T-${String(s.counters.bill).padStart(4, "0")}`;
@@ -306,6 +323,7 @@ export function reduce(prev: WorkspaceState, a: Action): WorkspaceState {
       const b = bill(a.billId);
       if (guestA && !ownsBill(b)) fail("Ini bukan tagihanmu.");
       if (b.status !== "open") break;
+      if (!billableLines(s, b.id).length) fail("Belum ada pesanan untuk ditagih.");
       b.status = "requested";
       b.requestedAt = a.at;
       const t = billTotals(s, b);
@@ -320,6 +338,7 @@ export function reduce(prev: WorkspaceState, a: Action): WorkspaceState {
       if (b.status === "void") fail("Tagihan ini sudah dibatalkan.");
       const blockers = payBlockers(s, b);
       if (blockers.length) fail(blockers[0]);
+      recheckPrepaidPerks(b);
       // potongan yang dipasang di kasir/halaman tagihan dihitung ulang dari isi tagihan terakhir
       if (b.perks?.some((p) => !p.orderId)) {
         const sub0 = billTotals(s, b).subtotal;
@@ -343,8 +362,9 @@ export function reduce(prev: WorkspaceState, a: Action): WorkspaceState {
           return { ...p, amount: amt };
         });
       }
-      const t = billTotals(s, b, a.discount);
       if (!Number.isFinite(a.discount) || a.discount < 0) fail("Diskon tidak valid.");
+      if (!["cash", "qris", "debit", "transfer"].includes(a.method)) fail("Pilih cara bayar.");
+      const t = billTotals(s, b, a.discount);
       if (a.discount > t.subtotal - t.perk) fail("Diskon tidak boleh melebihi subtotal setelah potongan voucher/promo.");
       if (t.discount > discountCap(t.subtotal, isRole(a.actor, "owner", "deputy"))) fail(`Diskon di atas ${CASHIER_DISC_MAX_PCT}% (maks. ${money(discountCap(t.subtotal, false))}) hanya bisa diberikan pemilik atau wakil pemilik.`);
       if (a.method === "cash" && !Number.isFinite(a.received)) fail("Jumlah uang diterima tidak valid.");
@@ -354,7 +374,7 @@ export function reduce(prev: WorkspaceState, a: Action): WorkspaceState {
       const received = a.method === "cash" ? a.received : due;
       b.status = "paid";
       b.payment = { method: a.method, subtotal: t.subtotal, discount: t.discount, perk: t.perk || undefined, service: t.service, tax: t.tax, total: t.total, received, change: received - due, paidAt: a.at, cashierId: by, cost: billCost(s, b.id) };
-      const pts = settleLoyalty(b, t.subtotal - t.perk - t.discount);
+      const pts = settleLoyalty(b, t.subtotal - t.perk - t.discount, t.subtotal);
       if (pts) b.payment.points = pts;
       if (due > 0) fin({ type: "in", category: "Penjualan", amount: due, method: a.method, note: `${b.no} · ${billPlace(s, b)}${t.paid ? " (sisa setelah bayar di muka)" : ""}`, ref: b.id, auto: true });
       if (t.paid > t.total + 2) fin({ type: "out", category: "Penjualan", amount: t.paid - t.total, method: (b.prepayments?.[0]?.method || "qris"), note: `Pengembalian ke tamu ${b.no} (item dibatalkan setelah dibayar)`, ref: b.id, auto: true });
@@ -401,6 +421,7 @@ export function reduce(prev: WorkspaceState, a: Action): WorkspaceState {
       else need(a.actor, ["owner", "deputy", "cashier", "waiter"], "menandai tamu pulang");
       if (b.leftAt) break;
       if (b.status === "open" || b.status === "requested") {
+        recheckPrepaidPerks(b);
         const t = billTotals(s, b);
         // semua item yang dibayar di muka dibatalkan: tagihan boleh ditutup, uangnya dikembalikan penuh
         const blockers = payBlockers(s, b).filter((m) => !(t.paid > 0 && m === "Tagihan ini belum berisi pesanan."));
@@ -408,7 +429,7 @@ export function reduce(prev: WorkspaceState, a: Action): WorkspaceState {
         if (t.paid > 0 && t.due === 0 && !blockers.length) {
           b.status = "paid";
           b.payment = { method: b.prepayments![b.prepayments!.length - 1].method, subtotal: t.subtotal, discount: 0, perk: t.perk || undefined, service: t.service, tax: t.tax, total: t.total, received: t.paid, change: 0, paidAt: a.at, cashierId: by, cost: billCost(s, b.id) };
-          const pts = settleLoyalty(b, t.subtotal - t.perk);
+          const pts = settleLoyalty(b, t.subtotal - t.perk, t.subtotal);
           if (pts) b.payment.points = pts;
           if (t.refund) {
             fin({ type: "out", category: "Penjualan", amount: t.refund, method: b.payment.method, note: `Pengembalian ke tamu ${b.no} (item dibatalkan setelah dibayar)`, ref: b.id, auto: true });
@@ -431,6 +452,7 @@ export function reduce(prev: WorkspaceState, a: Action): WorkspaceState {
       if (s.orders.some((o) => o.id === a.orderId)) break;
       const b = bill(a.billId);
       if (guestA && !ownsBill(b)) fail("Ini bukan tagihanmu.");
+      if (!guestA) need(a.actor, ["owner", "deputy", "cashier", "waiter"], "mencatat pesanan");
       if (b.status === "paid" || b.status === "void" || b.leftAt) fail("Tagihan ini sudah ditutup. Mulai kunjungan baru untuk memesan lagi.");
       if (!a.lines.length) fail("Keranjang masih kosong.");
       checkLines(a.lines);
@@ -476,6 +498,10 @@ export function reduce(prev: WorkspaceState, a: Action): WorkspaceState {
       }
       const blocked = bookingBlocked(s, t.id, a.when, a.at);
       if (blocked) fail(blocked);
+      if (!Number.isInteger(a.party) || a.party > 60) fail("Jumlah tamu tidak valid.");
+      if (!["qris", "debit", "cash"].includes(a.pay)) fail("Pilih cara bayar.");
+      const mineClash = s.bookings!.find((x) => x.status === "booked" && x.customerId === guestA!.customerId && Math.abs(x.at - a.when) < BOOK_HOLD_MIN * 60000);
+      if (mineClash) fail(`Kamu sudah punya booking ${mineClash.no} pukul ${hhmm(mineClash.at)}. Batalkan dulu bila ingin pindah meja atau jam.`);
       if (a.lines.length) checkLines(a.lines);
       s.counters.booking = (s.counters.booking || 0) + 1;
       const no = `R-${String(s.counters.booking).padStart(3, "0")}`;
@@ -517,6 +543,7 @@ export function reduce(prev: WorkspaceState, a: Action): WorkspaceState {
       else need(a.actor, ["owner", "deputy", "cashier", "waiter"], "mendudukkan tamu booking");
       if (bk.status !== "booked") fail("Booking ini sudah tidak aktif.");
       if (a.at < bk.at - 60 * 60000) fail(`Booking ini untuk ${dayDate(bk.at)} pukul ${hhmm(bk.at)}. Check-in dibuka 1 jam sebelumnya.`);
+      if (a.at > bk.at + BOOK_GRACE_MIN * 60000) fail(`Booking ${bk.no} sudah lewat 30 menit dari jamnya, jadi mejanya sudah dilepas. Minta staf mencarikan meja kosong.`);
       const t = s.tables.find((x) => x.id === bk.tableId) || fail("Meja booking sudah dihapus. Minta staf memilihkan meja lain.");
       const other = openBillOfTable(s, t.id);
       if (other) fail(`Meja ${t.code} masih dipakai tamu sebelumnya. Minta pelayan merapikan meja dulu.`);
@@ -533,7 +560,7 @@ export function reduce(prev: WorkspaceState, a: Action): WorkspaceState {
       // pesanan booking dimasak sekarang; bahan yang sudah habis dilewati dan dikabarkan
       const avail = availabilityAll(s);
       const ok = bk.lines.filter((l) => { const m = menu(l.menuId); return m && m.active && (avail[l.menuId]?.portions ?? 0) >= l.qty; });
-      if (ok.length) placeOrder(a.orderId, b, ok, `Pesanan booking ${bk.no}`, true, bk.paid ? { method: bk.paid.method, amount: bk.paid.amount, at: bk.paid.at } : undefined);
+      if (ok.length) placeOrder(a.orderId, b, ok, `Pesanan booking ${bk.no}`, true, bk.paid ? { method: bk.paid.method, amount: linesCharge(s, ok).total, at: bk.paid.at } : undefined);
       const skipped = bk.lines.length - ok.length;
       notify("order-new", "info", ["waiter"], `Tamu booking datang: ${tableLabel(s, t.id)}`, `${bk.name} (${bk.party} orang), booking ${bk.no}.${ok.length ? " Pesanan di muka sudah masuk dapur." : ""}`, { link: "/app/meja" });
       notify("booking", "good", ["guest"], `Selamat datang, ${bk.name.split(" ")[0]}`, `${tableLabel(s, t.id)} siap.${ok.length ? " Pesananmu sudah masuk dapur." : " Silakan pilih menu dari HP."}${skipped ? ` ${skipped} menu sedang habis dan tidak ikut dimasak; staf akan menawarkan pengganti.` : ""}`, { billId: b.id, customerId: bk.customerId, link: "/tamu/pesanan" });
@@ -703,10 +730,11 @@ export function reduce(prev: WorkspaceState, a: Action): WorkspaceState {
       const m = menu(it.menuId);
       if (m) {
         // cek stok fisik sebelum memotong
-        for (const r of m.recipe) {
-          const g = ing(r.ingredientId);
-          const needQ = r.qty * it.qty;
-          if (g.stock < needQ) fail(`Stok ${g.name} tidak cukup: perlu ${qtyUnit(needQ, g.unit)}, ada ${qtyUnit(g.stock, g.unit)}. Belanja dulu atau batalkan item ini.`);
+        const needAll: Record<string, number> = {};
+        for (const r of m.recipe) needAll[r.ingredientId] = (needAll[r.ingredientId] || 0) + r.qty * it.qty;
+        for (const [gid, needQ] of Object.entries(needAll)) {
+          const g = ing(gid);
+          if (g.stock + 1e-9 < needQ) fail(`Stok ${g.name} tidak cukup: perlu ${qtyUnit(needQ, g.unit)}, ada ${qtyUnit(g.stock, g.unit)}. Belanja dulu atau batalkan item ini.`);
         }
         for (const r of m.recipe) move(ing(r.ingredientId), "usage", -r.qty * it.qty, `${it.qty}× ${it.name} · ${o.no}`, o.id);
       }
@@ -781,7 +809,9 @@ export function reduce(prev: WorkspaceState, a: Action): WorkspaceState {
     /* ---------- Denah: lantai & meja ---------- */
     case "floor/add": {
       need(a.actor, ["owner"], "menambah lantai");
-      if (a.tables < 0 || a.tables > 40) fail("Jumlah meja per lantai 0 sampai 40.");
+      if (!Number.isInteger(a.tables) || a.tables < 0 || a.tables > 40) fail("Jumlah meja per lantai 0 sampai 40.");
+      if (a.tables > 0 && (!Number.isInteger(a.seats) || a.seats < 1 || a.seats > 12)) fail("Kursi per meja 1 sampai 12.");
+      if (s.floors.length >= 30) fail("Maksimal 30 lantai.");
       const level = s.floors.length + 1;
       s.floors.push({ id: a.floorId, level, name: `Lantai ${level}` });
       addTables(s, a.floorId, a.tables, a.seats, a.id);
@@ -802,6 +832,9 @@ export function reduce(prev: WorkspaceState, a: Action): WorkspaceState {
       if (f.level !== s.floors.length) fail("Hapus lantai paling atas dulu supaya urutan lantai tetap rapi.");
       const busy = s.tables.filter((t) => t.floorId === f.id).find((t) => openBillOfTable(s, t.id));
       if (busy) fail(`Meja ${busy.code} di lantai ini masih ada tamu. Tutup tagihannya dulu.`);
+      const fIds = new Set(s.tables.filter((t) => t.floorId === f.id).map((t) => t.id));
+      const bkF = (s.bookings || []).find((x) => x.status === "booked" && fIds.has(x.tableId));
+      if (bkF) fail(`Lantai ini punya booking ${bkF.no} (${bkF.name}). Batalkan booking itu dulu.`);
       s.floors = s.floors.filter((x) => x.id !== f.id);
       s.tables = s.tables.filter((t) => t.floorId !== f.id);
       break;
@@ -809,7 +842,8 @@ export function reduce(prev: WorkspaceState, a: Action): WorkspaceState {
     case "table/add": {
       need(a.actor, ["owner", "deputy"], "menambah meja");
       if (!s.floors.some((f) => f.id === a.floorId)) fail("Lantai tidak ditemukan.");
-      if (a.seats < 1 || a.seats > 12) fail("Kursi per meja 1 sampai 12.");
+      if (!Number.isInteger(a.seats) || a.seats < 1 || a.seats > 12) fail("Kursi per meja 1 sampai 12.");
+      if (!Number.isInteger(a.count) || a.count < 1) fail("Jumlah meja minimal 1.");
       if (s.tables.filter((t) => t.floorId === a.floorId).length + a.count > 40) fail("Satu lantai maksimal 40 meja.");
       addTables(s, a.floorId, a.count, a.seats, a.id);
       break;
@@ -829,6 +863,8 @@ export function reduce(prev: WorkspaceState, a: Action): WorkspaceState {
       need(a.actor, ["owner", "deputy"], "menghapus meja");
       const t = s.tables.find((x) => x.id === a.tableId) || fail("Meja tidak ditemukan.");
       if (openBillOfTable(s, t.id)) fail(`Meja ${t.code} masih ada tamu.`);
+      const bkT = (s.bookings || []).find((x) => x.status === "booked" && x.tableId === t.id);
+      if (bkT) fail(`Meja ${t.code} punya booking ${bkT.no} (${bkT.name}). Batalkan atau pindahkan booking itu dulu.`);
       s.tables = s.tables.filter((x) => x.id !== t.id);
       break;
     }
@@ -838,7 +874,8 @@ export function reduce(prev: WorkspaceState, a: Action): WorkspaceState {
       need(a.actor, ["owner", "deputy"], "mengubah menu");
       const m = a.item;
       if (!m.name.trim()) fail("Nama menu wajib diisi.");
-      if (m.price < 500) fail("Harga minimal Rp 500.");
+      if (!Number.isFinite(m.price) || m.price < 500) fail("Harga minimal Rp 500.");
+      if (!Number.isFinite(m.prepMin) || m.prepMin < 1 || m.prepMin > 240) fail("Waktu masak 1–240 menit.");
       if (s.menu.some((x) => x.id !== m.id && x.name.trim().toLowerCase() === m.name.trim().toLowerCase())) fail(`Menu bernama "${m.name}" sudah ada.`);
       for (const r of m.recipe) {
         if (!s.ingredients.some((i) => i.id === r.ingredientId)) fail("Ada bahan resep yang sudah dihapus.");
@@ -873,9 +910,10 @@ export function reduce(prev: WorkspaceState, a: Action): WorkspaceState {
       if (!it.name.trim()) fail("Nama bahan wajib diisi.");
       if (!it.unit || !String(it.unit).trim()) fail("Pilih satuan bahan.");
       if (!it.category || !String(it.category).trim()) fail("Pilih kategori bahan.");
-      if (it.safeMin < 0) fail("Batas aman tidak boleh negatif.");
-      if (it.pack.size <= 0) fail("Isi kemasan harus lebih dari 0.");
-      if (it.pack.price < 0) fail("Harga kemasan tidak boleh negatif.");
+      if (!Number.isFinite(it.safeMin) || it.safeMin < 0) fail("Batas aman tidak boleh negatif.");
+      if (!Number.isFinite(it.stock) || it.stock < 0) fail("Stok awal tidak boleh negatif.");
+      if (!(it.pack.size > 0)) fail("Isi kemasan harus lebih dari 0.");
+      if (!(it.pack.price >= 0)) fail("Harga kemasan tidak boleh negatif.");
       if (s.ingredients.some((x) => x.id !== it.id && x.name.trim().toLowerCase() === it.name.trim().toLowerCase())) fail(`Bahan "${it.name}" sudah ada.`);
       const i = s.ingredients.findIndex((x) => x.id === it.id);
       if (i >= 0) {
@@ -904,7 +942,7 @@ export function reduce(prev: WorkspaceState, a: Action): WorkspaceState {
         if (a.qty > g.stock) fail(`Stok ${g.name} hanya ${qtyUnit(g.stock, g.unit)}.`);
         move(g, "waste", -a.qty, a.note.trim());
       } else {
-        if (a.qty < 0) fail("Hasil hitung tidak boleh negatif.");
+        if (!Number.isFinite(a.qty) || a.qty < 0) fail("Hasil hitung tidak boleh negatif.");
         const d = Math.round((a.qty - g.stock) * 100) / 100;
         if (d === 0) fail("Jumlahnya sama dengan stok tercatat.");
         move(g, "adjust", d, `Hitung ulang: ${a.note.trim()}`);
@@ -915,7 +953,7 @@ export function reduce(prev: WorkspaceState, a: Action): WorkspaceState {
       need(a.actor, ["owner", "deputy"], "mencatat belanja");
       const lines = a.lines.filter((l) => l.packs > 0);
       if (!lines.length) fail("Belum ada bahan di keranjang belanja.");
-      if (lines.some((l) => !Number.isFinite(l.packs) || !(l.packSize > 0) || !(l.packPrice >= 0) || !s.ingredients.some((i) => i.id === l.ingredientId))) fail("Data belanja tidak valid. Muat ulang halaman lalu coba lagi.");
+      if (lines.some((l) => !Number.isInteger(l.packs) || l.packs > 10000 || !(l.packSize > 0) || !(l.packPrice >= 0) || !s.ingredients.some((i) => i.id === l.ingredientId))) fail("Data belanja tidak valid. Muat ulang halaman lalu coba lagi.");
       s.counters.purchase += 1;
       const no = `B-${String(s.counters.purchase).padStart(4, "0")}`;
       let total = 0;
@@ -1008,6 +1046,12 @@ export function reduce(prev: WorkspaceState, a: Action): WorkspaceState {
       if (st.taxPct < 0 || st.taxPct > 25) fail("Pajak 0–25%.");
       if (st.servicePct < 0 || st.servicePct > 20) fail("Biaya layanan 0–20%.");
       if (st.whatsapp && !/^\+?\d{9,15}$/.test(st.whatsapp.replace(/[\s-]/g, ""))) fail("Nomor WhatsApp tidak valid. Contoh: 0812 3456 7890.");
+      if (!Number.isFinite(st.lateAfterMin) || st.lateAfterMin < 0 || st.lateAfterMin > 120) fail("Batas terlambat dapur 0–120 menit.");
+      for (const h of st.hours || []) {
+        if (h.closed) continue;
+        if (!/^\d{2}:\d{2}$/.test(h.open) || !/^\d{2}:\d{2}$/.test(h.close)) fail(`Jam buka hari ${h.day} belum lengkap.`);
+        if (h.close <= h.open) fail(`Jam tutup hari ${h.day} harus setelah jam buka (tanpa lewat tengah malam).`);
+      }
       s.settings = { ...st, name: st.name.trim(), units: s.settings.units, ingCategories: s.settings.ingCategories };
       break;
     }
@@ -1036,6 +1080,8 @@ export function reduce(prev: WorkspaceState, a: Action): WorkspaceState {
       break;
     }
     case "notice/read": {
+      const own = guestA ? (guestA.customerId ? "cust:" + guestA.customerId : "") : by;
+      if (!own || a.reader !== own) break;
       const ids = new Set(a.ids);
       s.notices = s.notices.map((x) => (ids.has(x.id) && !x.readBy.includes(a.reader) ? { ...x, readBy: [...x.readBy, a.reader] } : x));
       break;
@@ -1081,6 +1127,14 @@ export function reduce(prev: WorkspaceState, a: Action): WorkspaceState {
           const busy = t && openBillOfTable(s, t.id);
           notify("booking", busy ? "warn" : "info", ["owner", "deputy", "cashier", "waiter"], `Booking ${bk.no} datang ${hhmm(bk.at)}`, `${bk.name} (${bk.party} orang) di ${tableLabel(s, bk.tableId)}.${busy ? " Meja ini masih dipakai tamu lain, siapkan meja pengganti atau minta tamu sekarang segera selesai." : " Siapkan mejanya."}`, { link: "/app/meja" });
           notify("booking", "info", ["guest"], `Pengingat booking ${bk.no}`, `Mejamu siap pukul ${hhmm(bk.at)} di ${tableLabel(s, bk.tableId)}. Ketuk “Saya sudah sampai” saat tiba.`, { customerId: bk.customerId, link: "/tamu/booking" });
+        } else if (a.at > bk.at + BOOK_GRACE_MIN * 60000) {
+          bk.status = "noshow";
+          if (bk.paid && !bk.refunded) {
+            bk.refunded = bk.paid.amount;
+            fin({ type: "out", category: "Penjualan", amount: bk.paid.amount, method: bk.paid.method, note: `Pengembalian booking ${bk.no} (tamu tidak datang)`, ref: bk.id, auto: true });
+          }
+          notify("booking", "warn", ["owner", "deputy", "cashier", "waiter"], `Booking ${bk.no} hangus`, `${bk.name} tidak datang sampai ${hhmm(bk.at + BOOK_GRACE_MIN * 60000)}. ${tableLabel(s, bk.tableId)} dilepas.${bk.paid ? ` Uang ${money(bk.paid.amount)} dikembalikan.` : ""}`, { link: "/app/meja" });
+          notify("booking", "warn", ["guest"], `Booking ${bk.no} hangus`, `Kamu tidak datang sampai 30 menit setelah jam booking, jadi mejanya dilepas.${bk.paid ? ` Uang ${money(bk.paid.amount)} dikembalikan lewat ${PAY_LABEL[bk.paid.method]}.` : ""}`, { customerId: bk.customerId, link: "/tamu/booking" });
         } else if (!r.includes("late") && a.at >= bk.at + 15 * 60000) {
           bk.reminded = [...r, "late"];
           notify("booking", "warn", ["owner", "deputy", "cashier", "waiter"], `Tamu booking ${bk.no} belum datang`, `${bk.name} terlambat 15 menit. Hubungi ${bk.phone}. Meja ditahan sampai ${hhmm(bk.at + BOOK_GRACE_MIN * 60000)}.`, { link: "/app/meja" });

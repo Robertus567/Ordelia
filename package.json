@@ -7,7 +7,8 @@
     "dev": "vite",
     "build": "vite build",
     "typecheck": "tsc --noEmit -p .",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "uji": "tsx tests/logika.test.ts"
   },
   "dependencies": {
     "@fontsource-variable/bodoni-moda": "^5.3.1",
@@ -41,6 +42,7 @@
     "@vercel/node": "^41.0.2",
     "@vitejs/plugin-react": "^6.3.1",
     "tailwindcss": "^4.3.5",
+    "tsx": "^4.23.18",
     "typescript": "^7.0.2",
     "vite": "^8.4.4"
   }

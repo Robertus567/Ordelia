@@ -53,10 +53,11 @@ export function guestState(s: WorkspaceState, customerId?: string, billId?: stri
     purchases: [],
     moves: [],
     siteDraft: undefined,
-    bills: s.bills.map((b) => (mine(b) ? b : { ...b, guestName: "", customerId: undefined, payment: b.payment ? { ...b.payment, cost: undefined, cashierId: "" } : undefined, perks: undefined })),
+    bills: s.bills.map((b) => (mine(b) ? b : { ...b, guestName: "", customerId: undefined, payment: undefined, prepayments: undefined, perks: undefined, voidReason: undefined })),
     orders: s.orders.map((o) => (o.billId && s.bills.some((b) => b.id === o.billId && mine(b)) ? o : { ...o, note: "", createdBy: o.source === "guest" ? "guest" : "" })),
     bookings: (s.bookings || []).map((b) => (customerId && b.customerId === customerId ? b : { ...b, customerId: "", name: "", phone: "", email: "", note: "", lines: [], paid: undefined })),
-    notices: s.notices.filter((n) => n.to.includes("guest") && (!n.customerId || n.customerId === customerId)),
+    // kabar tamu hanya milik sendiri: lewat akun pelanggan, atau lewat tagihan miliknya
+    notices: s.notices.filter((n) => n.to.includes("guest") && (n.customerId ? n.customerId === customerId : !!n.billId && s.bills.some((b) => b.id === n.billId && mine(b)))),
     loyalty: L ? { ...L, members: L.members.filter((m) => m.customerId === customerId), vouchers: L.vouchers.filter((v) => v.customerId === customerId) } : L,
   };
 }

@@ -4,7 +4,7 @@ import { useWs, act, useMe } from "../../store/ws";
 import type { FinanceCategory, PayMethod } from "../../domain/types";
 import { canEdit } from "../../domain/roles";
 import { PAY_LABEL } from "../../domain/reducer";
-import { staffName, salesNet, cogs, uncostedSales } from "../../domain/logic";
+import { staffName, salesNet, cogs, uncostedSales, taxCollected } from "../../domain/logic";
 import { Button, Field, Input, Modal, PageHead, Segmented, Select, Empty } from "../../ui/kit";
 import { Bars, SERIES } from "../../ui/Bars";
 import { DAY, cx, dateShort, money, startOfDay, time, uid } from "../../lib/format";
@@ -32,7 +32,9 @@ export default function Finance() {
   // penjualan manual tanpa data modal tidak ikut laba kotor, supaya margin tidak tampak 100%
   const manual = Math.min(uncostedSales(ws, from, today + DAY), Math.max(0, sales));
   const costed = sales - manual;
-  const gross = costed - hpp;
+  // pajak PB1 disetor ke pemerintah, jadi tidak dihitung sebagai laba
+  const tax = Math.min(taxCollected(ws, from, today + DAY), Math.max(0, costed));
+  const gross = costed - tax - hpp;
   const cash = inSum - outSum;
   // potongan program pelanggan setia (voucher tukar poin & promo) pada tagihan lunas di periode ini
   const perkSum = useMemo(() => {
@@ -102,7 +104,7 @@ export default function Finance() {
   }, [ledger, sh]);
   const methodTotal = Object.values(byMethod).reduce((a, b) => a + b, 0);
   const rangeLabel = period === "today" ? dayLabel(today, today) : `${dateShort(from)} – ${dateShort(today)}`;
-  const margin = costed > 0 ? Math.round((gross / costed) * 100) : null;
+  const margin = costed - tax > 0 ? Math.round((gross / (costed - tax)) * 100) : null;
 
   return (
     <div>
@@ -143,7 +145,7 @@ export default function Finance() {
                 <tbody>
                   <Line label="Uang masuk" icon={TrendingUp} tone="#0b8580" value={money(inSum)} sub={`Penjualan bersih ${money(sales)}${inSum - sales > 0 ? ` · lainnya ${money(inSum - sales)}` : ""}`} />
                   <Line label="Uang keluar" icon={TrendingDown} tone="#e0566e" value={`− ${money(outSum)}`} sub={outSum ? `Terbesar: ${byCat[0]?.[0] || "-"}` : "Belum ada pengeluaran"} />
-                  <Line label="Laba kotor" icon={Scale} tone="#d98a12" value={`${gross < 0 ? "−" : ""}${money(Math.abs(gross))}`} bad={gross < 0} sub={costed > 0 ? `Penjualan ${money(costed)} − modal bahan ${money(hpp)}${margin != null ? ` · margin ${margin}%` : ""}` : "Belum ada penjualan dari kasir"} note={manual > 0 ? `${money(manual)} penjualan manual tidak dihitung (modal tidak diketahui)` : undefined} />
+                  <Line label="Laba kotor" icon={Scale} tone="#d98a12" value={`${gross < 0 ? "−" : ""}${money(Math.abs(gross))}`} bad={gross < 0} sub={costed > 0 ? `Penjualan ${money(costed)}${tax ? ` − pajak ${money(tax)}` : ""} − modal bahan ${money(hpp)}${margin != null ? ` · margin ${margin}%` : ""}` : "Belum ada penjualan dari kasir"} note={manual > 0 ? `${money(manual)} penjualan manual tidak dihitung (modal tidak diketahui)` : undefined} />
                   <Line label="Potongan pelanggan setia" icon={HeartHandshake} tone="#c23d5a" value={money(perkSum.v + perkSum.p)} sub={`${perkSum.n} tagihan · voucher tukar poin ${money(perkSum.v)} · promo ${money(perkSum.p)}. Sudah dipotong dari uang masuk.`} />
                 </tbody>
               </table>

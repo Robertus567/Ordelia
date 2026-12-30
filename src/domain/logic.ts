@@ -336,6 +336,13 @@ export function uncostedSales(s: WorkspaceState, from: number, to: number) {
   return v;
 }
 
+/** Pajak (PB1) yang ikut terbayar di tagihan lunas dalam periode: uang titipan pemerintah, bukan pendapatan. */
+export function taxCollected(s: Pick<WorkspaceState, "bills">, from: number, to: number) {
+  let v = 0;
+  for (const b of s.bills) if (b.status === "paid" && b.payment && b.payment.paidAt >= from && b.payment.paidAt < to) v += b.payment.tax || 0;
+  return v;
+}
+
 export function cogs(s: WorkspaceState, from: number, to: number) {
   let c = 0;
   for (const b of s.bills) if (b.status === "paid" && b.payment && b.payment.paidAt >= from && b.payment.paidAt < to) c += b.payment.cost ?? billCost(s, b.id);

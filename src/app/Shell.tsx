@@ -191,7 +191,7 @@ export function Shell() {
         return (it.status === "cooking" && !it.lateFlag && it.at.cooking && m && now - it.at.cooking > (m.prepMin + s.settings.lateAfterMin) * 60000) ||
           (it.status === "ready" && !it.waitFlag && it.at.ready && now - it.at.ready > 4 * 60000);
       }));
-      const bk = (s.bookings || []).some((b) => b.status === "booked" && ((!(b.reminded || []).includes("soon") && now >= b.at - 3600e3 && now < b.at) || (!(b.reminded || []).includes("late") && now >= b.at + 15 * 60000)));
+      const bk = (s.bookings || []).some((b) => b.status === "booked" && ((!(b.reminded || []).includes("soon") && now >= b.at - 3600e3 && now < b.at) || (!(b.reminded || []).includes("late") && now >= b.at + 15 * 60000) || now > b.at + 30 * 60000));
       const vc = (s.loyalty?.vouchers || []).some((v) => v.status === "ready" && (v.expiresAt <= now || (!v.warned && v.expiresAt - now < 3 * 864e5)));
       if (due || bk || vc) act({ type: "tick" } as any, { silent: true });
     }, 30000);
