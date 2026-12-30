@@ -17,10 +17,10 @@ export const KIND_GROUP: Record<NoticeKind, NoticeGroup> = {
   purchase: "uang", expense: "uang", income: "uang",
   staff: "lain", site: "lain", floor: "lain", booking: "pesanan", loyalty: "setia",
 };
-const ICON: Record<NoticeGroup, LucideIcon> = { pesanan: ReceiptText, dapur: CookingPot, stok: Boxes, uang: PiggyBank, setia: HeartHandshake, lain: UsersRound };
+export const ICON: Record<NoticeGroup, LucideIcon> = { pesanan: ReceiptText, dapur: CookingPot, stok: Boxes, uang: PiggyBank, setia: HeartHandshake, lain: UsersRound };
 /** warna lembut per kelompok kabar: [latar, ikon] */
-const GROUP_TINT: Record<NoticeGroup, [string, string]> = { pesanan: ["#e1eff8", "#346aa8"], dapur: ["#fde3e1", "#c4475c"], stok: ["#e1ecea", "#2f6660"], uang: ["#e6e8f0", "#3e4a77"], setia: ["#fde3e1", "#c4475c"], lain: ["#ece6ef", "#5e4a70"] };
-const KIND_ICON: Partial<Record<NoticeKind, LucideIcon>> = { "table-dirty": ConciergeBell, site: PanelsTopLeft, "item-late": AlertTriangle };
+export const GROUP_TINT: Record<NoticeGroup, [string, string]> = { pesanan: ["#e1eefb", "#2f78c8"], dapur: ["#fff0dd", "#d86f1f"], stok: ["#dcf5e3", "#17a463"], uang: ["#fff3cf", "#b8820f"], setia: ["#fde8ec", "#d84a64"], lain: ["#dff5f1", "#0b8580"] };
+export const KIND_ICON: Partial<Record<NoticeKind, LucideIcon>> = { "table-dirty": ConciergeBell, site: PanelsTopLeft, "item-late": AlertTriangle };
 
 export type Viewer = { role?: any; billId?: string; billIds?: string[]; customerId?: string; reader: string };
 export function useMyNotices(viewer: Viewer) {
@@ -44,7 +44,7 @@ export function useNoticeToasts(viewer: Viewer, base = "/app") {
   }, [list]);
 }
 
-const TONE_DOT = { info: "bg-sky", good: "bg-ok", warn: "bg-warn", bad: "bg-bad" };
+export const TONE_DOT = { info: "bg-sky", good: "bg-ok", warn: "bg-warn", bad: "bg-bad" };
 
 export function NoticeList({ list, reader, onPick, compact }: { list: Notice[]; reader: string; onPick?: (n: Notice) => void; compact?: boolean }) {
   const [tab, setTab] = useState<"semua" | "belum" | Exclude<NoticeGroup, "lain">>("semua");
