@@ -9,6 +9,7 @@ import { cx, minutesSince, money, uid } from "../../lib/format";
 import { useNow } from "../useNow";
 import { TableSheet } from "../parts/TableSheet";
 import { countItems } from "../parts/order";
+import { planFor } from "../../world/layout";
 
 export const TABLE_STYLE: Record<TableState, { tile: string; dot: string }> = {
   free: { tile: "border-line bg-card hover:border-forest", dot: "bg-line-2" },
@@ -34,13 +35,13 @@ function TableToken({ code, seats, guests, st }: { code: string; seats: number; 
   const [fill, line, ink] = TOKEN[st];
   const n = Math.max(2, Math.min(10, seats));
   return (
-    <span className="relative mx-auto grid size-[104px] place-items-center" aria-hidden>
+    <span className="relative mx-auto grid size-[86px] place-items-center" aria-hidden>
       {Array.from({ length: n }).map((_, i) => {
         const a = (i / n) * Math.PI * 2 - Math.PI / 2;
-        return <span key={i} className="absolute size-3.5 rounded-full ring-2 ring-card" style={{ left: 52 + Math.cos(a) * 45 - 7, top: 52 + Math.sin(a) * 45 - 7, background: i < guests ? line : "#e3e8d6" }} />;
+        return <span key={i} className="absolute h-3 w-4 rounded-[4px] shadow-sm" style={{ left: 43 + Math.cos(a) * 36 - 8, top: 43 + Math.sin(a) * 36 - 6, transform: `rotate(${a + Math.PI / 2}rad)`, background: i < guests ? line : "#cdbb98" }} />;
       })}
-      <span className={cx("grid size-[68px] place-items-center rounded-full", st === "dirty" && "border-dashed")} style={{ background: fill, border: `3px solid ${line}`, color: ink }}>
-        <span className="font-display text-[1.45rem] leading-none">{code}</span>
+      <span className={cx("grid size-[54px] place-items-center rounded-2xl shadow-[0_6px_0_rgba(0,0,0,.12)]", st === "dirty" && "border-dashed")} style={{ background: fill, border: `3px solid ${line}`, color: ink }}>
+        <span className="font-display text-[1.2rem] leading-none">{code}</span>
       </span>
     </span>
   );
@@ -60,6 +61,13 @@ export default function Tables() {
     return { f, used: ts.filter((t) => tableState(ws, t) !== "free").length, total: ts.length };
   });
   const tables = ws.tables.filter((t) => t.floorId === floor);
+  const curFloor = ws.floors.find((f) => f.id === floor);
+  const placed = useMemo(() => (curFloor ? planFor(curFloor, tables).tables : []), [curFloor, tables]);
+  const box = useMemo(() => {
+    if (!placed.length) return { x0: 0, x1: 1, z0: 0, z1: 1 };
+    const xs = placed.map((p) => p.x), zs = placed.map((p) => p.z), m = 1.9;
+    return { x0: Math.min(...xs) - m, x1: Math.max(...xs) + m, z0: Math.min(...zs) - m, z1: Math.max(...zs) + m };
+  }, [placed]);
 
   return (
     <div>
@@ -76,33 +84,38 @@ export default function Tables() {
         {(Object.keys(TABLE_STATE_LABEL) as TableState[]).map((k) => <li key={k} className="flex items-center gap-1.5 rounded-full bg-card px-2.5 py-1 ring-1 ring-line"><span className="size-3 rounded-full" style={{ background: TOKEN[k][0], border: `2px solid ${TOKEN[k][1]}` }} />{TABLE_STATE_LABEL[k]}</li>)}
       </ul>
       {tables.length ? (
-        <ul className="grid grid-cols-2 gap-3 rounded-[28px] bg-[linear-gradient(135deg,#f7f1e3,#eef7e8)] p-3 ring-1 ring-line sm:grid-cols-3 md:p-4 lg:grid-cols-4 dark:bg-none">
-          {tables.map((t) => {
-            const st = tableState(ws, t);
-            const bill = openBillOfTable(ws, t.id);
-            const stage = bill ? billStage(ws, bill) : null;
-            const hasReady = bill && ready.some((r) => r.bill.id === bill.id);
-            return (
-              <li key={t.id}>
-                <button type="button" onClick={() => setOpenId(t.id)} aria-label={`Meja ${t.code}, ${TABLE_STATE_LABEL[st]}`} className="flex h-full w-full flex-col items-center rounded-[22px] bg-card/85 px-2.5 pt-3 pb-3 text-center ring-1 ring-line transition-all hover:-translate-y-0.5 hover:shadow-[0_16px_30px_-22px_rgba(30,70,30,.7)]">
-                  <TableToken code={t.code} seats={t.seats} guests={bill ? bill.guests : 0} st={st} />
-                  <span className="mt-1 flex w-full min-w-0 flex-col items-center">
-                    {bill ? (<>
-                      <span className="block max-w-full truncate text-[0.875rem] font-bold">{bill.guestName || "Tamu"}</span>
-                      <span className={cx("flex max-w-full items-center gap-1 truncate text-[0.75rem]", hasReady ? "font-semibold text-forest" : stage === "requested" ? "font-semibold text-warn" : "text-ink-2")}>
-                        {hasReady ? <HandPlatter size={12} /> : stage === "requested" ? <Receipt size={12} /> : null}{hasReady ? "Antar sekarang" : BILL_STAGE_LABEL[stage!]}
+        /* denah lantai: posisi meja sama dengan ruang 3D */
+        <div className="relative overflow-x-auto rounded-[28px] ring-1 ring-line">
+          <div className="od-floor relative min-w-[640px]" style={{ aspectRatio: `${Math.max(1.1, (box.x1 - box.x0) / Math.max(1, box.z1 - box.z0))}` }}>
+            <span aria-hidden className="absolute inset-x-[8%] top-0 h-3 rounded-b-xl bg-[#c9b48a]/60" />
+            <span aria-hidden className="absolute bottom-0 left-1/2 h-2.5 w-24 -translate-x-1/2 rounded-t-lg bg-[#17a463]/70" title="Pintu masuk" />
+            <ul>
+              {placed.map((pt) => {
+                const t = pt.table;
+                const st = tableState(ws, t);
+                const bill = openBillOfTable(ws, t.id);
+                const stage = bill ? billStage(ws, bill) : null;
+                const hasReady = bill && ready.some((r) => r.bill.id === bill.id);
+                const left = 9 + ((pt.x - box.x0) / (box.x1 - box.x0)) * 82, top = 12 + ((pt.z - box.z0) / (box.z1 - box.z0)) * 74;
+                return (
+                  <li key={t.id} className="absolute -translate-x-1/2 -translate-y-1/2" style={{ left: `${left}%`, top: `${top}%` }}>
+                    <button type="button" onClick={() => setOpenId(t.id)} aria-label={`Meja ${t.code}, ${TABLE_STATE_LABEL[st]}`} className="group grid justify-items-center">
+                      <span className="transition-transform duration-300 group-hover:-translate-y-1 group-hover:scale-105"><TableToken code={t.code} seats={t.seats} guests={bill ? bill.guests : 0} st={st} /></span>
+                      <span className={cx("-mt-2 max-w-[132px] rounded-lg bg-card/95 px-2 py-1 text-center shadow-[0_6px_14px_-8px_rgba(0,0,0,.35)] ring-1 ring-line", hasReady && "ring-2 ring-[#17a463]", stage === "requested" && "ring-2 ring-[#e0951f]")}>
+                        {bill ? (<>
+                          <span className="block truncate text-[0.78rem] font-extrabold">{bill.guestName || "Tamu"} · {bill.guests}/{t.seats}</span>
+                          <span className={cx("flex items-center justify-center gap-1 truncate text-[0.7rem]", hasReady ? "font-bold text-forest" : stage === "requested" ? "font-bold text-warn" : "text-ink-3")}>{hasReady ? <HandPlatter size={11} /> : stage === "requested" ? <Receipt size={11} /> : null}{hasReady ? "Antar sekarang" : BILL_STAGE_LABEL[stage!]} · {minutesSince(bill.openedAt, now)}′</span>
+                        </>) : st === "reserved" ? <ReservedNote tableId={t.id} now={now} />
+                        : st === "dirty" ? <span className="flex items-center gap-1 text-[0.72rem] font-bold text-ink-2"><Sparkles size={11} />Bersihkan</span>
+                        : <span className="flex items-center gap-1 text-[0.72rem] text-ink-3"><Users size={11} />{t.seats} kursi</span>}
                       </span>
-                      <span className="block text-[0.72rem] text-ink-3 num">{bill.guests}/{t.seats} orang · {countItems(ws, bill.id)} item · {minutesSince(bill.openedAt, now)}′</span>
-                    </>) : st === "reserved" ? <ReservedNote tableId={t.id} now={now} />
-                    : st === "dirty" ? (
-                      <span className="flex items-center gap-1 text-[0.8125rem] font-semibold text-ink-2"><Sparkles size={13} />Perlu dibersihkan</span>
-                    ) : <span className="flex items-center gap-1 text-[0.8125rem] text-ink-3"><Users size={13} />Kosong · {t.seats} kursi</span>}
-                  </span>
-                </button>
-              </li>
-            );
-          })}
-        </ul>
+                    </button>
+                  </li>
+                );
+              })}
+            </ul>
+          </div>
+        </div>
       ) : <Empty title="Belum ada meja di lantai ini" desc="Pemilik bisa menambah meja di Pengaturan → Lantai & meja." />}
       </div>
       <aside className="grid min-w-0 gap-4 xl:order-2 xl:sticky xl:top-24">

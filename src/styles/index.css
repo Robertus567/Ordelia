@@ -368,3 +368,7 @@ html.dark .page-banner {
 
 /* Tiket dapur: tepi bawah bergerigi seperti sobekan kertas. */
 .od-ticket { -webkit-mask: linear-gradient(#000 0 0) top / 100% calc(100% - 10px) no-repeat, conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) bottom / 16px 10px repeat-x; mask: linear-gradient(#000 0 0) top / 100% calc(100% - 10px) no-repeat, conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) bottom / 16px 10px repeat-x; }
+
+/* Denah meja: lantai kayu tulang ikan yang lembut. */
+.od-floor { background-color: #f6ecd8; background-image: repeating-linear-gradient(45deg, rgba(160, 120, 70, .09) 0 14px, transparent 14px 28px), repeating-linear-gradient(-45deg, rgba(160, 120, 70, .07) 0 14px, transparent 14px 28px); min-height: 360px; }
+.dark .od-floor { background-color: #2a2519; }
