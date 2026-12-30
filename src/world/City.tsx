@@ -17,7 +17,10 @@ const ROAD_Z = 16, ROAD2_Z = -60, ROAD_X = 44;
 
 function rng(seed: number) { return () => ((seed = (seed * 16807) % 2147483647) - 1) / 2147483646; }
 
-export function City({ quality, night = false, xmas = false, shadows = false }: { floors: number; name: string; quality: "low" | "high"; night?: boolean; xmas?: boolean; shadows?: boolean }) {
+export function City({ quality, night = false, xmas = false, shadows = false, lite = false }: { floors: number; name: string; quality: "low" | "high"; night?: boolean; xmas?: boolean; shadows?: boolean; lite?: boolean }) {
+  // lite: pemandangan dari jendela restoran (mode jalan). Gedung versi ringan, tanpa supermarket di kejauhan
+  // (tak terlihat dari jendela), mobil & pejalan kaki lebih sedikit.
+  if (lite) quality = "low";
   const lamps = useMemo(() => { const o: [number, number][] = []; for (let x = -260; x <= 260; x += 18) { o.push([x + 3, ROAD_Z - 4.6], [x + 12, ROAD_Z + 4.6]); if (Math.abs(x + 6 - MARKET.x) > 16) o.push([x + 6, ROAD2_Z + 4.6]); } for (let z = -260; z <= 120; z += 18) o.push([ROAD_X - 4.6, z]); return o.filter(([x, z]) => !(Math.abs(x - ROAD_X) < 11 && (Math.abs(z - ROAD_Z) < 11 || Math.abs(z - ROAD2_Z) < 11))); }, []);
   return (
     <group>
@@ -26,9 +29,9 @@ export function City({ quality, night = false, xmas = false, shadows = false }: 
       <Blocks quality={quality} night={night} xmas={xmas} shadows={shadows} />
       <Trees xmas={xmas} shadows={shadows} />
       <StreetLamps pts={lamps} night={night} />
-      <Cars count={quality === "high" ? 26 : 14} night={night} shadows={shadows} />
-      <Walkers count={quality === "high" ? 10 : 5} xmas={xmas} />
-      <Market night={night} xmas={xmas} />
+      <Cars count={lite ? 10 : quality === "high" ? 26 : 14} night={night} shadows={shadows} />
+      <Walkers count={lite ? 4 : quality === "high" ? 10 : 5} xmas={xmas} />
+      {!lite && <Market night={night} xmas={xmas} />}
     </group>
   );
 }

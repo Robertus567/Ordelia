@@ -1,7 +1,6 @@
 import { Fragment } from "react";
 import { forwardRef, useImperativeHandle, useMemo, useRef } from "react";
 import * as THREE from "three";
-import { Bake } from "./bake";
 import { useFrame } from "@react-three/fiber";
 
 /* Karakter "mochi kebun" khas Ordelia: badan bulat seperti kue mochi, kepala besar mulus, mata titik oval,
@@ -137,7 +136,6 @@ export const Chibi = forwardRef<ChibiHandle, { look: Look; p?: V3; r?: number; s
       <group ref={root} position={p} rotation={[0, r, 0]} scale={s}>
         <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.012, 0]}><circleGeometry args={[0.3, 20]} /><meshBasicMaterial color="#0f3a2b" transparent opacity={0.2} depthWrite={false} /></mesh>
         <group ref={body}>
-          <Bake>
           {/* kaki pendek & sepatu bulat */}
           {[[-0.09, ll], [0.09, rl]].map(([x, rf], i) => (
             <group key={i} ref={rf as any} position={[x as number, 0.3, 0]}>
@@ -181,7 +179,6 @@ export const Chibi = forwardRef<ChibiHandle, { look: Look; p?: V3; r?: number; s
           ))}
           {/* kepala */}
           <group ref={head} position={[0, 0.98, 0]}>
-            <Bake>
             <P g={geo.ball} mt={skin} p={[0, 0, 0]} s={[0.31, 0.28, 0.28]} />
             {/* mata titik oval + kilau kecil */}
             {[-0.095, 0.095].map((x) => (
@@ -271,9 +268,7 @@ export const Chibi = forwardRef<ChibiHandle, { look: Look; p?: V3; r?: number; s
                 <P g={geo.ball} mt={cream} p={[0, 0.4, 0]} s={0.06} />
               </group>
             )}
-            </Bake>
           </group>
-          </Bake>
         </group>
       </group>
     );
