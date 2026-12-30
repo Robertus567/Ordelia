@@ -514,9 +514,9 @@ function SummaryTv({ ws }: { ws: WorkspaceState }) {
   const orders = ws.orders.filter((o) => o.createdAt >= t0).length;
   const busy = ws.tables.filter((t) => ws.bills.some((b) => b.tableId === t.id && (b.status === "open" || b.status === "requested"))).length;
   const tex = useCanvasTex(640, 360, (g) => {
-    const gr = g.createLinearGradient(0, 0, 640, 360); gr.addColorStop(0, "#22111a"); gr.addColorStop(1, "#4a1a2c");
+    const gr = g.createLinearGradient(0, 0, 640, 360); gr.addColorStop(0, "#0b5e43"); gr.addColorStop(1, "#0b8580");
     g.fillStyle = gr; g.fillRect(0, 0, 640, 360);
-    g.fillStyle = "#d9b46c"; g.font = `600 20px ${SANS}`; g.fillText("RINGKASAN HARI INI", 36, 52);
+    g.fillStyle = "#ffd977"; g.font = `600 20px ${SANS}`; g.fillText("RINGKASAN HARI INI", 36, 52);
     g.fillStyle = "#fbf1e2"; g.font = `italic 600 54px ${SERIF}`; g.fillText(money(sales), 36, 124);
     g.font = `500 20px ${SANS}`; g.fillStyle = "rgba(251,241,226,.7)"; g.fillText("pemasukan", 36, 154);
     const box = (x: number, label: string, v: string) => { g.fillStyle = "rgba(255,255,255,.07)"; g.fillRect(x, 196, 176, 124); g.fillStyle = "#fbf1e2"; g.font = `600 40px ${SANS}`; g.fillText(v, x + 18, 262); g.fillStyle = "rgba(251,241,226,.65)"; g.font = `500 18px ${SANS}`; g.fillText(label, x + 18, 296); };
@@ -535,13 +535,13 @@ function ExecDesk({ p, ws, night }: { p: [number, number, number]; ws: Workspace
   const name = ws.settings.name;
   const tex = useCanvasTex(400, 250, (g) => {
     g.fillStyle = "#fbf6ef"; g.fillRect(0, 0, 400, 250);
-    g.fillStyle = "#4a0f24"; g.fillRect(0, 0, 400, 26);
-    g.fillStyle = "#d9b46c"; g.font = `600 12px ${SANS}`; g.fillText("WEBSITE · PRATINJAU", 12, 18);
-    const gr = g.createLinearGradient(0, 26, 400, 140); gr.addColorStop(0, "#7a1f3a"); gr.addColorStop(1, "#a6354f");
+    g.fillStyle = "#0b5e43"; g.fillRect(0, 0, 400, 26);
+    g.fillStyle = "#ffd977"; g.font = `600 12px ${SANS}`; g.fillText("WEBSITE · PRATINJAU", 12, 18);
+    const gr = g.createLinearGradient(0, 26, 400, 140); gr.addColorStop(0, "#5fcf4e"); gr.addColorStop(0.5, "#17a463"); gr.addColorStop(1, "#0b8580");
     g.fillStyle = gr; g.fillRect(0, 26, 400, 110);
     g.fillStyle = "#fbf1e2"; g.font = `italic 600 30px ${SERIF}`; g.fillText(name.slice(0, 20), 18, 86);
     g.font = `500 13px ${SANS}`; g.fillText("Pesan meja · Lihat menu", 18, 112);
-    for (let i = 0; i < 3; i++) { g.fillStyle = "#efe3d2"; g.fillRect(14 + i * 128, 150, 116, 84); g.fillStyle = ["#c4642f", "#e6c15a", "#8a3b22"][i]; g.beginPath(); g.arc(72 + i * 128, 186, 22, 0, 7); g.fill(); }
+    for (let i = 0; i < 3; i++) { g.fillStyle = "#efe3d2"; g.fillRect(14 + i * 128, 150, 116, 84); g.fillStyle = ["#f49aa8", "#ffd977", "#5fcf4e"][i]; g.beginPath(); g.arc(72 + i * 128, 186, 22, 0, 7); g.fill(); }
   }, [name], true);
   return (
     <group position={p}>
@@ -587,7 +587,7 @@ function Strongbox({ p }: { p: [number, number, number] }) {
       <mesh geometry={GEO.cyl} material={LM.gold} position={[0, 0.55, 0.33]} rotation={[Math.PI / 2, 0, 0]} scale={[0.09, 0.03, 0.09]} />
       <X p={[0.2, 0.35, 0.32]} s={[0.04, 0.16, 0.04]} m={LM.gold} cast={false} />
       {/* buku kas di atasnya */}
-      <X p={[0, 0.95, 0]} s={[0.42, 0.06, 0.3]} m={memoMat("ledger", "#5a1a2a", 0.6)} />
+      <X p={[0, 0.95, 0]} s={[0.42, 0.06, 0.3]} m={memoMat("ledger", "#17a463", 0.6)} />
       <X p={[0, 1.01, 0]} s={[0.4, 0.005, 0.28]} m={LM.gold} cast={false} />
     </group>
   );
@@ -598,15 +598,15 @@ function TeamBoard({ ws }: { ws: WorkspaceState }) {
     g.fillStyle = "#b48a5c"; g.fillRect(0, 0, 360, 280);
     for (let i = 0; i < 600; i++) { g.fillStyle = `rgba(60,30,10,${Math.random() * 0.25})`; g.fillRect(Math.random() * 360, Math.random() * 280, 2, 2); }
     g.fillStyle = "#fbf6ef"; g.fillRect(16, 14, 160, 34);
-    g.fillStyle = "#4a0f24"; g.font = `italic 600 22px ${SERIF}`; g.fillText("L'équipe", 26, 39);
+    g.fillStyle = "#0b5e43"; g.font = `600 22px ${SERIF}`; g.fillText("Tim kami", 26, 39);
     staff.forEach((s, i) => {
       const x = 18 + (i % 4) * 84, y = 64 + Math.floor(i / 4) * 104;
       g.save(); g.translate(x + 38, y + 44); g.rotate(((i * 37) % 9 - 4) * 0.02);
       g.fillStyle = "#fbf6ef"; g.fillRect(-38, -44, 76, 92);
-      g.fillStyle = ["#7a1f3a", "#1f4a3c", "#94692a", "#2d4a6a"][i % 4]; g.fillRect(-32, -38, 64, 54);
+      g.fillStyle = ["#17a463", "#f49aa8", "#ffd977", "#7cc2f0"][i % 4]; g.fillRect(-32, -38, 64, 54);
       g.fillStyle = "#f3d2bc"; g.beginPath(); g.arc(0, -14, 14, 0, 7); g.fill();
-      g.fillStyle = "#22111a"; g.font = `600 12px ${SANS}`; g.textAlign = "center"; g.fillText(s.name.split(" ")[0].slice(0, 10), 0, 34);
-      g.fillStyle = "#c0354c"; g.beginPath(); g.arc(0, -42, 4, 0, 7); g.fill();
+      g.fillStyle = "#1f3a2c"; g.font = `600 12px ${SANS}`; g.textAlign = "center"; g.fillText(s.name.split(" ")[0].slice(0, 10), 0, 34);
+      g.fillStyle = "#e0566e"; g.beginPath(); g.arc(0, -42, 4, 0, 7); g.fill();
       g.restore();
     });
   }, [staff.map((s) => s.name).join()], true);
@@ -677,20 +677,20 @@ function MenuBoard({ ws }: { ws: WorkspaceState }) {
   const list = ws.menu.filter((m) => m.active).slice(0, 11);
   const key = list.map((m) => m.name + m.price + (avail[m.id]?.portions > 0)).join();
   const tex = useCanvasTex(560, 720, (g) => {
-    g.fillStyle = "#17201c"; g.fillRect(0, 0, 560, 720);
+    g.fillStyle = "#1f4a35"; g.fillRect(0, 0, 560, 720);
     for (let i = 0; i < 900; i++) { g.fillStyle = `rgba(255,255,255,${Math.random() * 0.03})`; g.fillRect(Math.random() * 560, Math.random() * 720, 3, 3); }
-    g.strokeStyle = "rgba(233,214,173,.55)"; g.lineWidth = 2; g.strokeRect(24, 24, 512, 672);
-    g.fillStyle = "#e9d6ad"; g.font = `italic 600 50px ${SERIF}`; g.textAlign = "center"; g.fillText("La Carte", 280, 96);
-    g.font = `500 18px ${SANS}`; g.fillStyle = "rgba(233,214,173,.75)"; g.fillText("— menu hari ini —", 280, 126);
+    g.strokeStyle = "rgba(255,217,119,.5)"; g.lineWidth = 2; g.setLineDash([10, 8]); g.strokeRect(24, 24, 512, 672); g.setLineDash([]);
+    g.fillStyle = "#ffd977"; g.font = `600 46px ${SERIF}`; g.textAlign = "center"; g.fillText("Menu hari ini", 280, 96);
+    g.font = `500 18px ${SANS}`; g.fillStyle = "rgba(255,255,255,.7)"; g.fillText("~ dimasak pagi ini ~", 280, 126);
     g.textAlign = "left";
     list.forEach((m, i) => {
       const y = 182 + i * 46;
       const out = (avail[m.id]?.portions ?? 0) <= 0;
       g.font = `500 24px ${SANS}`;
       g.fillStyle = out ? "#7d7a70" : "#f5efe2"; g.fillText(m.name.slice(0, 22), 50, y);
-      g.textAlign = "right"; g.fillStyle = out ? "#c0543f" : "#e9d6ad"; g.fillText(out ? "HABIS" : money(m.price).replace("Rp ", ""), 510, y); g.textAlign = "left";
+      g.textAlign = "right"; g.fillStyle = out ? "#f49aa8" : "#ffd977"; g.fillText(out ? "HABIS" : money(m.price).replace("Rp ", ""), 510, y); g.textAlign = "left";
       g.strokeStyle = "rgba(233,214,173,.18)"; g.setLineDash([2, 6]); g.beginPath(); g.moveTo(50, y + 14); g.lineTo(510, y + 14); g.stroke(); g.setLineDash([]);
-      if (out) { g.strokeStyle = "#c0543f"; g.lineWidth = 2; g.beginPath(); g.moveTo(46, y - 8); g.lineTo(330, y - 8); g.stroke(); }
+      if (out) { g.strokeStyle = "#f49aa8"; g.lineWidth = 2; g.beginPath(); g.moveTo(46, y - 8); g.lineTo(330, y - 8); g.stroke(); }
     });
   }, [key], true);
   return (

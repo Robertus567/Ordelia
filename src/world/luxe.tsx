@@ -151,8 +151,8 @@ export const TEX = {
 const mc = new Map<string, THREE.Material>();
 function memo<T extends THREE.Material>(k: string, make: () => T): T { let m = mc.get(k) as T | undefined; if (!m) { m = make(); mc.set(k, m); } return m; }
 export const LM = {
-  get gold() { return memo("gold", () => new THREE.MeshStandardMaterial({ color: "#cfae74", metalness: 0.85, roughness: 0.34 })); },
-  get brass() { return memo("brass", () => new THREE.MeshStandardMaterial({ color: "#c09a5c", metalness: 0.85, roughness: 0.4 })); },
+  get gold() { return memo("gold", () => new THREE.MeshStandardMaterial({ color: "#e3c38c", metalness: 0, roughness: 0.58 })); }, // oak terang matte (bukan emas)
+  get brass() { return memo("brass", () => new THREE.MeshStandardMaterial({ color: "#5fa86a", metalness: 0.25, roughness: 0.45 })); }, // logam hijau sage
   get copper() { return memo("copper", () => new THREE.MeshStandardMaterial({ color: "#c56b3c", metalness: 1, roughness: 0.3 })); },
   get chrome() { return memo("chrome", () => new THREE.MeshStandardMaterial({ color: "#d9dde0", metalness: 1, roughness: 0.18 })); },
   get steel() { return memo("steel", () => new THREE.MeshStandardMaterial({ color: "#9aa1a5", metalness: 0.85, roughness: 0.38 })); },
@@ -379,9 +379,9 @@ export function Banquette({ p, len, r = 0 }: { p: V3; len: number; r?: number })
   );
 }
 
-/** Rak anggur berlampu belakang dengan list emas. */
+/** Rak toples bumbu & selai berlampu belakang (pengganti rak anggur). */
 export function WineWall({ p, w = 3, h = 2.6, r = 0, night }: { p: V3; w?: number; h?: number; r?: number; night: boolean }) {
-  const cols = Math.floor(w / 0.16), rows = 6;
+  const cols = Math.floor(w / 0.17), rows = 6;
   const ref = useRef<THREE.InstancedMesh>(null);
   const backlit = useMemo(() => new THREE.MeshBasicMaterial({ color: night ? "#f3b469" : "#e6b67a", toneMapped: false }), [night]);
   return (
@@ -396,7 +396,7 @@ export function WineWall({ p, w = 3, h = 2.6, r = 0, night }: { p: V3; w?: numbe
         const o = new THREE.Object3D(); let k = 0;
         for (let y = 0; y < rows; y++) for (let x = 0; x < cols; x++) {
           if ((x * 7 + y * 3) % 11 === 0) continue;
-          o.position.set(-w / 2 + 0.12 + x * ((w - 0.24) / (cols - 1)), 0.2 + y * ((h - 0.25) / rows), -0.02); o.rotation.set(Math.PI / 2, 0, 0); o.scale.set(0.035, 0.22, 0.035); o.updateMatrix(); m.setMatrixAt(k++, o.matrix);
+          o.position.set(-w / 2 + 0.12 + x * ((w - 0.24) / (cols - 1)), 0.1 + y * ((h - 0.25) / rows) + 0.09, -0.05); o.rotation.set(0, 0, 0); o.scale.set(0.055, 0.16, 0.055); o.updateMatrix(); m.setMatrixAt(k++, o.matrix);
         }
         m.count = k; m.instanceMatrix.needsUpdate = true;
       }} args={[GEO.cyl8, LM.bottleG, cols * rows]} />
@@ -420,18 +420,22 @@ export function GildedMirror({ p, r = 0, w = 1.1, h = 1.6 }: { p: V3; r?: number
 
 /** Lukisan cat minyak (dibuat dari kanvas) dengan bingkai emas tebal. */
 export function OilPainting({ p, r = 0, w = 1.1, h = 0.8, kind = 0 }: { p: V3; r?: number; w?: number; h?: number; kind?: number }) {
-  const t = ctex("paint" + kind, 256, 192, (g, rnd) => {
-    const scenes = [
-      ["#2c3b4a", "#d98a5a", "#f2c78a"], // senja Seine
-      ["#1f2a22", "#6f8a4a", "#e9d6a1"], // kebun anggur
-      ["#2a1a22", "#a83a4a", "#f0d0b0"], // still life
-    ][kind % 3];
-    const gr = g.createLinearGradient(0, 0, 0, 192); gr.addColorStop(0, scenes[0]); gr.addColorStop(0.65, scenes[1]); gr.addColorStop(1, scenes[0]);
-    g.fillStyle = gr; g.fillRect(0, 0, 256, 192);
-    for (let i = 0; i < 260; i++) { g.fillStyle = [scenes[1], scenes[2], scenes[0]][i % 3]; g.globalAlpha = 0.08 + rnd() * 0.22; g.beginPath(); g.ellipse(rnd() * 256, 60 + rnd() * 132, 3 + rnd() * 10, 1 + rnd() * 4, rnd() * 3, 0, 7); g.fill(); }
-    g.globalAlpha = 1;
-    if (kind % 3 === 0) { g.fillStyle = "#1a1a22"; g.fillRect(150, 40, 6, 90); g.beginPath(); g.moveTo(140, 130); g.lineTo(153, 30); g.lineTo(166, 130); g.closePath(); g.fill(); g.fillStyle = scenes[2]; g.beginPath(); g.arc(70, 70, 16, 0, 7); g.fill(); }
-    if (kind % 3 === 2) { g.fillStyle = "#e8d6b0"; g.beginPath(); g.ellipse(128, 140, 70, 18, 0, 0, 7); g.fill(); for (const [x, c] of [[100, "#9a2030"], [130, "#c8a040"], [155, "#6a3a7a"]] as const) { g.fillStyle = c; g.beginPath(); g.arc(x, 118, 16, 0, 7); g.fill(); } }
+  // cetakan botani: kertas krem, satu tanaman (daun monstera / ranting zaitun / pakis) dengan cap nama Latin
+  const t = ctex("botani" + kind, 256, 192, (g, rnd) => {
+    g.fillStyle = ["#fbf6e8", "#f3f8ee", "#fdf1f0"][kind % 3]; g.fillRect(0, 0, 256, 192);
+    const leaf = ["#2f8a5c", "#6aa84f", "#17a463"][kind % 3], vein = "rgba(255,255,255,.55)";
+    g.strokeStyle = "#3f6b4a"; g.lineWidth = 3; g.beginPath(); g.moveTo(128, 178); g.quadraticCurveTo(122, 110, 128, 24); g.stroke();
+    const n = kind % 3 === 2 ? 11 : 6;
+    for (let i = 0; i < n; i++) {
+      const y = 40 + i * (130 / n), side = i % 2 ? 1 : -1, len = kind % 3 === 0 ? 58 : 34 + rnd() * 10;
+      g.save(); g.translate(127, y); g.rotate(side * (0.9 - i * 0.03));
+      g.fillStyle = leaf; g.beginPath(); g.ellipse(side * len / 2, 0, len / 2, kind % 3 === 0 ? 20 : 8, 0, 0, 7); g.fill();
+      g.strokeStyle = vein; g.lineWidth = 1.2; g.beginPath(); g.moveTo(0, 0); g.lineTo(side * len, 0); g.stroke();
+      g.restore();
+    }
+    if (kind % 3 === 1) for (let i = 0; i < 5; i++) { g.fillStyle = "#ffd977"; g.beginPath(); g.arc(110 + rnd() * 40, 50 + rnd() * 100, 4, 0, 7); g.fill(); }
+    g.fillStyle = "#5d7266"; g.font = "italic 11px serif"; g.textAlign = "center"; g.fillText(["Monstera deliciosa", "Olea europaea", "Nephrolepis"][kind % 3], 128, 188);
+    g.strokeStyle = "rgba(93,114,102,.35)"; g.lineWidth = 1; g.strokeRect(8, 8, 240, 176);
   });
   return (
     <group position={p} rotation={[0, r, 0]}>
