@@ -259,7 +259,7 @@ export default function SiteEditor() {
             <span className="grid h-8 w-5 shrink-0 cursor-grab place-items-center text-ink-3 active:cursor-grabbing" title="Seret ke bagian lain untuk menukar posisi" aria-hidden><GripVertical size={15} /></span>
             <button type="button" onClick={() => { pick(b.id); if (narrow) setSheet(null); }} className="flex min-w-0 flex-1 items-center gap-2.5 rounded py-1 text-left">
               <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-[linear-gradient(135deg,#fff1c9,#e9cf96)] text-[#6d3a1c]"><M.icon size={16} /></span>
-              <span className="min-w-0 flex-1 overflow-hidden"><span className="block text-[0.875rem] leading-snug font-semibold">{M.label}</span>{b.hidden ? <span className="block truncate text-[0.75rem] text-ink-3">Disembunyikan</span> : <span data-no-i18n className="line-clamp-2 text-[0.75rem] leading-snug text-ink-3">{summary(b)}</span>}</span>
+              <span className="min-w-0 flex-1 overflow-hidden"><span className="block text-[0.875rem] leading-snug font-semibold">{M.label}</span>{b.hidden ? <span className="block truncate text-[0.75rem] text-ink-3">Disembunyikan</span> : <span className="line-clamp-2 text-[0.75rem] leading-snug text-ink-3">{summary(b)}</span>}</span>
             </button>
             <span className="flex shrink-0">
               <Mini label="Naikkan" onClick={() => move(b.id, -1)} disabled={i === 0}><ArrowUp size={15} /></Mini>

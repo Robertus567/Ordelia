@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Trash2, Bot, ArrowDownLeft, ArrowUpRight, Download, Wallet, TrendingUp, TrendingDown, Scale, CalendarDays, Receipt, ShoppingBasket, Users, Zap, House, Flame, Wrench, CircleDot, Banknote, QrCode, CreditCard, Landmark, HeartHandshake, ChevronLeft, ChevronRight } from "lucide-react";
 import { useWs, act, useMe } from "../../store/ws";
+import { trNow } from "../../ui/lang";
 import type { FinanceCategory, PayMethod } from "../../domain/types";
 import { canEdit } from "../../domain/roles";
 import { PAY_LABEL } from "../../domain/reducer";
@@ -68,8 +69,10 @@ export default function Finance() {
   const ledger = entries.filter((e) => kind === "all" || e.type === kind);
 
   const exportCsv = () => {
-    const rows = [["Tanggal", "Jam", "Jenis", "Kategori", "Metode", "Jumlah", "Catatan", "Dicatat oleh", "Otomatis"], ...ledger.map((e) => [dateShort(e.at), time(e.at), e.type === "in" ? "Masuk" : "Keluar", e.category, PAY_LABEL[e.method], String(e.amount), e.note, staffName(ws, e.by), e.auto ? "ya" : "tidak"])];
-    const csv = rows.map((r) => r.map((c) => `"${String(c).replace(/"/g, '""')}"`).join(",")).join("\n");
+    const rows = [["Tanggal", "Jam", "Jenis", "Kategori", "Metode", "Jumlah", "Catatan", "Dicatat oleh", "Otomatis"], ...ledger.map((e) => [dateShort(e.at), time(e.at), e.type === "in" ? "Uang masuk" : "Uang keluar", e.category, PAY_LABEL[e.method], String(e.amount), e.note, staffName(ws, e.by), e.auto ? "ya" : "tidak"])];
+    // ikut bahasa tampilan: kolom & label bawaan diterjemahkan, catatan dan nama tetap apa adanya
+    const tx = (c: string, i: number, r: number) => (r === 0 || i === 2 || i === 3 || i === 4 || i === 8 ? trNow(c) : c);
+    const csv = rows.map((r, ri) => r.map((c, i) => `"${tx(String(c), i, ri).replace(/"/g, '""')}"`).join(",")).join("\n");
     const a = document.createElement("a");
     a.href = URL.createObjectURL(new Blob(["\ufeff" + csv], { type: "text/csv" }));
     a.download = `keuangan-${ws.settings.slug}-${period}.csv`;
@@ -128,8 +131,8 @@ export default function Finance() {
           {/* catatan tempel untuk mencatat uang masuk / keluar */}
           {edit && (
             <div className="absolute top-[44%] -right-2 z-10 hidden flex-col gap-2 xl:flex">
-              <button type="button" onClick={() => setAdding("in")} className="flex h-11 items-center gap-1.5 rounded-r-xl rounded-l-sm bg-[#c9f0c0] pr-4 pl-3 font-extrabold text-[#0f5a3c] shadow-md transition-transform hover:translate-x-1"><ArrowDownLeft size={16} />Uang masuk</button>
-              <button type="button" onClick={() => setAdding("out")} className="flex h-11 items-center gap-1.5 rounded-r-xl rounded-l-sm bg-[#fbd0d7] pr-4 pl-3 font-extrabold text-[#8a2236] shadow-md transition-transform hover:translate-x-1"><ArrowUpRight size={16} />Uang keluar</button>
+              <button type="button" onClick={() => setAdding("in")} className="light-island flex h-11 items-center gap-1.5 rounded-r-xl rounded-l-sm bg-[#c9f0c0] pr-4 pl-3 font-extrabold text-[#0f5a3c] shadow-md transition-transform hover:translate-x-1"><ArrowDownLeft size={16} />Uang masuk</button>
+              <button type="button" onClick={() => setAdding("out")} className="light-island flex h-11 items-center gap-1.5 rounded-r-xl rounded-l-sm bg-[#fbd0d7] pr-4 pl-3 font-extrabold text-[#8a2236] shadow-md transition-transform hover:translate-x-1"><ArrowUpRight size={16} />Uang keluar</button>
             </div>
           )}
           <div className="grid grid-cols-[minmax(0,1fr)] overflow-hidden rounded-[12px] lg:grid-cols-2">
@@ -185,7 +188,7 @@ export default function Finance() {
                 <h3 className="font-display text-[1.3rem]">Catatan kas <span className="font-sans text-[0.8rem] text-ink-3">· {ledger.length} catatan</span></h3>
                 <div role="radiogroup" aria-label="Jenis catatan" className="inline-flex gap-1">
                   {([["all", "Semua"], ["in", "Masuk"], ["out", "Keluar"]] as ["all" | "in" | "out", string][]).map(([v, l]) => (
-                    <button key={v} type="button" role="radio" aria-checked={kind === v} onClick={() => { setKind(v); setSheet(0); }}
+                    <button key={v} type="button" role="radio" aria-checked={kind === v} onClick={() => { setKind(v); setSheet(0); }} data-en={v === "in" ? "Money in" : v === "out" ? "Money out" : undefined}
                       className={cx("h-8 rounded-lg border-2 px-3 text-[0.8125rem] font-extrabold transition-colors", kind === v ? "border-[#1f3a2c] bg-[#1f3a2c] text-[#ffffff] dark:border-[#bfe8b3] dark:bg-[#bfe8b3] dark:text-[#10241a]" : "border-[#1f3a2c]/20 text-ink-2 hover:border-[#1f3a2c]/50")}>{l}</button>
                   ))}
                 </div>

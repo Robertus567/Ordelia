@@ -67,7 +67,7 @@ export default function Guide() {
               className={cx("relative w-[150px] shrink-0 snap-start overflow-hidden rounded-2xl border-2 bg-card text-left transition-all sm:w-auto", cur === x.id ? "-translate-y-1 border-[#0f5a3c] shadow-[4px_4px_0_#0f5a3c]" : "border-line hover:-translate-y-0.5")}>
               <span className="block h-12" style={{ background: GRAD[x.id] }} />
               <span className="absolute top-6 left-3 grid size-11 place-items-center rounded-xl border-[3px] border-card bg-card text-[#0f5a3c]"><x.icon size={20} /></span>
-              <span className="block px-3 pt-7 pb-3"><span className="block font-extrabold">{x.name}</span><span className="text-[0.78rem] text-ink-3">{x.steps.length} langkah</span></span>
+              <span className="block px-3 pt-7 pb-3"><span className="block font-extrabold">{x.name}</span><span className="text-[0.78rem] text-ink-3">{`${x.steps.length} langkah`}</span></span>
             </button>
           ))}
         </div>

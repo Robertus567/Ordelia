@@ -204,7 +204,7 @@ export function PageHead({ eyebrow, title, desc, actions, how }: { eyebrow?: str
           <ol aria-label="Cara pakai halaman ini" className="grid min-h-0 gap-2 overflow-hidden px-5 md:grid-cols-3 md:px-6" style={{ paddingBottom: open ? 20 : 0 }}>
             {how.map((t, i) => (
               <li key={i} className="flex gap-3 rounded-2xl bg-card/75 px-3.5 py-3 text-[0.875rem] leading-relaxed text-ink-2 ring-1 ring-line/70">
-                <span className="grid size-7 shrink-0 place-items-center rounded-full text-[0.8125rem] font-extrabold text-white num" style={{ background: i === 0 ? solid : i === 1 ? "#f2a93b" : "#e0566e" }}>{i + 1}</span>
+                <span className="grid size-7 shrink-0 place-items-center rounded-full text-[0.8125rem] font-extrabold num" style={{ background: i === 0 ? solid : i === 1 ? "#f2a93b" : "#e0566e", color: inkOn(i === 0 ? solid : i === 1 ? "#f2a93b" : "#e0566e") }}>{i + 1}</span>
                 <span>{t}</span>
               </li>
             ))}
@@ -362,4 +362,15 @@ export function Kbd({ children }: { children: ReactNode }) {
 
 export function Skeleton({ className }: { className?: string }) {
   return <div className={cx("animate-pulse rounded-[14px] bg-paper-2", className)} />;
+}
+
+/** Warna teks yang paling terbaca di atas warna latar `hex`: putih atau hijau tua, mana yang kontrasnya lebih tinggi. */
+export function inkOn(hex: string): string {
+  const m = /^#?([0-9a-f]{6})$/i.exec(hex.trim());
+  if (!m) return "#ffffff";
+  const n = parseInt(m[1], 16);
+  const lin = (v: number) => { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); };
+  const L = 0.2126 * lin(n >> 16) + 0.7152 * lin((n >> 8) & 255) + 0.0722 * lin(n & 255);
+  const dark = 0.0175; // #13261d
+  return (1.05 / (L + 0.05)) >= ((L + 0.05) / (dark + 0.05)) ? "#ffffff" : "#13261d";
 }

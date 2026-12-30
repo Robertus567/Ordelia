@@ -102,7 +102,7 @@ export default function Kitchen() {
             })}
           </ul>
           {stage === "antre" && items.length > 1 && (
-            <button type="button" onClick={() => startAll(o, items)} className="mx-4 mt-2 flex w-[calc(100%-2rem)] items-center justify-center gap-1.5 rounded-lg border-2 border-dashed border-[#e0566e]/50 py-1.5 text-[0.8rem] font-extrabold text-[#c23d5a] hover:bg-[#fde3e8]"><Flame size={14} />Masak semua ({items.length})</button>
+            <button type="button" onClick={() => startAll(o, items)} className="mx-4 mt-2 flex w-[calc(100%-2rem)] items-center justify-center gap-1.5 rounded-lg border-2 border-dashed border-[#e0566e]/50 py-1.5 text-[0.8rem] font-extrabold text-[#c23d5a] hover:bg-[#fde3e8] dark:text-[#f7a8b8] dark:hover:bg-[#c23d5a]/20"><Flame size={14} />Masak semua ({items.length})</button>
           )}
         </div>
       </article>
@@ -136,7 +136,7 @@ export default function Kitchen() {
       {!!low.length && (
         <Link to="/app/persediaan" className="mb-4 flex items-center gap-3 rounded-lg border border-[#f6e6b8] bg-warn-soft px-4 py-3 text-[0.875rem] hover:border-warn">
           <Package size={18} className="shrink-0 text-warn" />
-          <span className="min-w-0 flex-1"><b className="font-semibold">{low.length} bahan di bawah batas aman:</b> {low.slice(0, 4).map((i) => `${i.name} (${qtyUnit(i.stock, i.unit)})`).join(", ")}{low.length > 4 ? "…" : ""}</span>
+          <span className="min-w-0 flex-1"><b className="font-semibold">{`${low.length} bahan di bawah batas aman:`}</b> {low.slice(0, 4).map((i) => `${i.name} (${qtyUnit(i.stock, i.unit)})`).join(", ")}{low.length > 4 ? "…" : ""}</span>
           <span className="font-semibold text-warn whitespace-nowrap">Lihat stok</span>
         </Link>
       )}

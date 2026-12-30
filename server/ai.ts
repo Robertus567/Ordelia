@@ -66,6 +66,7 @@ export async function runAi(body: any): Promise<Res> {
   const task = body?.task as AiTask;
   const input = body?.input;
   const key = String(body?.key || "anon").slice(0, 40);
+  const en = body?.lang === "en";
   if (!TASKS[task] || !input) return { status: 400, body: { ok: false, error: "Permintaan AI tidak lengkap." } };
   const hemat = (message: string) => ({ status: 200, body: { ok: true, data: localFor(task, input), source: "hemat", message } });
   if (!process.env.GEMINI_API_KEY) return hemat("AI belum dipasang. Memakai Mode Hemat.");
@@ -73,7 +74,9 @@ export async function runAi(body: any): Promise<Res> {
   const cfg = TASKS[task];
   const prompt = cfg.prompt(input);
   if (prompt.length > 8000) return hemat("Data terlalu panjang untuk AI. Memakai Mode Hemat.");
-  const hash = createHash("sha256").update(task + "|" + prompt).digest("hex");
+  const hash = createHash("sha256").update(task + "|" + (en ? "en|" : "") + prompt).digest("hex");
+  // tampilan EN: semua teks jawaban ditulis dalam bahasa Inggris (nama menu & id tetap apa adanya)
+  const system = en ? cfg.system + " IMPORTANT: write every text field of the answer in natural English, not Indonesian. Keep menu names, ids and Rupiah amounts (e.g. Rp 341.000) exactly as given." : cfg.system;
   const db = store();
   try {
     const c = await db.aiCacheGet(hash);
@@ -95,7 +98,7 @@ export async function runAi(body: any): Promise<Res> {
         const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
           method: "POST",
           headers: { "content-type": "application/json", "x-goog-api-key": process.env.GEMINI_API_KEY! },
-          body: JSON.stringify({ systemInstruction: { parts: [{ text: cfg.system }] }, contents: [{ role: "user", parts: [{ text: prompt }] }], generationConfig: gen }),
+          body: JSON.stringify({ systemInstruction: { parts: [{ text: system }] }, contents: [{ role: "user", parts: [{ text: prompt }] }], generationConfig: gen }),
           signal: AbortSignal.timeout(20000),
         });
         const j: any = await r.json().catch(() => ({}));

@@ -40,6 +40,6 @@ export function Logo({ className, invert, size = 38 }: { className?: string; inv
 /** Nama "Ordelia": serif tegas, tanpa hiasan; jarak huruf sedikit dirapatkan. */
 export function Wordmark({ invert, className }: { invert?: boolean; className?: string }) {
   return (
-    <span className={cx("flex h-[1.2em] items-center font-display text-[1.6rem] leading-none tracking-[-0.015em] whitespace-nowrap", invert ? "text-[#fbf5e6]" : "text-[#0f3a28]", className)}>Ordelia</span>
+    <span className={cx("flex h-[1.2em] items-center font-display text-[1.6rem] leading-none tracking-[-0.015em] whitespace-nowrap", invert ? "text-[#fbf5e6]" : "text-[#0f3a28] dark:text-[#eaf6df]", className)}>Ordelia</span>
   );
 }

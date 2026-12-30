@@ -115,7 +115,7 @@ function TableCard({ view, ws, table, floorName, onClose }: { view: PublicView; 
           <span className={cx("rounded-full px-2.5 py-1 text-[0.72rem] font-semibold whitespace-nowrap", status.c)}>{status.t}</span>
         </div>
         <ul className="mt-2 flex flex-wrap gap-x-4 gap-y-1.5 text-[0.875rem] @2xl:mt-3 @2xl:grid">
-          <li className="flex items-center gap-2"><Armchair size={15} className="shrink-0 text-[var(--s-accent)]" />{table.seats} kursi</li>
+          <li className="flex items-center gap-2"><Armchair size={15} className="shrink-0 text-[var(--s-accent)]" />{`${table.seats} kursi`}</li>
           {bill && <li className="flex items-center gap-2"><Users size={15} className="shrink-0 text-[var(--s-accent)]" />{bill.guests} tamu · {eating ? "sedang makan" : "menunggu hidangan"}</li>}
           {next && <li className="flex items-center gap-2"><Clock size={15} className="shrink-0 text-[var(--s-accent)]" />Dipesan {dayDate(next.at)}, {hhmm(next.at)}</li>}
         </ul>

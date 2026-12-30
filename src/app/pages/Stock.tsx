@@ -1,4 +1,5 @@
 import { lazy, Suspense, useEffect, useId, useMemo, useState } from "react";
+import { useTheme } from "../../ui/theme";
 import { useSearchParams } from "react-router-dom";
 import { Plus, Search, Trash2, PackageMinus, ClipboardCheck, Pencil, ShoppingBasket, AlertTriangle, CircleCheckBig, TrendingDown, PackageX, Boxes, History, Coins, ChefHat } from "lucide-react";
 import { useWs, act, useMe } from "../../store/ws";
@@ -82,6 +83,7 @@ export default function Stock() {
 }
 
 function StockTab({ newSeq }: { newSeq: number }) {
+  const dark = useTheme((t) => t.dark);
   const ws = useWs((s) => s.ws)!;
   const me = useMe()!;
   const edit = canEdit(me.role, "persediaan");
@@ -165,7 +167,7 @@ function StockTab({ newSeq }: { newSeq: number }) {
                             {/* label toples */}
                             <span className="mt-1 block w-full rounded-md bg-[#fffdf6] px-1.5 py-1 shadow-[0_1px_0_#d9caa6] ring-1 ring-[#e6dabd] dark:bg-[#2c2a20] dark:ring-[#443e2c]">
                               <span className="block truncate text-[0.78rem] leading-tight font-bold">{i.name}</span>
-                              <span className="block font-mono text-[0.75rem] font-bold num" style={{ color: st === "ok" ? undefined : col[1] }}>{qtyUnit(i.stock, i.unit)}</span>
+                              <span className="block font-mono text-[0.75rem] font-bold num" style={{ color: st === "ok" ? undefined : dark ? col[0] : col[1] }}>{qtyUnit(i.stock, i.unit)}</span>
                             </span>
                           </button>
                         </li>

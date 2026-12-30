@@ -9,6 +9,7 @@ import { Button, Card, CardHead, Badge } from "../../ui/kit";
 import { Bars, SERIES } from "../../ui/Bars";
 import { DAY, cx, dateLong, dateShort, money, qtyUnit, startOfDay } from "../../lib/format";
 import { useNow } from "../useNow";
+import { useTheme } from "../../ui/theme";
 import { TABLE_STYLE } from "./Tables";
 
 export default function Dashboard() {
@@ -43,6 +44,9 @@ export default function Dashboard() {
     return { label: k === 13 ? "Hari ini" : String(new Date(d0).getDate()), full: dateShort(d0), values: [v] };
   });
   const hour = new Date(now).getHours();
+  const darkTheme = useTheme((t) => t.dark);
+  const night = hour >= 18 || hour < 5;
+  const deep = night || darkTheme; // latar banner gelap: malam hari, atau mode gelap aktif
   const greet = hour < 11 ? "Selamat pagi" : hour < 15 ? "Selamat siang" : hour < 18 ? "Selamat sore" : "Selamat malam";
 
   const L = ws.loyalty;
@@ -55,15 +59,15 @@ export default function Dashboard() {
   return (
     <div>
       {/* Langit hari ini: matahari bergerak dari jam 6 pagi ke 10 malam */}
-      <section className="relative mb-5 overflow-hidden rounded-[28px] p-5 md:p-7" style={{ background: hour >= 18 || hour < 5 ? "linear-gradient(160deg,#173a4a,#0f2a33 55%,#0b5e43)" : "linear-gradient(160deg,#c8f1ff,#e6fbe9 55%,#c9f2cf)" }}>
-        <SunArc now={now} night={hour >= 18 || hour < 5} />
-        <div className={cx("relative grid gap-5 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-end", (hour >= 18 || hour < 5) && "text-white")}>
+      <section className={cx("relative mb-5 overflow-hidden rounded-[28px] p-5 md:p-7", !deep && "light-island")} style={{ background: night ? "linear-gradient(160deg,#173a4a,#0f2a33 55%,#0b5e43)" : deep ? "linear-gradient(160deg,#123b45,#123326 55%,#0f4a33)" : "linear-gradient(160deg,#c8f1ff,#e6fbe9 55%,#c9f2cf)" }}>
+        <SunArc now={now} night={night} deep={deep} />
+        <div className={cx("relative grid gap-5 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-end", deep ? "text-white" : "text-ink")}>
           <div className="min-w-0">
-            <p className={cx("font-mono text-[0.72rem] tracking-[0.22em]", hour >= 18 || hour < 5 ? "text-[#9fe0b6]" : "text-[#137a4b]")}>{dateLong(now).toUpperCase()}</p>
+            <p className={cx("font-mono text-[0.72rem] tracking-[0.22em]", deep ? "text-[#9fe0b6]" : "text-[#137a4b]")}>{dateLong(now).toUpperCase()}</p>
             <h1 className="mt-1 text-[2rem] leading-[1.08] font-medium md:text-[2.5rem]">{greet}, {shortName(me.name)}.</h1>
-            <p className={cx("mt-2 max-w-[56ch] text-[0.9375rem]", hour >= 18 || hour < 5 ? "text-white/80" : "text-ink-2")}>Begini suasana {ws.settings.name} saat ini. {alerts ? <>Ada <b>{alerts} hal</b> yang sebaiknya disentuh lebih dulu.</> : "Tidak ada yang mendesak, semuanya berjalan tenang."}</p>
+            <p className={cx("mt-2 max-w-[56ch] text-[0.9375rem]", deep ? "text-white/80" : "text-ink-2")}>Begini suasana {ws.settings.name} saat ini. {alerts ? <>Ada <b>{alerts} hal</b> yang sebaiknya disentuh lebih dulu.</> : "Tidak ada yang mendesak, semuanya berjalan tenang."}</p>
           </div>
-          <div className="rounded-[20px] bg-white px-5 py-3.5 text-ink shadow-[4px_4px_0_#0b5e43] ring-2 ring-[#0b5e43] backdrop-blur lg:text-right">
+          <div className="light-island rounded-[20px] bg-white px-5 py-3.5 text-ink shadow-[4px_4px_0_#0b5e43] ring-2 ring-[#0b5e43] backdrop-blur lg:text-right">
             <p className="text-[0.8125rem] font-bold text-ink-3">Penjualan hari ini</p>
             <p className="font-display text-[2.4rem] leading-none whitespace-nowrap num md:text-[2.8rem]">{money(sales)}</p>
             <p className="mt-1.5 text-[0.8125rem] text-ink-3">{diff === null ? (salesYFull ? `Kemarin seharian ${money(salesYFull)}` : "Kemarin belum ada penjualan") : <span className={cx("inline-flex items-center gap-1 font-semibold", diff >= 0 ? "text-ok" : "text-bad")}>{diff >= 0 ? <TrendingUp size={13} /> : <TrendingDown size={13} />}{`${diff >= 0 ? "Naik" : "Turun"} ${Math.abs(diff)}% dari jam yang sama kemarin`}</span>}</p>
@@ -125,11 +129,11 @@ export default function Dashboard() {
                     {[1, 0, 2].filter((k) => top[k]).map((k) => { const [n, q] = top[k]; const c = ["#f2a93b", "#9fb3a8", "#d98a5a"][k]; return (
                       <li key={n} className="flex w-1/3 max-w-[120px] flex-col items-center text-center">
                         <span className="line-clamp-2 text-[0.78rem] leading-tight font-bold">{n}</span>
-                        <span className="mb-1 text-[0.72rem] text-ink-3 num">{q} porsi</span>
+                        <span className="mb-1 text-[0.72rem] text-ink-3 num">{`${q} porsi`}</span>
                         <span className="grid w-full place-items-center rounded-t-xl font-display text-[1.4rem] text-white" style={{ height: [70, 50, 38][k], background: `linear-gradient(180deg, ${c}, ${c}cc)` }}>{k + 1}</span>
                       </li>); })}
                   </ol>
-                  {top.length > 3 && <ul className="mt-3 grid gap-1 border-t border-dashed border-line pt-2 text-[0.82rem]">{top.slice(3).map(([n, q], k) => <li key={n} className="flex justify-between gap-2"><span className="truncate">{k + 4}. {n}</span><span className="shrink-0 text-ink-3 num">{q} porsi</span></li>)}</ul>}
+                  {top.length > 3 && <ul className="mt-3 grid gap-1 border-t border-dashed border-line pt-2 text-[0.82rem]">{top.slice(3).map(([n, q], k) => <li key={n} className="flex justify-between gap-2"><span className="truncate">{k + 4}. {n}</span><span className="shrink-0 text-ink-3 num">{`${q} porsi`}</span></li>)}</ul>}
                 </div>
               )}
             </Card>
@@ -155,9 +159,9 @@ export default function Dashboard() {
 }
 
 function Figure({ label, value, sub, color, bg, tilt }: { label: string; value: string; sub: React.ReactNode; color: string; bg: string; tilt: number }) {
-  return <div className="@container rounded-[18px] px-4 py-3 ring-2 transition-transform hover:rotate-0" style={{ background: bg, ["--tw-ring-color" as any]: color, boxShadow: `4px 4px 0 ${color}`, rotate: `${tilt}deg` }}><dt className="text-[0.75rem] font-extrabold" style={{ color }}>{label}</dt><dd className="mt-0.5 font-display text-[min(1.7rem,14cqw)] leading-tight whitespace-nowrap text-[#13261d] num">{value}</dd><dd className="text-[0.75rem] text-[#4d5f53]">{sub}</dd></div>;
+  return <div className="light-island @container rounded-[18px] px-4 py-3 ring-2 transition-transform hover:rotate-0" style={{ background: bg, ["--tw-ring-color" as any]: color, boxShadow: `4px 4px 0 ${color}`, rotate: `${tilt}deg` }}><dt className="text-[0.75rem] font-extrabold" style={{ color }}>{label}</dt><dd className="mt-0.5 font-display text-[min(1.7rem,14cqw)] leading-tight whitespace-nowrap text-[#13261d] num">{value}</dd><dd className="text-[0.75rem] text-[#4d5f53]">{sub}</dd></div>;
 }
-function SunArc({ now, night }: { now: number; night: boolean }) {
+function SunArc({ now, night, deep = night }: { now: number; night: boolean; deep?: boolean }) {
   const d = new Date(now); const h = d.getHours() + d.getMinutes() / 60;
   const t = Math.max(0, Math.min(1, (h - 6) / 16));
   const out = h < 6 || h >= 22;
@@ -166,8 +170,8 @@ function SunArc({ now, night }: { now: number; night: boolean }) {
   return (
     <div aria-hidden className="pointer-events-none absolute inset-0">
       <svg viewBox="0 0 600 170" preserveAspectRatio="none" className="absolute inset-0 h-full w-full">
-        <path d="M40 150 Q300 -90 560 150" fill="none" stroke={night ? "#ffffff30" : "#13261d22"} strokeWidth="2" strokeDasharray="4 6" vectorEffect="non-scaling-stroke" />
-        <path d="M0 170 Q140 118 290 150 T600 136 V170Z" fill={night ? "#0b5e4366" : "#8fdc6a55"} />
+        <path d="M40 150 Q300 -90 560 150" fill="none" stroke={deep ? "#ffffff30" : "#13261d22"} strokeWidth="2" strokeDasharray="4 6" vectorEffect="non-scaling-stroke" />
+        <path d="M0 170 Q140 118 290 150 T600 136 V170Z" fill={deep ? "#0b5e4366" : "#8fdc6a55"} />
       </svg>
       <span className="absolute size-12 -translate-x-1/2 -translate-y-1/2 rounded-full" style={{ left: `${(x / 600) * 100}%`, top: `${(y / 170) * 100}%`, background: night ? "radial-gradient(circle at 35% 35%,#fffbe8,#e9e2c2)" : "radial-gradient(circle at 35% 35%,#fff6c8,#ffd977 55%,#f2a93b)", boxShadow: night ? "0 0 30px #fffbe866" : "0 0 50px #ffd977aa" }} />
     </div>
@@ -179,7 +183,7 @@ function Alert({ icon, tone, title, body, to }: { icon: React.ReactNode; tone: "
   return (
     <li className="relative"><Link to={to} style={{ rotate: `${tilt}deg` }} className={cx("group relative block rounded-[4px] px-3.5 pt-4 pb-3 shadow-[0_10px_16px_-12px_rgba(60,40,10,.6)] transition-transform hover:rotate-0 hover:-translate-y-0.5", tone === "bad" ? "bg-[#ffe1e6] dark:bg-[#3a2228]" : "bg-[#fff3c4] dark:bg-[#383018]")}>
       <span aria-hidden className={cx("absolute -top-2 left-1/2 size-4 -translate-x-1/2 rounded-full shadow-[0_2px_0_rgba(0,0,0,.25)]", tone === "bad" ? "bg-[#e0566e]" : "bg-[#f2a93b]")} />
-      <span className={cx("mb-1 flex items-center gap-1.5 text-[0.72rem] font-extrabold tracking-wide uppercase", tone === "bad" ? "text-[#c23d5a]" : "text-[#b07612]")}>{icon}{tone === "bad" ? "Segera" : "Perhatikan"}</span>
+      <span className={cx("mb-1 flex items-center gap-1.5 text-[0.72rem] font-extrabold tracking-wide uppercase", tone === "bad" ? "text-[#c23d5a] dark:text-[#f7a8b8]" : "text-[#b07612] dark:text-[#f2c867]")}>{icon}{tone === "bad" ? "Segera" : "Perhatikan"}</span>
       <span className="block text-[0.9rem] leading-snug font-bold">{title}</span><span className="block text-[0.8125rem] text-ink-2">{body}</span>
     </Link></li>
   );

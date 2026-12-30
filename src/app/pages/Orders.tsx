@@ -20,11 +20,12 @@ const stageOf = (o: Order): Tab => {
   return live.some((i) => i.status !== "served") ? "jalan" : "selesai";
 };
 
-const STAGES: { v: Tab; label: string; I: typeof Flame; c: [string, string, string] }[] = [
-  { v: "cek", label: "Perlu dicek", I: ClipboardCheck, c: ["#ffd977", "#e0951f", "#fff1c9"] },
-  { v: "jalan", label: "Berjalan", I: Flame, c: ["#5fcf4e", "#17a463", "#dcf5e3"] },
-  { v: "selesai", label: "Selesai", I: CircleCheckBig, c: ["#7cc2f0", "#3d7fd6", "#e1ebf4"] },
-  { v: "batal", label: "Dibatalkan", I: Ban, c: ["#f49aa8", "#e0566e", "#fde3e8"] },
+// c: [gradien terang, gradien gelap, latar angka, teks angka (cukup gelap untuk dibaca di latar angka)]
+const STAGES: { v: Tab; label: string; I: typeof Flame; c: [string, string, string, string] }[] = [
+  { v: "cek", label: "Perlu dicek", I: ClipboardCheck, c: ["#ffd977", "#e0951f", "#fff1c9", "#7a4d00"] },
+  { v: "jalan", label: "Berjalan", I: Flame, c: ["#5fcf4e", "#17a463", "#dcf5e3", "#0f6b3f"] },
+  { v: "selesai", label: "Selesai", I: CircleCheckBig, c: ["#7cc2f0", "#3d7fd6", "#e1ebf4", "#24539c"] },
+  { v: "batal", label: "Dibatalkan", I: Ban, c: ["#f49aa8", "#e0566e", "#fde3e8", "#a8293f"] },
 ];
 
 export default function Orders() {
@@ -100,7 +101,7 @@ export default function Orders() {
                   <span className="relative grid size-10 shrink-0 place-items-center rounded-full text-white" style={{ background: `linear-gradient(135deg, ${st.c[0]}, ${st.c[1]})` }}><st.I size={18} /></span>
                   {k < STAGES.length - 1 && <span aria-hidden className="absolute top-[52px] left-[29px] hidden h-4 w-[3px] rounded-full bg-paper-3 lg:block" />}
                   <span className="min-w-0 flex-1 text-[0.9rem] font-extrabold whitespace-nowrap">{st.label}</span>
-                  <span className="rounded-lg px-2 py-0.5 font-mono text-[0.9rem] font-bold" style={{ background: st.c[2], color: st.c[1] }}>{n}</span>
+                  <span className="rounded-lg px-2 py-0.5 font-mono text-[0.9rem] font-bold" style={{ background: st.c[2], color: st.c[3] }}>{n}</span>
                 </button>
               );
             })}

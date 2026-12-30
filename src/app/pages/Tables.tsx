@@ -107,7 +107,7 @@ export default function Tables() {
                           <span className={cx("flex items-center justify-center gap-1 truncate text-[0.7rem]", hasReady ? "font-bold text-forest" : stage === "requested" ? "font-bold text-warn" : "text-ink-3")}>{hasReady ? <HandPlatter size={11} /> : stage === "requested" ? <Receipt size={11} /> : null}{hasReady ? "Antar sekarang" : BILL_STAGE_LABEL[stage!]} · {minutesSince(bill.openedAt, now)}′</span>
                         </>) : st === "reserved" ? <ReservedNote tableId={t.id} now={now} />
                         : st === "dirty" ? <span className="flex items-center gap-1 text-[0.72rem] font-bold text-ink-2"><Sparkles size={11} />Bersihkan</span>
-                        : <span className="flex items-center gap-1 text-[0.72rem] text-ink-3"><Users size={11} />{t.seats} kursi</span>}
+                        : <span className="flex items-center gap-1 text-[0.72rem] text-ink-3"><Users size={11} />{`${t.seats} kursi`}</span>}
                       </span>
                     </button>
                   </li>
@@ -120,7 +120,7 @@ export default function Tables() {
       </div>
       <aside className="grid min-w-0 gap-4 xl:order-2 xl:sticky xl:top-24">
       <section aria-labelledby="siap" className="rounded-[24px] bg-card p-4 ring-1 ring-line">
-        <h2 id="siap" className="mb-3 flex items-center gap-2.5 font-display text-[1.15rem]"><span className="grid size-9 place-items-center rounded-2xl bg-[linear-gradient(135deg,#5fcf4e,#17a463)] text-white"><HandPlatter size={17} /></span>Siap diantar <span className="rounded-full bg-[#dcf5e3] px-2.5 font-sans text-[0.8125rem] font-bold text-[#137a4b] num">{ready.length}</span></h2>
+        <h2 id="siap" className="mb-3 flex items-center gap-2.5 font-display text-[1.15rem]"><span className="grid size-9 place-items-center rounded-2xl bg-[linear-gradient(135deg,#5fcf4e,#17a463)] text-white"><HandPlatter size={17} /></span>Siap diantar <span className="rounded-full bg-[#dcf5e3] px-2.5 font-sans text-[0.8125rem] font-bold text-[#137a4b] num dark:text-[#9fe08d]">{ready.length}</span></h2>
         {ready.length ? (
           <ul className="grid gap-2 sm:grid-cols-2 xl:grid-cols-1">
             {ready.map(({ order, bill, item }) => {
@@ -137,7 +137,7 @@ export default function Tables() {
             })}
           </ul>
         ) : <p className="rounded-2xl bg-paper/60 px-4 py-4 text-[0.875rem] text-ink-3">Belum ada masakan siap. Kamu akan dapat notifikasi saat koki menandai siap.</p>}
-        {!!pending.length && <p className="mt-2 text-[0.875rem] text-warn">{pending.length} pesanan tamu menunggu dicek di halaman <a href="/app/pesanan" className="font-semibold underline">Pesanan</a>.</p>}
+        {!!pending.length && <p className="mt-2 text-[0.875rem] text-warn">{`${pending.length} pesanan tamu menunggu dicek di halaman `}<a href="/app/pesanan" className="font-semibold underline">Pesanan</a>.</p>}
       </section>
 
       <Bookings />
@@ -170,7 +170,7 @@ function Bookings() {
   const today = list.filter((b) => dayDate(b.at) === dayDate(now));
   return (
     <section aria-labelledby="bk" className="rounded-[24px] bg-card p-4 ring-1 ring-line">
-      <h2 id="bk" className="mb-3 flex flex-wrap items-center gap-2.5 font-display text-[1.15rem]"><span className="grid size-9 place-items-center rounded-2xl bg-[linear-gradient(135deg,#c9a2f2,#8b5cc8)] text-white"><CalendarCheck2 size={17} /></span>Booking <span className="rounded-full bg-[#f1e6fb] px-2.5 font-sans text-[0.8125rem] font-bold text-[#5b3590] num">{list.length}</span>{!!today.length && <span className="font-sans text-[0.8125rem] text-ink-3">{today.length} hari ini</span>}</h2>
+      <h2 id="bk" className="mb-3 flex flex-wrap items-center gap-2.5 font-display text-[1.15rem]"><span className="grid size-9 place-items-center rounded-2xl bg-[linear-gradient(135deg,#c9a2f2,#8b5cc8)] text-white"><CalendarCheck2 size={17} /></span>Booking <span className="rounded-full bg-[#f1e6fb] px-2.5 font-sans text-[0.8125rem] font-bold text-[#5b3590] num">{list.length}</span>{!!today.length && <span className="font-sans text-[0.8125rem] text-ink-3">{`${today.length} hari ini`}</span>}</h2>
       <ul className="grid gap-2 sm:grid-cols-2 xl:grid-cols-1">
         {list.slice(0, 9).map((b) => {
           const canSeat = now >= b.at - BOOK_BEFORE_MIN * 60000;

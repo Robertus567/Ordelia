@@ -248,7 +248,7 @@ function Directory({ guest, onPick, opening }: { guest: boolean; onPick: (e: Dir
                 </span>
                 <span className="mt-0.5 flex items-center gap-3 text-[0.8125rem] text-ink-3">
                   {e.city && <span className="inline-flex items-center gap-1 truncate"><MapPin size={13} />{e.city}</span>}
-                  {e.tables > 0 && <span className="inline-flex shrink-0 items-center gap-1"><Hash size={13} />{e.tables} meja</span>}
+                  {e.tables > 0 && <span className="inline-flex shrink-0 items-center gap-1"><Hash size={13} />{`${e.tables} meja`}</span>}
                   {guest && !e.published && <span className="shrink-0">Pesan dari HP</span>}
                   {twin(e) && !e.demo && <span className="shrink-0 font-mono text-[0.75rem]">#{e.id.slice(-4)}</span>}
                 </span>

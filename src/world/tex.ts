@@ -1,5 +1,6 @@
 import { useEffect, useMemo } from "react";
 import * as THREE from "three";
+import { i18nCanvas, useLangKey } from "../ui/lang";
 
 /** Tekstur dari kanvas 2D, digambar ulang saat font siap. */
 /** `mirror`: benda berada di kelompok bercermin (denah Ordelia), jadi teksturnya dibalik lagi agar tulisan terbaca. */
@@ -13,15 +14,17 @@ export function useCanvasTex(w: number, h: number, draw: (g: CanvasRenderingCont
     if (mirror) { t.repeat.x = -1; t.offset.x = 1; }
     return t;
   }, [w, h, mirror]);
+  const lang = useLangKey();
   useEffect(() => {
     const g = (tex.image as HTMLCanvasElement).getContext("2d")!;
+    i18nCanvas(g);
     const paint = () => { g.clearRect(0, 0, w, h); draw(g); tex.needsUpdate = true; };
     paint();
     let live = true;
     document.fonts?.ready.then(() => live && paint());
     return () => { live = false; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [tex, ...deps]);
+  }, [tex, lang, ...deps]);
   useEffect(() => () => tex.dispose(), [tex]);
   return tex;
 }

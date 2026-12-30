@@ -73,7 +73,7 @@ export default function Shopping() {
                   <li key={i.id} className="relative flex min-h-14 items-center gap-3 py-1.5 pr-3 pl-4 sm:pl-14">
                     <span aria-hidden className={cx("grid size-5 shrink-0 place-items-center rounded-[4px] border-2 text-[0.7rem] font-black sm:absolute sm:left-[11px]", inCart ? "border-[#17a463] bg-[#17a463] text-white" : "border-[#9fb3a8]")}>{inCart ? "✓" : ""}</span>
                     <div className="min-w-0 flex-1">
-                      <p className="flex flex-wrap items-center gap-2 font-semibold"><span className={cx(st !== "ok" && "bg-[linear-gradient(transparent_55%,#ffd977_55%)] px-0.5", inCart > 0 && "line-through decoration-[#17a463] decoration-2")}>{i.name}</span>{stockBadge(ws, i.id)}</p>
+                      <p className="flex flex-wrap items-center gap-2 font-semibold"><span className={cx(st !== "ok" && "bg-[linear-gradient(transparent_55%,#ffd977_55%)] px-0.5 dark:bg-[linear-gradient(transparent_62%,rgba(242,169,59,.38)_62%)]", inCart > 0 && "line-through decoration-[#17a463] decoration-2")}>{i.name}</span>{stockBadge(ws, i.id)}</p>
                       <p className="text-[0.78rem] text-ink-3">Sisa {qtyUnit(i.stock, i.unit)} · aman ≥ {qtyUnit(i.safeMin, i.unit)} · {i.pack.label} {money(i.pack.price)}</p>
                     </div>
                     {inCart ? <span className="font-mono text-[0.8rem] font-bold text-[#17a463] whitespace-nowrap">×{inCart}</span> : null}

@@ -69,7 +69,7 @@ export function TableSheet({ ws, table, onClose }: { ws: WorkspaceState; table: 
           <div className="grid gap-4">
             <div className="rounded-lg border border-[#d9c8ee] bg-[#f4eefb] p-4">
               <p className="flex items-center gap-2 font-semibold text-[#5b3590]"><CalendarCheck2 size={16} className="shrink-0" />Dibooking {held.name} · {hhmm(held.at)}</p>
-              <p className="mt-1 text-[0.875rem] text-ink-2">{held.party} orang · booking <span className="font-mono">{held.no}</span>{held.lines.length ? ` · pesanan di muka ${held.lines.reduce((a, l) => a + l.qty, 0)} item${held.paid ? `, lunas ${money(held.paid.amount)}` : ", bayar di kasir"}` : ""}{held.note ? ` · “${held.note}”` : ""}</p>
+              <p className="mt-1 text-[0.875rem] text-ink-2">{`${held.party} orang · booking `}<span className="font-mono">{held.no}</span>{held.lines.length ? ` · pesanan di muka ${held.lines.reduce((a, l) => a + l.qty, 0)} item${held.paid ? `, lunas ${money(held.paid.amount)}` : ", bayar di kasir"}` : ""}{held.note ? ` · “${held.note}”` : ""}</p>
               <p className="mt-2 text-[0.8125rem] text-ink-2">Meja ini ditahan untuk tamu booking sampai {hhmm(held.at + 30 * 60000)} dan tidak bisa dipakai tamu lain. Bila tamu tidak datang sampai jam itu, tandai “Tidak datang” agar meja bebas lagi{held.paid ? " (uang di muka otomatis dikembalikan)" : ""}.</p>
               <a href={`tel:${held.phone}`} className="mt-2 inline-flex items-center gap-1.5 text-[0.8125rem] font-semibold text-[#5b3590] underline-offset-2 hover:underline"><Phone size={13} />{held.phone}</a>
             </div>

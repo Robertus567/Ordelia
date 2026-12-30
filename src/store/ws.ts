@@ -439,7 +439,16 @@ export async function ensureDemo(): Promise<string> {
   const st = useWs.getState();
   let id: string | null = null;
   try { id = localStorage.getItem("od:demo"); } catch {}
-  const fresh = () => { const w = useWs.getState(); return w.status === "ready" && !!w.ws?.demo && w.ws.id === id && w.ws.seedRev === SEED_REV && !!w.ws.staff.find((x) => x.id === "s-owner")?.email; };
+  // Data contoh disusun "sedang berjalan" relatif terhadap jam pembuatannya (pesanan baru masuk, tamu baru duduk).
+  // Kedai contoh yang dibuat kemarin atau lebih dari 3 jam lalu terlihat basi (penjualan hari ini Rp 0, pesanan
+  // terlambat ratusan menit), jadi buat ulang yang segar.
+  const STALE_MS = 3 * 3600_000;
+  const fresh = () => {
+    const w = useWs.getState(); const ws = w.ws;
+    if (w.status !== "ready" || !ws?.demo || ws.id !== id || ws.seedRev !== SEED_REV || !ws.staff.find((x) => x.id === "s-owner")?.email) return false;
+    const now = Date.now();
+    return now - ws.createdAt < STALE_MS && new Date(ws.createdAt).toDateString() === new Date(now).toDateString();
+  };
   if (id) { await st.boot(id); if (!fresh()) id = null; }
   if (!id) { id = await st.createDemo(); try { localStorage.setItem("od:demo", id); } catch {} }
   return id;

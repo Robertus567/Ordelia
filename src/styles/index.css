@@ -80,6 +80,7 @@
 /* ---------- Mode gelap (tombol bulan/matahari di navbar) ---------- */
 html.dark {
   color-scheme: dark;
+  --tint-mix: 22%; /* latar pastel bertinta dipudarkan di mode gelap agar teks terang tetap terbaca */
   --color-paper: #11150f;
   --color-paper-2: #171c14;
   --color-paper-3: #20271c;
@@ -106,17 +107,19 @@ html.dark body {
     radial-gradient(700px 420px at 106% -6%, rgba(224, 86, 110, .14), transparent 60%);
 }
 /* teks berwarna brand dibuat lebih terang agar terbaca di latar gelap (latar tombolnya tetap) */
-html.dark :not(.site-root *).text-forest, html.dark :not(.site-root *).hover\:text-forest:hover { color: #86e0a3; }
-html.dark :not(.site-root *).text-brass { color: #f5c86a; }
-html.dark :not(.site-root *).text-chili { color: #f5a3b0; }
-html.dark :not(.site-root *).text-sky { color: #8fbbe8; }
-html.dark :not(.site-root *).text-ok { color: #82d39a; }
-html.dark :not(.site-root *).text-warn { color: #ebc06a; }
-html.dark :not(.site-root *).text-bad { color: #f4917f; }
-html.dark :not(.site-root *).hover\:text-white:hover { color: #fff; }
-html.dark :not(.site-root *).border-forest { border-color: #6aa84a; }
-/* website restoran punya temanya sendiri: tetap terang */
-html.dark .site-root {
+html.dark :not(.site-root *):not(.light-island):not(.light-island *).text-forest, html.dark :not(.site-root *):not(.light-island):not(.light-island *).hover\:text-forest:hover { color: #86e0a3; }
+html.dark :not(.site-root *):not(.light-island):not(.light-island *).text-brass { color: #f5c86a; }
+html.dark :not(.site-root *):not(.light-island):not(.light-island *).text-chili { color: #f5a3b0; }
+html.dark :not(.site-root *):not(.light-island):not(.light-island *).text-sky { color: #8fbbe8; }
+html.dark :not(.site-root *):not(.light-island):not(.light-island *).text-ok { color: #82d39a; }
+html.dark :not(.site-root *):not(.light-island):not(.light-island *).text-warn { color: #ebc06a; }
+html.dark :not(.site-root *):not(.light-island):not(.light-island *).text-bad { color: #f4917f; }
+html.dark :not(.site-root *):not(.light-island):not(.light-island *).hover\:text-white:hover { color: #fff; }
+html.dark :not(.site-root *):not(.light-island):not(.light-island *).border-forest { border-color: #6aa84a; }
+/* website restoran punya temanya sendiri: tetap terang. .light-island: kartu berlatar terang/pastel yang sengaja
+   tetap terang di mode gelap, jadi token teksnya ikut kembali gelap supaya terbaca. */
+html.dark .light-island { color: var(--color-ink); }
+html.dark .site-root, html.dark .light-island {
   color-scheme: light;
   --color-paper: #f6f7ee; --color-paper-2: #eef1e2; --color-paper-3: #e3e8d3; --color-card: #ffffff;
   --color-ink: #1f2a1c; --color-ink-2: #4f5a49; --color-ink-3: #717c6a; --color-line: #e3e8d6; --color-line-2: #cfd8bd;

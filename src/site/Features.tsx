@@ -43,7 +43,7 @@ export default function Features() {
         <div className="grid gap-6">
           {SECTIONS.map((s, i) => (
             <section key={s.id} id={s.id} className="scroll-mt-24 overflow-hidden rounded-[28px] border border-line bg-card">
-              <div className="relative grid gap-4 p-6 md:grid-cols-[1fr_250px] md:p-8" style={{ background: `linear-gradient(135deg, ${TINT[i]}, transparent 70%)` }}>
+              <div className="relative grid gap-4 p-6 md:grid-cols-[1fr_250px] md:p-8" style={{ background: `linear-gradient(135deg, color-mix(in oklab, ${TINT[i]} var(--tint-mix, 100%), transparent), transparent 70%)` }}>
                 <div>
                   <p className="flex items-center gap-2 text-[0.8rem] font-extrabold text-[#0f5a3c]"><span className="rounded-md bg-[#1f3a2c] px-2 py-0.5 font-mono text-[#ffffff]">{String(i + 1).padStart(2, "0")}</span>{s.eyebrow}</p>
                   <h2 className="mt-3 font-display text-[1.9rem] leading-[1.1] text-ink md:text-[2.3rem]">{s.title}</h2>

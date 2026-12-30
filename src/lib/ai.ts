@@ -1,18 +1,20 @@
 import { localFor, type AiTask } from "../domain/ai-shared";
 import { useWs } from "../store/ws";
+import { useLang } from "../ui/lang";
 
 export type AiResult<T> = { data: T; source: "ai" | "cache" | "hemat"; message?: string };
 
 /** Panggil AI hanya saat pengguna menekan tombol. Gagal? langsung Mode Hemat, tidak pernah error ke layar. */
 export async function askAi<T>(task: AiTask, input: any): Promise<AiResult<T>> {
   const key = useWs.getState().ws?.id || "tamu";
-  const ck = "od:ai:" + task + ":" + JSON.stringify(input).length + ":" + hash(JSON.stringify(input));
+  const lang = useLang.getState().lang;
+  const ck = "od:ai:" + task + ":" + lang + ":" + JSON.stringify(input).length + ":" + hash(JSON.stringify(input));
   try {
     const c = sessionStorage.getItem(ck);
     if (c) return { ...JSON.parse(c), source: "cache" };
   } catch {}
   try {
-    const r = await fetch("/api/ai", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ task, input, key }), signal: AbortSignal.timeout(25000) });
+    const r = await fetch("/api/ai", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ task, input, key, lang }), signal: AbortSignal.timeout(25000) });
     const j = await r.json();
     if (j?.ok) {
       const res = { data: j.data as T, source: j.source, message: j.message };

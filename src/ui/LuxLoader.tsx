@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { k3Css, k3Html } from "./kedai3d";
+import { trNow, useLangKey } from "./lang";
 
 const STEPS = ["Membuka pintu kedai", "Menata meja", "Menghangatkan dapur", "Hampir siap"];
 
@@ -21,10 +22,11 @@ export function LuxLoader({ title = "Ordelia", sub, steps = STEPS, mark, accent 
     const b = setInterval(() => setP((v) => v + (90 - v) * 0.08), 160);
     return () => { clearInterval(a); clearInterval(b); };
   }, [steps.length]);
-  const html = useMemo(() => k3Html(title), [title]);
+  const lang = useLangKey();
+  const html = useMemo(() => k3Html(trNow(title)), [title, lang]);
 
   return (
-    <div role="status" aria-live="polite" aria-label={`${title}: ${sub || steps[i]}`}
+    <div role="status" aria-live="polite" aria-label={trNow(`${title}: ${sub || steps[i]}`)}
       className="calm-loader fixed inset-0 z-[200] grid place-items-center overflow-hidden text-center"
       style={{ background: base }}>
       <style>{k3Css}</style>
@@ -38,8 +40,8 @@ export function LuxLoader({ title = "Ordelia", sub, steps = STEPS, mark, accent 
         {mark && <span className="-mt-3 grid size-11 place-items-center overflow-hidden rounded-full shadow-[0_6px_16px_-8px_rgba(40,60,30,.6)] ring-2 ring-white">{mark}</span>}
         <p className="calm-rise mt-3 font-display text-[2rem] leading-tight font-medium" style={{ color: ink }}>{title}</p>
         <div className="calm-rise relative mt-2 h-6 w-72 overflow-hidden [animation-delay:.15s]">
-          {sub ? <p className="text-[0.875rem]" style={{ color: soft }}>{sub}</p>
-            : <p key={i} className="calm-step text-[0.875rem]" style={{ color: soft }}>{steps[i]}…</p>}
+          {sub ? <p className="text-[0.875rem]" style={{ color: soft }}>{trNow(sub)}</p>
+            : <p key={i} className="calm-step text-[0.875rem]" style={{ color: soft }}>{`${trNow(steps[i])}…`}</p>}
         </div>
         <span aria-hidden className="calm-rise mt-4 block h-1.5 w-52 overflow-hidden rounded-full [animation-delay:.25s]" style={{ background: dark ? "rgba(255,255,255,.1)" : "rgba(15,90,60,.1)" }}>
           <span className="block h-full rounded-full transition-[width] duration-300 ease-out" style={{ width: `${p}%`, background: `linear-gradient(90deg, ${gold}, ${accent})` }} />

@@ -6,6 +6,7 @@ import { promoWhen, promoValueText } from "../domain/loyalty";
 import { FoodArt } from "../ui/FoodArt";
 import { cx, money } from "../lib/format";
 import { SiteAccount } from "../guest/SiteAccount";
+import { trNow, useLangKey } from "../ui/lang";
 
 /* ===== Tema website kedai =====
    Setiap tema punya tiga warna: utama (tombol & harga), "pop" (aksen ceria), dan "sun" (sorotan hangat).
@@ -100,23 +101,27 @@ export function Ed({ c, b, k, as: Tag = "span", className, multiline, ph }: { c:
   const v: string = getAt(b.props, k) ?? "";
   const ref = useRef<HTMLElement>(null);
   const orig = useRef(v);
+  // mode EN: teks bawaan yang ada di kamus ditampilkan dalam bahasa Inggris. Saat kolom diketik, teks aslinya
+  // dikembalikan supaya yang tersimpan tetap isi milik pemilik, bukan hasil terjemahan.
+  const lang = useLangKey();
+  const shown = (t: string) => trNow(t);
   // isi teks dikelola langsung (bukan oleh React) agar kursor tidak meloncat saat mengetik
-  useLayoutEffect(() => { const el = ref.current; if (el && c.edit && document.activeElement !== el && el.innerText !== v) el.innerText = v; }, [v, c.edit]);
-  if (!c.edit) return v ? <Tag className={className}>{keepWords(v)}</Tag> : null;
+  useLayoutEffect(() => { const el = ref.current; if (!el || !c.edit || document.activeElement === el) return; const t = shown(v); if (el.innerText !== t) el.innerText = t; }, [v, c.edit, lang]);
+  if (!c.edit) return v ? <Tag className={className}>{keepWords(shown(v))}</Tag> : null;
   const ed = c.edit;
   const read = (el: HTMLElement) => el.innerText.replace(/\u00a0/g, " ").replace(/\n$/, "");
   return (
     <Tag ref={ref} className={cx(className, "cursor-text rounded-[6px] outline-none transition-[background,box-shadow] hover:bg-[var(--s-sun)]/15 focus:bg-[var(--s-sun)]/15 focus:shadow-[0_0_0_2px_var(--s-sun)] empty:before:opacity-45 empty:before:content-[attr(data-ph)]")}
       contentEditable suppressContentEditableWarning spellCheck={false} data-ph={ph || "Ketik di sini…"} data-field={k} role="textbox" aria-label={ph || k} aria-multiline={!!multiline}
       onClick={(e: React.MouseEvent) => { e.stopPropagation(); e.preventDefault(); }}
-      onFocus={() => { orig.current = v; ed.begin?.(); ed.focus?.(b.id, k); }}
+      onFocus={(e: React.FocusEvent<HTMLElement>) => { orig.current = v; if (e.currentTarget.innerText !== v) e.currentTarget.innerText = v; ed.begin?.(); ed.focus?.(b.id, k); }}
       onInput={(e: React.FormEvent<HTMLElement>) => (ed.live || ed.on)(b.id, k, read(e.currentTarget))}
       onKeyDown={(e: React.KeyboardEvent<HTMLElement>) => {
         if (e.key === "Enter" && (!multiline || e.ctrlKey || e.metaKey)) { e.preventDefault(); e.currentTarget.blur(); }
         if (e.key === "Escape") { e.currentTarget.innerText = orig.current; (ed.live || ed.on)(b.id, k, orig.current); e.currentTarget.blur(); }
       }}
       onPaste={(e: React.ClipboardEvent) => { e.preventDefault(); document.execCommand("insertText", false, e.clipboardData.getData("text/plain")); }}
-      onBlur={(e: React.FocusEvent<HTMLElement>) => { const t = read(e.currentTarget).trim(); if (t !== v) (ed.live || ed.on)(b.id, k, t); }} />
+      onBlur={(e: React.FocusEvent<HTMLElement>) => { const el = e.currentTarget; const t = read(el).trim(); if (t !== v) (ed.live || ed.on)(b.id, k, t); const d = shown(t); if (el.innerText !== d) el.innerText = d; }} />
   );
 }
 

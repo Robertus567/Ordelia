@@ -85,7 +85,7 @@ export function MenuPicker({ ws, onSubmit, submitLabel, guest, busy, addRequest,
         <>
           <Input value={note} onChange={(e) => setNote(e.target.value)} maxLength={200} placeholder={guest ? "Pesan untuk dapur (opsional)" : "Catatan pesanan (opsional)"} aria-label="Catatan pesanan" />
           <div className="flex items-center justify-between border-t border-line pt-3">
-            <span className="text-[0.875rem] text-ink-2">{count} item</span>
+            <span className="text-[0.875rem] text-ink-2">{`${count} item`}</span>
             <span className="font-display text-[1.35rem] font-semibold num">{money(total)}</span>
           </div>
           {!!ws.settings.taxPct && <p className="-mt-2 text-right text-[0.75rem] text-ink-3">Belum termasuk pajak {ws.settings.taxPct}%{ws.settings.servicePct ? ` dan layanan ${ws.settings.servicePct}%` : ""}</p>}

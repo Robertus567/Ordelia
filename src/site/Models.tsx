@@ -1,4 +1,5 @@
 import { Children, cloneElement, isValidElement, Suspense, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { i18nCanvas, useLangKey } from "../ui/lang";
 import { Canvas, useFrame } from "@react-three/fiber";
 import * as THREE from "three";
 import { hasWebGL, isMobile } from "../world/env";
@@ -68,12 +69,13 @@ function Sway({ children, speed = 1 }: { children: ReactNode; speed?: number }) 
 
 /** Kanvas bertekstur sederhana untuk layar & kertas. */
 function useTex(w: number, h: number, draw: (g: CanvasRenderingContext2D) => void) {
+  const lang = useLangKey();
   return useMemo(() => {
     const c = document.createElement("canvas"); c.width = w; c.height = h;
-    draw(c.getContext("2d")!);
+    const g = c.getContext("2d")!; i18nCanvas(g); draw(g);
     const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [lang]);
 }
 const rr = (g: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, r: number) => { g.beginPath(); g.roundRect(x, y, w, h, r); g.fill(); };
 

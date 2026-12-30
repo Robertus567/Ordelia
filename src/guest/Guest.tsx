@@ -537,7 +537,7 @@ function TableStep({ ws, mode, tableId, setTableId, party, setParty, when, setWh
                 {Array.from({ length: Math.min(8, t.seats) }, (_, k) => { const a = (k / Math.min(8, t.seats)) * Math.PI * 2 - Math.PI / 2; return <span key={k} aria-hidden className={cx("absolute size-3 rounded-full", pick?.id === t.id ? "bg-[#f2a93b]" : ok ? "bg-[#5fcf4e]" : "bg-[#b9c4bd]")} style={{ left: `calc(50% + ${Math.cos(a) * 33}px - 6px)`, top: `calc(50% + ${Math.sin(a) * 33}px - 6px)` }} />; })}
                 <span className={cx("grid size-[52px] place-items-center content-center rounded-full ring-2", pick?.id === t.id ? "bg-[#fff3cf] ring-[#f2a93b]" : ok ? "bg-card ring-[#17a463]" : "bg-paper-2 ring-line")}>
                   <span className="flex items-center gap-0.5 text-[0.92rem] font-extrabold num">{t.code}{!ok && <Lock size={10} className="text-ink-3" />}</span>
-                  <span className="text-[0.66rem] leading-none text-ink-3">{t.seats} kursi</span>
+                  <span className="text-[0.66rem] leading-none text-ink-3">{`${t.seats} kursi`}</span>
                 </span>
               </button>
             );
@@ -722,7 +722,7 @@ function Active({ ws, bill }: { ws: WorkspaceState; bill: Bill }) {
               ) : <Button variant="secondary" icon={<Receipt size={17} />} onClick={() => setConfirmBill(true)}>Minta tagihan</Button>
             ) : allDone ? (
               <Button icon={<Check size={17} />} onClick={() => act({ type: "bill/leave", billId: bill.id } as any, { asGuest: true })}>Selesai makan</Button>
-            ) : <span className="inline-flex items-center gap-1.5 rounded-full bg-white/15 px-3 py-2 text-[0.8125rem] font-bold"><ChefHat size={15} />{active} item disiapkan</span>}
+            ) : <span className="inline-flex items-center gap-1.5 rounded-full bg-white/15 px-3 py-2 text-[0.8125rem] font-bold"><ChefHat size={15} />{`${active} item disiapkan`}</span>}
           </div>
         </div>
       )}
@@ -853,7 +853,7 @@ function MemberTeaser({ ws, customer }: { ws: WorkspaceState; customer: Customer
       <span className="flex items-center gap-4">
         <span className="grid w-[62px] shrink-0 place-items-center text-center text-[#e0566e]"><HeartHandshake size={24} /><span className="mt-1 font-mono text-[0.6rem] font-black tracking-[0.18em]">KARTU<br />CAP</span></span>
         <span className="min-w-0 flex-1 pl-3">
-          <span className="flex items-baseline justify-between gap-2"><span className="font-display text-[1.25rem] leading-tight">Member {tier.name}</span><span className="shrink-0 font-mono text-[0.95rem] font-black text-[#e0566e] num">{m.points} poin</span></span>
+          <span className="flex items-baseline justify-between gap-2"><span className="font-display text-[1.25rem] leading-tight">Member {tier.name}</span><span className="shrink-0 font-mono text-[0.95rem] font-black text-[#e0566e] num">{`${m.points} poin`}</span></span>
           <span className="mt-2 flex flex-wrap gap-1.5" aria-hidden>{Array.from({ length: stamps }).map((_, i) => <span key={i} className={cx("grid size-[22px] place-items-center rounded-full", i < filled ? "rotate-[-12deg] bg-[#e0566e] text-white" : "border-2 border-dashed border-[#f49aa8]/80")}>{i < filled && <Check size={12} strokeWidth={3} />}</span>)}</span>
           <span className="mt-2 flex items-center justify-between gap-2 text-[0.8125rem] text-ink-2"><span>{can ? `${can} hadiah sudah bisa ditukar` : nx ? `${money(nx.left)} lagi untuk jadi ${nx.tier.name}` : "Tingkat tertinggi"}</span><ArrowRight size={18} className="shrink-0 text-[#e0566e] transition group-hover:translate-x-0.5" /></span>
         </span>
