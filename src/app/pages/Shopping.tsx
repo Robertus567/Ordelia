@@ -3,7 +3,7 @@ import { Link } from "react-router-dom";
 import { Plane, Search, Sparkles, Plus, Receipt as ReceiptIcon, ShoppingCart, ChevronRight } from "lucide-react";
 import { useWs } from "../../store/ws";
 import { ingredientState } from "../../domain/logic";
-import { Badge, Button, Card, CardHead, Field, Input, Modal, Segmented, Select } from "../../ui/kit";
+import { Button, Card, CardHead, Field, Input, Modal, Segmented, Select } from "../../ui/kit";
 import { cx, dateShort, money, qtyUnit, time } from "../../lib/format";
 import { CartPanel, useCart, useRestockAi, stockBadge, cartTotal } from "../parts/shop";
 import { ingCatsOf } from "../../domain/logic";
@@ -41,10 +41,11 @@ export default function Shopping() {
         <Link to="/app?ke=supermarket" className="inline-flex h-11 items-center gap-2 rounded-full bg-forest px-5 font-semibold text-white hover:bg-forest-2"><Plane size={17} />Terbang ke supermarket 3D</Link>
       </div>
       <div className="grid gap-5 @4xl:grid-cols-[minmax(0,1fr)_360px]">
-        <div className="grid content-start gap-5">
-          <Card className="bg-forest-ink text-white">
-            <div className="flex flex-col gap-4 md:flex-row md:items-center">
-              <div className="flex-1">
+        <div className="grid min-w-0 content-start gap-5 [grid-template-columns:minmax(0,1fr)]">
+          <Card className="relative overflow-hidden border-0 bg-[linear-gradient(135deg,#0b5e43,#17a463_60%,#5fcf4e)] text-white shadow-[6px_6px_0_#ffd977]">
+            <span aria-hidden className="pointer-events-none absolute -top-10 -right-8 size-40 rounded-full bg-[#ffd977]/25" />
+            <div className="relative flex flex-wrap items-center gap-4">
+              <div className="min-w-[240px] flex-1">
                 <p className="flex items-center gap-2 text-[0.8125rem] font-semibold text-brass-2"><Sparkles size={15} />Saran belanja</p>
                 <p className="mt-1 font-display text-[1.375rem] leading-snug">Biar AI hitung berapa yang perlu dibeli.</p>
                 <p className="mt-1 text-[0.875rem] text-white/70">Dihitung dari stok sekarang, batas aman, dan pemakaian 7 hari terakhir. Hasilnya masuk keranjang, kamu tetap bisa ubah.</p>
@@ -56,25 +57,32 @@ export default function Shopping() {
               </div>
             </div>
           </Card>
-          <Card pad={false}>
-            <div className="flex flex-col gap-3 border-b border-line p-4 sm:flex-row sm:items-center">
-              <h2 className="flex-1 font-sans text-[1rem] font-semibold tracking-normal">Daftar bahan</h2>
+          <section aria-label="Daftar bahan" className="relative overflow-hidden rounded-[8px] bg-[#fffdf3] shadow-[0_24px_40px_-30px_rgba(60,50,20,.7)] ring-1 ring-[#eadfc2] dark:bg-[#1f231b] dark:ring-[#34402c]">
+            {/* jilid spiral */}
+            <div aria-hidden className="flex h-7 items-center justify-around bg-[linear-gradient(180deg,#17a463,#0b8580)] px-4">{Array.from({ length: 14 }, (_, k) => <span key={k} className="h-4 w-2.5 rounded-full bg-[#f6f1e2] shadow-[inset_0_-2px_0_rgba(0,0,0,.2)]" />)}</div>
+            <div className="flex flex-col gap-2 border-b-2 border-[#f2b8c2] px-4 py-3 sm:flex-row sm:items-center sm:pl-14">
+              <h2 className="flex-1 font-display text-[1.35rem]">Catatan belanja</h2>
               <Select aria-label="Kategori" value={cat} onChange={(e) => setCat(e.target.value)} className="sm:w-44"><option value="all">Semua kategori</option>{ingCatsOf(ws).map((c) => <option key={c}>{c}</option>)}</Select>
-              <label className="relative block sm:w-56"><span className="sr-only">Cari bahan</span><Search size={16} className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-ink-3" /><input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Cari…" className="h-10 w-full rounded-md border border-line-2 bg-card pr-3 pl-9 text-[0.9rem]" /></label>
+              <label className="relative block sm:w-52"><span className="sr-only">Cari bahan</span><Search size={16} className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-ink-3" /><input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Cari…" className="h-10 w-full rounded-md border border-line-2 bg-card pr-3 pl-9 text-[0.9rem]" /></label>
             </div>
-            <ul className="divide-y divide-line">
-              {list.map((i) => (
-                <li key={i.id} className="flex items-center gap-3 px-4 py-3">
-                  <div className="min-w-0 flex-1">
-                    <p className="flex flex-wrap items-center gap-2 font-semibold">{i.name}{stockBadge(ws, i.id)}</p>
-                    <p className="text-[0.8125rem] text-ink-3">Sisa {qtyUnit(i.stock, i.unit)} · aman ≥ {qtyUnit(i.safeMin, i.unit)} · {i.pack.label} {money(i.pack.price)}</p>
-                  </div>
-                  {lines[i.id] ? <Badge tone="forest">{lines[i.id]} di keranjang</Badge> : null}
-                  <Button size="sm" variant="secondary" icon={<Plus size={14} />} onClick={() => add(i.id)} aria-label={`Tambah ${i.name} ke keranjang`}>{i.pack.label}</Button>
-                </li>
-              ))}
+            <ul className="relative bg-[repeating-linear-gradient(180deg,transparent_0_55px,#cfe3f0_55px_56px)] before:absolute before:inset-y-0 before:left-10 before:w-px before:bg-[#f2b8c2] max-sm:before:hidden dark:bg-[repeating-linear-gradient(180deg,transparent_0_55px,#2d3a40_55px_56px)]">
+              {list.map((i) => {
+                const st = ingredientState(i);
+                const inCart = lines[i.id] || 0;
+                return (
+                  <li key={i.id} className="relative flex min-h-14 items-center gap-3 py-1.5 pr-3 pl-4 sm:pl-14">
+                    <span aria-hidden className={cx("grid size-5 shrink-0 place-items-center rounded-[4px] border-2 text-[0.7rem] font-black sm:absolute sm:left-[11px]", inCart ? "border-[#17a463] bg-[#17a463] text-white" : "border-[#9fb3a8]")}>{inCart ? "✓" : ""}</span>
+                    <div className="min-w-0 flex-1">
+                      <p className="flex flex-wrap items-center gap-2 font-semibold"><span className={cx(st !== "ok" && "bg-[linear-gradient(transparent_55%,#ffd977_55%)] px-0.5", inCart > 0 && "line-through decoration-[#17a463] decoration-2")}>{i.name}</span>{stockBadge(ws, i.id)}</p>
+                      <p className="text-[0.78rem] text-ink-3">Sisa {qtyUnit(i.stock, i.unit)} · aman ≥ {qtyUnit(i.safeMin, i.unit)} · {i.pack.label} {money(i.pack.price)}</p>
+                    </div>
+                    {inCart ? <span className="font-mono text-[0.8rem] font-bold text-[#17a463] whitespace-nowrap">×{inCart}</span> : null}
+                    <button type="button" onClick={() => add(i.id)} aria-label={`Tambah ${i.name} ke keranjang`} className="inline-flex h-8 shrink-0 items-center gap-1 rounded-full border-2 border-dashed border-[#17a463] px-2.5 text-[0.78rem] font-bold text-[#137a4b] transition-colors hover:border-solid hover:bg-[#17a463] hover:text-white dark:text-[#9fe08d]"><Plus size={13} />{i.pack.label}</button>
+                  </li>
+                );
+              })}
             </ul>
-          </Card>
+          </section>
           <PurchaseHistory />
         </div>
         {/* keranjang: kolom lengket di layar lebar; di layar sempit jadi bilah melayang di bawah */}
@@ -102,26 +110,29 @@ function PurchaseHistory() {
   const [open, setOpen] = useState<string | null>(null);
   const list = ws.purchases.slice().sort((a, b) => b.at - a.at).slice(0, 12);
   return (
-    <Card>
-      <CardHead icon={<ReceiptIcon size={18} />} title="Riwayat belanja" desc="Nota belanja yang sudah tercatat." />
+    <section aria-label="Riwayat belanja">
+      <h2 className="mb-2 flex items-center gap-2 font-display text-[1.2rem]"><ReceiptIcon size={18} />Nota belanja</h2>
       {!list.length ? <p className="text-ink-3">Belum ada belanja.</p> : (
-        <ul className="divide-y divide-line">
-          {list.map((p) => (
-            <li key={p.id}>
-              <button type="button" aria-expanded={open === p.id} onClick={() => setOpen(open === p.id ? null : p.id)} className="flex w-full items-center gap-3 py-3 text-left">
-                <span className="num text-[0.8125rem] text-ink-3">{p.no}</span>
-                <span className="min-w-0 flex-1"><span className="block font-semibold">{p.supplier}</span><span className="text-[0.8125rem] text-ink-3">{dateShort(p.at)} {time(p.at)} · {p.lines.length} bahan · {staffName(ws, p.by)}</span></span>
-                <span className="num font-semibold">{money(p.total)}</span>
-              </button>
-              {open === p.id && (
-                <ul className={cx("mb-3 rounded-md bg-paper px-3 py-2 text-[0.8125rem]")}>
-                  {p.lines.map((l) => { const g = ws.ingredients.find((i) => i.id === l.ingredientId); return <li key={l.ingredientId} className="flex justify-between py-0.5"><span>{g?.name || "Bahan terhapus"} · {l.packs} × {g?.pack.label}</span><span className="num">{money(l.packs * l.packPrice)}</span></li>; })}
-                </ul>
-              )}
-            </li>
-          ))}
+        <ul className="-mx-1 flex gap-3 overflow-x-auto px-1 pt-1 pb-3 [scrollbar-width:thin]">
+          {list.map((p, k) => {
+            const on = open === p.id;
+            return (
+              <li key={p.id} className="w-[210px] shrink-0" style={{ rotate: `${[-1, 0.8, -0.4, 1.2][k % 4]}deg` }}>
+                <button type="button" aria-expanded={on} onClick={() => setOpen(on ? null : p.id)} className="block w-full bg-[#fffef8] px-3.5 pt-3 pb-5 text-left font-mono text-[0.74rem] text-[#2b3a30] shadow-[0_12px_20px_-14px_rgba(0,0,0,.5)] [mask:conic-gradient(from_-45deg_at_bottom,#0000,#000_1deg_89deg,#0000_90deg)_50%/12px_100%] dark:bg-[#ecebe0]">
+                  <span className="block text-center text-[0.8rem] font-bold">{p.supplier}</span>
+                  <span className="block text-center text-[#7a877e]">{p.no} · {dateShort(p.at)} {time(p.at)}</span>
+                  <span className="my-1.5 block border-t border-dashed border-[#b8c2ba]" />
+                  {(on ? p.lines : p.lines.slice(0, 3)).map((l) => { const g = ws.ingredients.find((i) => i.id === l.ingredientId); return <span key={l.ingredientId} className="flex justify-between gap-2"><span className="truncate">{l.packs}× {g?.name || "Bahan terhapus"}</span><span className="num">{(l.packs * l.packPrice / 1000).toLocaleString("id-ID")}rb</span></span>; })}
+                  {!on && p.lines.length > 3 && <span className="block text-[#7a877e]">+{p.lines.length - 3} bahan lagi…</span>}
+                  <span className="my-1.5 block border-t border-dashed border-[#b8c2ba]" />
+                  <span className="flex justify-between font-bold"><span>TOTAL</span><span className="num">{money(p.total)}</span></span>
+                  <span className="block text-[#7a877e]">oleh {staffName(ws, p.by)}</span>
+                </button>
+              </li>
+            );
+          })}
         </ul>
       )}
-    </Card>
+    </section>
   );
 }
