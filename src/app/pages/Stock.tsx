@@ -138,7 +138,7 @@ function StockTab({ newSeq }: { newSeq: number }) {
         </div>
       </div>
       {!list.length ? <Empty title="Tidak ada bahan di sini" desc="Ubah saringan atau tambah bahan baru." /> : (
-        <div className="grid gap-6">
+        <div className="grid grid-cols-[minmax(0,1fr)] gap-6">
           {(cat === "all" ? cats : [cat]).map((c) => {
             const row = list.filter((i) => i.category === c);
             if (!row.length) return null;

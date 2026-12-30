@@ -32,7 +32,7 @@ export default function Notifications() {
     <div>
       <PageHead eyebrow="Kedai" title="Kabar" desc={`Hanya kabar yang menyangkut ${ROLE_LABEL[me.role].toLowerCase()}: pesanan, dapur, stok, uang, dan member. Kabar untuk peran lain tidak ikut tampil.`}
         actions={unread > 0 && <Button variant="secondary" icon={<CheckCheck size={17} />} onClick={() => act({ type: "notice/read", ids: list.filter((n) => !n.readBy.includes(me.id)).map((n) => n.id), reader: me.id } as any, { silent: true })}>Tandai semua dibaca</Button>} />
-      <div className="grid gap-6 lg:grid-cols-[200px_minmax(0,1fr)]">
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-6 lg:grid-cols-[200px_minmax(0,1fr)]">
         {/* kotak surat per pengirim */}
         <nav aria-label="Saring kabar" className="flex gap-1.5 overflow-x-auto pb-1 lg:sticky lg:top-4 lg:flex-col lg:self-start lg:overflow-visible">
           {([["semua", "Semua kabar", list.length], ["belum", "Belum dibaca", unread], ...groups.map((g) => [g, SENDER[g], list.filter((n) => KIND_GROUP[n.kind] === g).length])] as [string, string, number][]).map(([v, l, c]) => {

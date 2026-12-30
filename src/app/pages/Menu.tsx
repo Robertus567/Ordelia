@@ -45,7 +45,7 @@ export default function Menu() {
     <div>
       <PageHead how={["Tambahkan hidangan beserta harga, kategori, dan fotonya.", "Isi takaran bahan per porsi agar gudang berkurang sendiri setiap kali dimasak.", "Hidangan otomatis bertanda habis ketika bahannya tidak lagi cukup."]} eyebrow="Mengelola" title="Menu & takaran" desc="Dari takaran per porsi, Ordelia tahu modal setiap hidangan dan kapan hidangan itu harus ditandai habis."
         actions={edit && <Button icon={<Plus size={17} />} onClick={() => setDraft(blank())}>Menu baru</Button>} />
-      <div className="grid gap-5 lg:grid-cols-[210px_minmax(0,1fr)]">
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-5 lg:grid-cols-[210px_minmax(0,1fr)]">
         {/* pembatas buku: satu pita per kategori */}
         <aside className="lg:sticky lg:top-4 lg:self-start">
           <label className="relative mb-3 block"><span className="sr-only">Cari menu</span><Search size={16} className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-ink-3" /><input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Cari menu…" className="h-11 w-full rounded-xl border border-line-2 bg-card pr-3 pl-9 text-[0.9rem] field-ring" /></label>

@@ -130,7 +130,7 @@ export default function Finance() {
               <button type="button" onClick={() => setAdding("out")} className="flex h-11 items-center gap-1.5 rounded-r-xl rounded-l-sm bg-[#fbd0d7] pr-4 pl-3 font-extrabold text-[#8a2236] shadow-md transition-transform hover:translate-x-1"><ArrowUpRight size={16} />Uang keluar</button>
             </div>
           )}
-          <div className="grid overflow-hidden rounded-[12px] lg:grid-cols-2">
+          <div className="grid grid-cols-[minmax(0,1fr)] overflow-hidden rounded-[12px] lg:grid-cols-2">
             {/* ===== halaman kiri: ringkasan ===== */}
             <section aria-label="Ringkasan" className="od-paper relative p-5 pl-12 sm:p-8 sm:pl-16 lg:shadow-[inset_-26px_0_30px_-26px_rgba(0,0,0,.35)]">
               <p className="font-mono text-[0.75rem] font-bold tracking-wide text-[#e0566e] uppercase">Halaman ringkasan</p>

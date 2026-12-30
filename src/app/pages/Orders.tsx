@@ -86,7 +86,7 @@ export default function Orders() {
     <div>
       <PageHead how={["Pesanan dari HP tamu menunggu di Perlu dicek. Terima, atau tolak dengan alasan yang jelas.", "Pesanan yang diterima langsung muncul di Dapur, dan statusnya ikut bergerak di sini.", "Hidangan yang batal tersimpan di tab Dibatalkan beserta alasannya."]} eyebrow="Melayani" title="Daftar pesanan" desc="Perjalanan setiap pesanan: dicek, dimasak, diantar, lunas. Pesanan dari HP tamu bertanda ikon ponsel."
         actions={edit && <Button icon={<Plus size={17} />} onClick={() => { setTarget(""); setNewOrder(true); }}>Pesanan baru</Button>} />
-      <div className="grid gap-5 lg:grid-cols-[230px_minmax(0,1fr)]">
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-5 lg:grid-cols-[230px_minmax(0,1fr)]">
         {/* rel tahap: daftar tegak di layar lebar, deretan geser di HP */}
         <aside className="lg:sticky lg:top-4 lg:self-start">
           <div role="tablist" aria-label="Tahap pesanan" aria-orientation="vertical" className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1 lg:flex-col lg:overflow-visible">
