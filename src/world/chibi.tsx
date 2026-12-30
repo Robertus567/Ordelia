@@ -64,11 +64,11 @@ export function lookFor(kind: Outfit, seed = 0, xmas = false): Look {
   const hat = santa ? "santa" : "none";
   switch (kind) {
     case "girl": return { outfit: "girl", fem: true, skin: "#fbe3d0", hair: "#6b4a2e", hairStyle: "twin", top: "#c7b6f5", bottom: "#fffaf0", accent: "#f49aa8", hat: xmas ? "santa" : "none" };
-    case "chef": return { outfit: "chef", sprout: true, fem: seed % 2 === 1, skin, hair, hairStyle: seed % 2 ? "bob" : "short", top: "#fffaf0", bottom: "#1f3a2c", accent: "#5fcf4e", hat: xmas ? "santa" : "toque" };
+    case "chef": return { outfit: "chef", sprout: true, fem: true, skin, hair, hairStyle: "bob", top: "#fffaf0", bottom: "#1f3a2c", accent: "#5fcf4e", hat: xmas ? "santa" : "toque" };
     case "maid":
     case "waiter": return { outfit: "waiter", sprout: true, fem: true, skin, hair, hairStyle: seed % 2 ? "bun" : "bob", top: "#19a7b8", bottom: "#1f3a2c", accent: "#ffd977", hat: xmas ? "santa" : "band" };
     case "cashier": return { outfit: "cashier", sprout: true, fem: true, skin, hair: "#3b2a20", hairStyle: "long", top: "#f49aa8", bottom: "#fffaf0", accent: "#e0566e", hat: xmas ? "santa" : "beret" };
-    case "owner": return { outfit: "owner", sprout: true, skin, hair: "#25201c", hairStyle: "short", top: "#17a463", bottom: "#1f3a2c", accent: "#ffd977", hat };
+    case "owner": return { outfit: "owner", sprout: true, fem: true, skin, hair: "#25201c", hairStyle: "long", top: "#17a463", bottom: "#1f3a2c", accent: "#ffd977", hat };
     case "suit": return { outfit: "suit", skin, hair, hairStyle: pick(["short", "bob"] as const, 5), top: pick(["#34506b", "#3f3a52", "#2f5d4c"] as const, 4), bottom: "#1f2a22", accent: pick(TOPS, 6), hat };
     case "dress": return { outfit: "dress", fem: true, skin, hair, hairStyle: pick(["long", "bob", "twin", "bun"] as const, 5), top: pick(TOPS, 4), bottom: "#fffaf0", accent: pick(TOPS, 6), hat };
     default: return { outfit: "casual", skin, hair, hairStyle: pick(["short", "bob", "long", "bun"] as const, 5), top: pick(TOPS, 4), bottom: pick(BOTTOMS, 6), accent: "#fffaf0", hat };
@@ -124,7 +124,7 @@ export const Chibi = forwardRef<ChibiHandle, { look: Look; p?: V3; r?: number; s
     const cream = m("#fffaf0");
     const shoe = m(L.outfit === "girl" ? "#e0566e" : "#2a3a30");
     const leafM = m("#5fcf4e"), leafD = m("#17a463");
-    const skirt = L.outfit === "dress" || L.outfit === "girl";
+    const skirt = L.outfit === "dress" || L.outfit === "girl" || (!!L.fem && (L.outfit === "owner" || L.outfit === "cashier"));
     const hs = L.hairStyle || "short";
     return (
       <group ref={root} position={p} rotation={[0, r, 0]} scale={s}>
@@ -140,7 +140,7 @@ export const Chibi = forwardRef<ChibiHandle, { look: Look; p?: V3; r?: number; s
           {/* badan mochi */}
           <P g={geo.ball} mt={top} p={[0, 0.52, 0]} s={[0.24, 0.27, 0.2]} />
           {!skirt && <P g={geo.ball} mt={bottom} p={[0, 0.36, 0]} s={[0.215, 0.1, 0.18]} />}
-          {skirt && <mesh geometry={geo.skirt} material={L.outfit === "girl" ? top : m(L.top || "#fff")} position={[0, 0.36, 0]} scale={[0.27, 0.2, 0.24]} castShadow />}
+          {skirt && <mesh geometry={geo.skirt} material={L.outfit === "girl" || L.outfit === "dress" ? top : bottom} position={[0, 0.36, 0]} scale={[0.27, 0.2, 0.24]} castShadow />}
           {skirt && <mesh geometry={geo.ring} material={cream} position={[0, 0.265, 0]} rotation={[Math.PI / 2, 0, 0]} scale={[0.27, 0.24, 0.3]} />}
           {/* penanda peran */}
           {L.outfit === "owner" && <>
@@ -178,6 +178,8 @@ export const Chibi = forwardRef<ChibiHandle, { look: Look; p?: V3; r?: number; s
               <group key={x} position={[x, -0.01, 0.262]} rotation={[0, x * 1.4, 0]}>
                 <mesh geometry={geo.ball} material={eyeMat} scale={[0.024, 0.04, 0.012]} />
                 <mesh geometry={geo.ball} material={shineMat} position={[0.008, 0.016, 0.008]} scale={0.008} />
+                {/* bulu mata lentik di sudut luar */}
+                {L.fem && <mesh geometry={geo.ball} material={eyeMat} position={[x > 0 ? 0.024 : -0.024, 0.034, 0.002]} rotation={[0, 0, x > 0 ? -0.7 : 0.7]} scale={[0.022, 0.007, 0.006]} />}
               </group>
             ))}
             {/* mulut senyum kecil */}
