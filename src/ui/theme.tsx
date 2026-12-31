@@ -12,8 +12,16 @@ function initial(): boolean {
 }
 function apply(dark: boolean, animate: boolean) {
   const el = document.documentElement;
-  if (animate) { el.classList.add("theme-anim"); setTimeout(() => el.classList.remove("theme-anim"), 450); }
-  el.classList.toggle("dark", dark);
+  const swap = () => {
+    // matikan transisi tiap elemen selama pergantian, nyalakan lagi setelah frame berikutnya tergambar
+    el.classList.add("theme-swap");
+    el.classList.toggle("dark", dark);
+    requestAnimationFrame(() => requestAnimationFrame(() => el.classList.remove("theme-swap")));
+  };
+  const reduce = typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const vt = (document as Document & { startViewTransition?: (cb: () => void) => unknown }).startViewTransition;
+  if (animate && !reduce && vt) vt.call(document, swap);
+  else swap();
 }
 
 export const useTheme = create<{ dark: boolean; set: (dark: boolean) => void }>((set) => {
