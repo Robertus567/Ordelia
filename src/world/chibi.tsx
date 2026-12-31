@@ -265,10 +265,14 @@ export const Chibi = forwardRef<ChibiHandle, { look: Look; p?: V3; r?: number; s
               return <P key={i} g={geo.ball} mt={m(i % 2 ? "#ffd977" : "#f49aa8")} p={[Math.sin(a) * 0.29, 0.24 + Math.cos(a) * 0.04, Math.cos(a) * 0.15]} s={0.05} />;
             })}
             {L.hat === "santa" && (
-              <group position={[0, 0.2, 0]} rotation={[-0.15, 0, -0.2]}>
-                <mesh geometry={geo.ring} material={cream} rotation={[Math.PI / 2, 0, 0]} scale={[0.27, 0.27, 0.5]} />
-                <mesh position={[0, 0.17, 0]} material={m("#e0566e")}><coneGeometry args={[0.25, 0.42, 18]} /></mesh>
-                <P g={geo.ball} mt={cream} p={[0, 0.4, 0]} s={0.06} />
+              // ikut sumbu & kemiringan helm rambut, sedikit lebih besar di segala arah: rambut tidak bisa menembus topi
+              <group position={[0, 0.03, -0.02]} rotation={[-0.24, 0, 0]}>
+                <mesh geometry={geo.dome} material={m("#e0566e")} position={[0, 0.09, 0]} scale={[0.338, 0.245, 0.315]} />
+                <mesh geometry={geo.ring} material={cream} position={[0, 0.095, 0]} rotation={[Math.PI / 2, 0, 0]} scale={[0.345, 0.322, 0.62]} />
+                <group position={[0, 0.25, -0.02]} rotation={[-0.4, 0, -0.32]}>
+                  <mesh position={[0, 0.19, 0]} material={m("#e0566e")}><coneGeometry args={[0.2, 0.4, 18]} /></mesh>
+                  <P g={geo.ball} mt={cream} p={[0, 0.4, 0]} s={0.06} />
+                </group>
               </group>
             )}
             </Bake>
