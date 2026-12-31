@@ -1,4 +1,4 @@
-import { useMemo, useRef, type ReactNode } from "react";
+import { useLayoutEffect, useMemo, useRef, type ReactNode } from "react";
 import * as THREE from "three";
 import { useFrame } from "@react-three/fiber";
 
@@ -383,7 +383,8 @@ export function Banquette({ p, len, r = 0 }: { p: V3; len: number; r?: number })
 export function WineWall({ p, w = 3, h = 2.6, r = 0, night }: { p: V3; w?: number; h?: number; r?: number; night: boolean }) {
   const cols = Math.floor(w / 0.17), rows = 6;
   const ref = useRef<THREE.InstancedMesh>(null);
-  const backlit = useMemo(() => new THREE.MeshBasicMaterial({ color: night ? "#f3b469" : "#e6b67a", toneMapped: false }), [night]);
+  const backlit = useMemo(() => new THREE.MeshBasicMaterial({ toneMapped: false }), []);
+  useLayoutEffect(() => { backlit.color.set(night ? "#f3b469" : "#e6b67a"); }, [backlit, night]);
   return (
     <group position={p} rotation={[0, r, 0]}>
       <X p={[0, 0, -0.18]} s={[w + 0.2, h + 0.1, 0.06]} m={LM.walnutDark} cast={false} />

@@ -1,4 +1,4 @@
-import { useLayoutEffect, useMemo, useRef } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef } from "react";
 import { RIDE } from "./rideState";
 import * as THREE from "three";
 import { useFrame } from "@react-three/fiber";
@@ -37,16 +37,22 @@ export function City({ quality, night = false, xmas = false, shadows = false, li
 }
 
 function Ground({ xmas, night }: { xmas: boolean; night: boolean }) {
-  const m = useMemo(() => { const t = grassTex(xmas).clone(); t.needsUpdate = true; t.repeat.set(240, 240); return new THREE.MeshStandardMaterial({ map: t, roughness: 1, color: night ? "#6f8f74" : "#ffffff" }); }, [xmas, night]);
+  // material dibuat sekali per musim; siang/malam cukup mengganti warnanya (tanpa unggah ulang tekstur ke GPU)
+  const m = useMemo(() => { const t = grassTex(xmas).clone(); t.needsUpdate = true; t.repeat.set(240, 240); return new THREE.MeshStandardMaterial({ map: t, roughness: 1 }); }, [xmas]);
+  useEffect(() => () => { m.map?.dispose(); m.dispose(); }, [m]);
+  useLayoutEffect(() => { m.color.set(night ? "#6f8f74" : "#ffffff"); }, [m, night]);
   return <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.02, 0]} receiveShadow material={m}><planeGeometry args={[2400, 2400]} /></mesh>;
 }
 
 /** Jalan bertekstur aspal bermarka + trotoar paving berkanstin yang terputus rapi di simpang. */
 function Roads({ xmas, night }: { xmas: boolean; night: boolean }) {
   const tint = night ? "#8c97a0" : "#ffffff";
-  const road = useMemo(() => { const t = roadTex(xmas).clone(); t.needsUpdate = true; t.repeat.set(140, 1); return new THREE.MeshStandardMaterial({ map: t, roughness: 0.92, color: tint }); }, [xmas, tint]);
+  const road = useMemo(() => { const t = roadTex(xmas).clone(); t.needsUpdate = true; t.repeat.set(140, 1); return new THREE.MeshStandardMaterial({ map: t, roughness: 0.92 }); }, [xmas]);
   const roadV = useMemo(() => { const m = road.clone(); m.map = road.map!.clone(); m.map.needsUpdate = true; m.map.center.set(0.5, 0.5); m.map.rotation = Math.PI / 2; m.map.repeat.set(140, 1); return m; }, [road]);
-  const plain = useMemo(() => new THREE.MeshStandardMaterial({ color: night ? "#3f4544" : "#4b5150", roughness: 0.95 }), [night]);
+  const plain = useMemo(() => new THREE.MeshStandardMaterial({ roughness: 0.95 }), []);
+  useEffect(() => () => { for (const x of [road, roadV]) { x.map?.dispose(); x.dispose(); } }, [road, roadV]);
+  useEffect(() => () => plain.dispose(), [plain]);
+  useLayoutEffect(() => { road.color.set(tint); roadV.color.set(tint); plain.color.set(night ? "#3f4544" : "#4b5150"); }, [road, roadV, plain, tint, night]);
   const curb = mat(xmas ? "#f2f4f6" : "#d9d6cf", { rough: 0.8 });
   // ruas trotoar: [pusat, panjang, posisi silang, mendatar?]
   const segs = useMemo(() => {
@@ -197,7 +203,9 @@ function Blocks({ quality, night, xmas, shadows }: { quality: "low" | "high"; ni
       }
     return out;
   }, [quality]);
-  const bmat = useMemo(() => buildingMaterial(night), [night]);
+  const bmat = useMemo(() => buildingMaterial(false), []);
+  useEffect(() => () => bmat.dispose(), [bmat]);
+  useLayoutEffect(() => { bmat.emissive.set(night ? "#ffcf7a" : "#000000"); bmat.emissiveIntensity = night ? 1.15 : 0; }, [bmat, night]);
   useLayoutEffect(() => {
     const m = ref.current!; const o = new THREE.Object3D();
     const dim = new THREE.Color("#2c3e4a");

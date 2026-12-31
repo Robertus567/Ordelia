@@ -1,4 +1,4 @@
-import { useMemo, useRef } from "react";
+import { useLayoutEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
 import { useFrame } from "@react-three/fiber";
 import { LM, X, Glow } from "./luxe";
@@ -11,7 +11,8 @@ export function Aquarium({ p, r = 0, night = false }: { p: V3; r?: number; night
   const W = 2.2, D = 0.55, H0 = 0.85, HT = 1.05;
   const water = useMemo(() => new THREE.MeshStandardMaterial({ color: "#3fa3c9", transparent: true, opacity: 0.32, roughness: 0.05, metalness: 0.1, depthWrite: false }), []);
   const glass = useMemo(() => new THREE.MeshStandardMaterial({ color: "#e8f6ff", transparent: true, opacity: 0.12, roughness: 0, depthWrite: false }), []);
-  const back = useMemo(() => new THREE.MeshBasicMaterial({ color: night ? "#0d3a5a" : "#1e6f96", toneMapped: false }), [night]);
+  const back = useMemo(() => new THREE.MeshBasicMaterial({ toneMapped: false }), []);
+  useLayoutEffect(() => { back.color.set(night ? "#0d3a5a" : "#1e6f96"); }, [back, night]);
   const sand = useMemo(() => new THREE.MeshStandardMaterial({ color: "#e8d2a2", roughness: 1 }), []);
   const fishMats = useMemo(() => FISH.map((c) => new THREE.MeshStandardMaterial({ color: c, roughness: 0.4, emissive: c, emissiveIntensity: 0.15 })), []);
   const coral = useMemo(() => ["#ff6f61", "#c44dff", "#ffb347", "#ff8fb1"].map((c) => new THREE.MeshStandardMaterial({ color: c, roughness: 0.8 })), []);
