@@ -24,6 +24,7 @@ function apply(dark: boolean, animate: boolean) {
   else swap();
 }
 
+let nightT: ReturnType<typeof setTimeout> | undefined;
 export const useTheme = create<{ dark: boolean; set: (dark: boolean) => void }>((set) => {
   const dark = initial();
   if (typeof document !== "undefined") apply(dark, false);
@@ -33,8 +34,9 @@ export const useTheme = create<{ dark: boolean; set: (dark: boolean) => void }>(
       set({ dark: d });
       apply(d, true);
       try { localStorage.setItem(KEY, d ? "dark" : "light"); } catch {}
-      // ruang 3D ikut: gelap = suasana malam
-      useMood.getState().set({ night: d });
+      // ruang 3D ikut (gelap = suasana malam), tetapi setelah crossfade selesai: kerja 3D tidak berebut frame dengan animasi
+      clearTimeout(nightT);
+      nightT = setTimeout(() => { if (useTheme.getState().dark === d) useMood.getState().set({ night: d }); }, 320);
     },
   };
 });
