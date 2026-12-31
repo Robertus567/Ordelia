@@ -1002,7 +1002,8 @@ function Xmas({ on, ground, night, HH, hi, tall }: { on: boolean; ground: boolea
   if (!on) return null;
   return (
     <group>
-      <XmasTree p={ground ? [3.6, 0, HH - 1.3] : [-5, 0, -7.2]} s={hi ? 1.15 : 1} night={night} />
+      {/* lantai atas: di dalam lorong, jauh dari dinding ruang keluarga (x = -5) */}
+      <XmasTree p={ground ? [3.6, 0, HH - 1.3] : [-3.75, 0, -4.1]} s={hi ? 1.15 : 1} night={night} />
       <Wreath p={[0, 2.25, HH - 0.08]} r={Math.PI} />
       {/* di atas pintu gudang, kiri wastafel (dinding z = -5.5 hanya ada di lantai dasar) */}
       {ground && <Wreath p={[-4.25, 2.53, -5.5 + 0.13]} />}
