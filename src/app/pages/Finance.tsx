@@ -206,7 +206,7 @@ export default function Finance() {
                           <li key={e.id} className="flex min-h-8 items-center gap-2.5 py-1">
                             <st.I size={15} className="shrink-0" style={{ color: st.c }} />
                             <div className="min-w-0 flex-1 leading-tight">
-                              <p className="truncate text-[0.875rem] font-semibold">{e.category}{e.auto && <Bot size={12} aria-label="otomatis" className="ml-1 inline text-ink-3" />}<span className="font-normal text-ink-3"> · {e.note}</span></p>
+                              <p className="text-[0.875rem] font-semibold [overflow-wrap:anywhere]">{e.category}{e.auto && <Bot size={12} aria-label="otomatis" className="ml-1 inline text-ink-3" />}<span className="font-normal text-ink-3"> · {e.note}</span></p>
                               <p className="text-[0.72rem] text-ink-3"><span className="num">{time(e.at)}</span> · {staffName(ws, e.by)} · {PAY_LABEL[e.method]}</p>
                             </div>
                             <span className={cx("text-right text-[0.9rem] font-bold whitespace-nowrap num", e.type === "in" ? "text-ok" : "text-bad")}>{e.type === "in" ? "+" : "−"}{money(e.amount)}</span>
