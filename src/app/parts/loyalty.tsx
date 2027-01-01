@@ -111,10 +111,10 @@ export function MemberPerks({ ws, bill, canManage }: { ws: WorkspaceState; bill:
                 return (
                   <li key={v.id} className={cx("flex items-center gap-2.5 rounded-[12px] border border-dashed px-2.5 py-2", on ? "border-[#ec9aa8] bg-card" : "border-line-2 bg-card/70")}>
                     <Ticket size={16} className="shrink-0 text-[#e0566e]" />
-                    <span className="min-w-0 flex-1"><span className="block truncate text-[0.84rem] font-semibold">{v.name} <span className="font-mono text-[0.72rem] font-medium text-ink-3">{v.code}</span></span><span className="block text-[0.72rem] text-ink-3">−{money(v.amount)}{v.minSpend ? ` · min. ${money(v.minSpend)}` : ""} · s.d. {dateShort(v.expiresAt)}</span></span>
+                    <span className="min-w-0 flex-1"><span className="block text-[0.84rem] leading-snug font-semibold [overflow-wrap:anywhere]">{v.name} <span className="font-mono text-[0.72rem] font-medium text-ink-3">{v.code}</span></span><span className="block text-[0.72rem] text-ink-3">−{money(v.amount)}{v.minSpend ? ` · min. ${money(v.minSpend)}` : ""} · s.d. {dateShort(v.expiresAt)}</span></span>
                     {canManage && (on
-                      ? <button type="button" onClick={() => run({ type: "bill/perk", billId: bill.id, kind: "voucher", refId: v.id, remove: true }, "Voucher dilepas")} className="h-8 rounded-full px-3 text-[0.75rem] font-semibold text-ink-2 ring-1 ring-line-2 hover:text-bad">Lepas</button>
-                      : <button type="button" disabled={!!block} title={block || undefined} onClick={() => run({ type: "bill/perk", billId: bill.id, kind: "voucher", refId: v.id }, `Voucher ${v.code} dipakai`)} className="h-8 rounded-full bg-forest px-3 text-[0.75rem] font-bold text-white disabled:opacity-35">Pakai</button>)}
+                      ? <button type="button" onClick={() => run({ type: "bill/perk", billId: bill.id, kind: "voucher", refId: v.id, remove: true }, "Voucher dilepas")} className="h-8 shrink-0 rounded-full px-3 text-[0.75rem] font-semibold text-ink-2 ring-1 ring-line-2 hover:text-bad">Lepas</button>
+                      : <button type="button" disabled={!!block} title={block || undefined} onClick={() => run({ type: "bill/perk", billId: bill.id, kind: "voucher", refId: v.id }, `Voucher ${v.code} dipakai`)} className="h-8 shrink-0 rounded-full bg-forest px-3 text-[0.75rem] font-bold text-white disabled:opacity-35">Pakai</button>)}
                   </li>
                 );
               })}
@@ -141,10 +141,10 @@ export function MemberPerks({ ws, bill, canManage }: { ws: WorkspaceState; bill:
             return (
               <li key={p.id} className="flex items-center gap-2.5 rounded-[12px] bg-card px-2.5 py-2 ring-1 ring-line">
                 <TicketPercent size={16} className="shrink-0 text-brass" />
-                <span className="min-w-0 flex-1"><span className="block truncate text-[0.84rem] font-semibold">{p.name} · {promoValueText(p)}</span><span className="block truncate text-[0.72rem] text-ink-3">{promoWhen(p)}{p.minSpend ? ` · min. ${money(p.minSpend)}` : ""}{!on && !block && amt ? ` · hemat ${money(amt)}` : ""}</span></span>
+                <span className="min-w-0 flex-1"><span className="block text-[0.84rem] leading-snug font-semibold [overflow-wrap:anywhere]">{p.name} · {promoValueText(p)}</span><span className="block text-[0.72rem] text-ink-3 [overflow-wrap:anywhere]">{promoWhen(p)}{p.minSpend ? ` · min. ${money(p.minSpend)}` : ""}{!on && !block && amt ? ` · hemat ${money(amt)}` : ""}</span></span>
                 {canManage && (on
-                  ? <button type="button" onClick={() => run({ type: "bill/perk", billId: bill.id, kind: "promo", refId: p.id, remove: true }, "Promo dilepas")} className="h-8 rounded-full px-3 text-[0.75rem] font-semibold text-ink-2 ring-1 ring-line-2 hover:text-bad">Lepas</button>
-                  : <button type="button" disabled={!!block} title={block || undefined} onClick={() => run({ type: "bill/perk", billId: bill.id, kind: "promo", refId: p.id }, `Promo ${p.name} dipasang`)} className="h-8 rounded-full bg-forest px-3 text-[0.75rem] font-bold text-white disabled:opacity-35">Pasang</button>)}
+                  ? <button type="button" onClick={() => run({ type: "bill/perk", billId: bill.id, kind: "promo", refId: p.id, remove: true }, "Promo dilepas")} className="h-8 shrink-0 rounded-full px-3 text-[0.75rem] font-semibold text-ink-2 ring-1 ring-line-2 hover:text-bad">Lepas</button>
+                  : <button type="button" disabled={!!block} title={block || undefined} onClick={() => run({ type: "bill/perk", billId: bill.id, kind: "promo", refId: p.id }, `Promo ${p.name} dipasang`)} className="h-8 shrink-0 rounded-full bg-forest px-3 text-[0.75rem] font-bold text-white disabled:opacity-35">Pasang</button>)}
               </li>
             );
           })}
