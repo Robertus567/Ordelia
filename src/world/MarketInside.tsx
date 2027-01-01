@@ -141,6 +141,12 @@ function Hall({ night, xmas }: { night: boolean; xmas: boolean }) {
   // atap kaca melengkung: setengah tabung sepanjang x, rusuk melengkung tiap 4 m
   const roof = useMemo(() => new THREE.CylinderGeometry(18, 18, 56, 28, 1, true, 0, Math.PI).rotateZ(Math.PI / 2), []);
   const rib = useMemo(() => new THREE.TorusGeometry(18, 0.12, 6, 28, Math.PI), []);
+  // malam: kaca atap & dinding ikut gelap (langit malam terlihat), diubah di tempat agar tidak memicu bake ulang
+  useLayoutEffect(() => {
+    (MK.roofGlass as THREE.MeshStandardMaterial).color.set(night ? "#22364d" : "#e9fbf1");
+    (MK.roofGlass as THREE.MeshStandardMaterial).opacity = night ? 0.42 : 0.55;
+    (MK.glass as THREE.MeshStandardMaterial).color.set(night ? "#2a4058" : "#dff4ec");
+  }, [night]);
   return (
     <group>
       <mesh rotation={[-Math.PI / 2, 0, 0]} receiveShadow material={floor}><planeGeometry args={[56, 36]} onUpdate={(g) => { const uv = g.attributes.uv as THREE.BufferAttribute; for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * 9, uv.getY(i) * 6); uv.needsUpdate = true; }} /></mesh>

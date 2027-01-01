@@ -130,7 +130,7 @@ function Atmos({ kind, night, xmas }: { kind: "diorama" | "walk" | "city" | "mar
   useEffect(() => {
     (scene as any).environmentIntensity = kind === "diorama" ? 0.3 : kind === "walk" ? 0.38 : kind === "market" ? 0.42 : 0.7;
     if (kind === "diorama") { scene.background = null; scene.fog = null; return; }
-    const col = new THREE.Color(kind === "market" ? "#e7f4ea" : night ? "#2a4b54" : xmas ? "#eceae4" : "#e3f3ea");
+    const col = new THREE.Color(kind === "market" ? (night ? "#16233a" : "#e7f4ea") : night ? "#2a4b54" : xmas ? "#eceae4" : "#e3f3ea");
     scene.background = kind === "market" ? col : null;
     // kabut sewarna cakrawala: gedung jauh memudar seperti udara sungguhan (perspektif atmosfer)
     scene.fog = kind === "city" ? new THREE.Fog(col, 110, 470) : null;
