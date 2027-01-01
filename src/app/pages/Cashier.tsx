@@ -59,16 +59,19 @@ function PayPanel({ bill, onPaid, split }: { bill: Bill; onPaid: (b: Bill) => vo
     }
   };
   const receiptSide = (
-    <div className="grid content-start gap-4">
+    <div className="grid min-w-0 grid-cols-[minmax(0,1fr)] content-start gap-4">
       <BillLines ws={ws} bill={bill} discount={discount} />
       <MemberPerks ws={ws} bill={bill} canManage />
     </div>
   );
+  // dua kolom (struk | meja bayar) hanya bila PANELNYA cukup lebar (container query), bukan layarnya:
+  // di dalam panel fitur yang sempit, struk tidak boleh terjepit lalu tertimpa meja bayar
   return (
-    <div className={cx("grid gap-4", split && "xl:grid-cols-[minmax(0,1fr)_330px] xl:items-start")}>
-      {receiptSide}
-      <div className={cx("grid content-start gap-4", split && "xl:rounded-[22px] xl:bg-[#e9f0df] xl:p-4 xl:ring-1 xl:ring-[#cfdcc4] xl:shadow-[inset_0_2px_0_rgba(255,255,255,.8),0_20px_40px_-30px_rgba(20,60,30,.6)] dark:xl:bg-[#1b2a21] dark:xl:ring-[#2c4034]")}>
-      {split && <div className="hidden items-center justify-between rounded-xl bg-[#0b1a14] px-3 py-2 font-mono text-[#9ff0a8] xl:flex"><span className="text-[0.72rem] tracking-[0.2em]">SISA TAGIHAN</span><span className="text-[1.35rem] font-bold num">{money(due)}</span></div>}
+    <div className="@container">
+    <div className={cx("grid grid-cols-[minmax(0,1fr)] gap-4", split && "@[52rem]:grid-cols-[minmax(0,1fr)_330px] @[52rem]:items-start")}>
+      <div className="min-w-0">{receiptSide}</div>
+      <div className={cx("@container/pay grid min-w-0 content-start gap-4", split && "@[52rem]:rounded-[22px] @[52rem]:bg-[#e9f0df] @[52rem]:p-4 @[52rem]:ring-1 @[52rem]:ring-[#cfdcc4] @[52rem]:shadow-[inset_0_2px_0_rgba(255,255,255,.8),0_20px_40px_-30px_rgba(20,60,30,.6)] dark:@[52rem]:bg-[#1b2a21] dark:@[52rem]:ring-[#2c4034]")}>
+      {split && <div className="hidden items-center justify-between rounded-xl bg-[#0b1a14] px-3 py-2 font-mono text-[#9ff0a8] @[52rem]:flex"><span className="text-[0.72rem] tracking-[0.2em]">SISA TAGIHAN</span><span className="text-[1.35rem] font-bold num">{money(due)}</span></div>}
       {!!blockers.length && (
         <div role="alert" className="rounded-[14px] border border-[#ecc9c1] bg-bad-soft p-3 text-[0.875rem] text-bad">
           <p className="mb-1 flex items-center gap-1.5 font-semibold"><AlertCircle size={15} />Belum bisa dibayar</p>
@@ -81,12 +84,12 @@ function PayPanel({ bill, onPaid, split }: { bill: Bill; onPaid: (b: Bill) => vo
       {!blockers.length && (
         <div className="grid gap-4 border-t border-dashed border-line-2 pt-4">
           <Field label="Cara bayar">
-            <div role="radiogroup" aria-label="Cara bayar" className="grid grid-cols-4 gap-2">
+            <div role="radiogroup" aria-label="Cara bayar" className="grid grid-cols-2 gap-2 @[26rem]/pay:grid-cols-4">
               {(Object.keys(PAY_LABEL) as PayMethod[]).map((m) => {
                 const I = METHOD_ICON[m];
                 const on = method === m;
                 return <button key={m} type="button" role="radio" aria-checked={on} onClick={() => { setMethod(m); setErr(null); }}
-                  className={cx("grid h-[68px] place-items-center content-center gap-1 rounded-xl border-b-4 text-[0.75rem] font-bold transition-[transform,background-color] active:translate-y-0.5 active:border-b-2", on ? "border-[#0b5e43] bg-[linear-gradient(180deg,#5fcf4e,#17a463)] text-white" : "border-[#c9d4c2] bg-[#f4f7ef] text-[#1f3a2c] hover:bg-white")}><I size={20} />{PAY_LABEL[m]}</button>;
+                  className={cx("grid min-h-[68px] min-w-0 place-items-center content-center gap-1 rounded-xl border-b-4 px-1 py-2 text-center text-[0.75rem] leading-tight font-bold transition-[transform,background-color] active:translate-y-0.5 active:border-b-2", on ? "border-[#0b5e43] bg-[linear-gradient(180deg,#5fcf4e,#17a463)] text-white" : "border-[#c9d4c2] bg-[#f4f7ef] text-[#1f3a2c] hover:bg-white")}><I size={20} />{PAY_LABEL[m]}</button>;
               })}
             </div>
           </Field>
@@ -109,6 +112,7 @@ function PayPanel({ bill, onPaid, split }: { bill: Bill; onPaid: (b: Bill) => vo
         </div>
       )}
       </div>
+    </div>
     </div>
   );
 }
