@@ -16,13 +16,15 @@ const VAR: Record<Variant, string> = {
   brass: "bg-[image:var(--grad-blush)] text-white border border-transparent btn-shine [box-shadow:0_8px_18px_-10px_rgba(224,86,110,.8)]",
   quiet: "bg-paper-2 text-ink border border-transparent hover:bg-paper-3",
 };
-const SIZE = { sm: "h-9 px-3.5 text-[0.875rem] gap-1.5", md: "h-11 px-5 text-[0.9375rem] gap-2", lg: "h-12 px-6 text-base gap-2" };
+// min-h (bukan h) + boleh turun baris di HP: label panjang tidak lagi melebarkan modal/kartu sampai terpotong
+const SIZE = { sm: "min-h-9 px-3.5 py-1 text-[0.875rem] gap-1.5", md: "min-h-11 px-5 py-1.5 text-[0.9375rem] gap-2", lg: "min-h-12 px-6 py-2 text-base gap-2" };
+const WRAP = "max-w-full whitespace-nowrap text-center leading-tight max-sm:whitespace-normal [&>svg]:shrink-0";
 
 export type BtnProps = ButtonHTMLAttributes<HTMLButtonElement> & { variant?: Variant; size?: keyof typeof SIZE; loading?: boolean; icon?: ReactNode; block?: boolean };
 export const Button = forwardRef<HTMLButtonElement, BtnProps>(function Button({ variant = "primary", size = "md", loading, icon, block, className, children, disabled, type = "button", ...rest }, ref) {
   return (
     <button ref={ref} type={type} disabled={disabled || loading}
-      className={cx("inline-flex items-center justify-center rounded-full font-semibold whitespace-nowrap transition-[color,background-color,filter,border-color,transform] duration-150 select-none disabled:opacity-50 disabled:cursor-not-allowed", VAR[variant], SIZE[size], block && "w-full", className)} {...rest}>
+      className={cx("inline-flex items-center justify-center rounded-full font-semibold transition-[color,background-color,filter,border-color,transform] duration-150 select-none disabled:opacity-50 disabled:cursor-not-allowed", WRAP, VAR[variant], SIZE[size], block && "w-full", className)} {...rest}>
       {loading ? <Loader2 size={16} className="animate-spin" /> : icon}
       {children}
     </button>
@@ -31,7 +33,7 @@ export const Button = forwardRef<HTMLButtonElement, BtnProps>(function Button({ 
 
 export function LinkButton({ to, variant = "primary", size = "md", icon, className, children, block }: { to: string; variant?: Variant; size?: keyof typeof SIZE; icon?: ReactNode; className?: string; children: ReactNode; block?: boolean }) {
   return (
-    <Link to={to} className={cx("inline-flex items-center justify-center rounded-full font-semibold whitespace-nowrap transition-colors duration-150", VAR[variant], SIZE[size], block && "w-full", className)}>
+    <Link to={to} className={cx("inline-flex items-center justify-center rounded-full font-semibold transition-colors duration-150", WRAP, VAR[variant], SIZE[size], block && "w-full", className)}>
       {icon}{children}
     </Link>
   );
