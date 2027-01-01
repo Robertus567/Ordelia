@@ -626,15 +626,16 @@ function useAnchors(p: WorldProps): Anchor[] {
     const fp = f?.kind === "product" ? mk.products[f.id] : null;
     const aisleX = fp ? fp.x : f?.kind === "aisle" ? mk.aisles[f.cat]?.[0] - 2.4 : null;
     const keep = (a: { x: number; y: number; z: number }) => aisleX == null ? true : Math.abs(a.x - aisleX) < 1 && Math.abs(a.y - (fp ? fp.y : a.y)) < 4 && (!fp || Math.abs(a.z - fp.z) < 3.2);
+    // kartu harga selalu berlatar krem: warna teksnya dipatok, tidak ikut token tema gelap
     return p.ws.ingredients.filter((it) => mk.products[it.id] && keep(mk.products[it.id])).map((it) => {
       const a = mk.products[it.id];
       const s = ingredientState(it);
       const n = p.cart?.[it.id];
       return { id: "m" + it.id, x: a.x, y: a.y, z: a.z, node: (
-        <button type="button" onClick={() => p.onPickProduct?.(it)} className="group w-max rounded-lg border border-[#d9c6b0] bg-[#fffcf7]/95 px-2.5 py-1.5 text-left text-[12px] leading-tight text-ink shadow-[0_6px_18px_-8px_rgba(34,17,26,.5)] transition-transform hover:scale-105 focus-visible:scale-105">
+        <button type="button" onClick={() => p.onPickProduct?.(it)} className="group w-max rounded-lg border border-[#d9c6b0] bg-[#fffcf7]/95 px-2.5 py-1.5 text-left text-[12px] leading-tight text-[#1f3a2c] shadow-[0_6px_18px_-8px_rgba(34,17,26,.5)] transition-transform hover:scale-105 focus-visible:scale-105">
           <span className="flex items-center gap-1.5 font-semibold">{it.name}{n ? <span className="rounded-full bg-forest px-1.5 text-[10px] text-white">{n}</span> : null}</span>
-          <span className="block text-[11px] text-ink-2">{it.pack.label} · <b className="text-forest">Rp {it.pack.price.toLocaleString("id-ID")}</b></span>
-          {s !== "ok" && <span className="mt-0.5 block text-[10px] font-semibold text-chili">Stok {s === "low" ? "menipis" : s === "empty" ? "habis" : "di bawah aman"}</span>}
+          <span className="block text-[11px] text-[#4f5f54]">{it.pack.label} · <b className="text-[#12804f]">Rp {it.pack.price.toLocaleString("id-ID")}</b></span>
+          {s !== "ok" && <span className="mt-0.5 block text-[10px] font-semibold text-[#c2334d]">Stok {s === "low" ? "menipis" : s === "empty" ? "habis" : "di bawah aman"}</span>}
         </button>) };
     });
   }
