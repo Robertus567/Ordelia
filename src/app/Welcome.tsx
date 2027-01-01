@@ -4,17 +4,18 @@ import { useWs, useMe } from "../store/ws";
 import { ROLE_LABEL } from "../domain/roles";
 import { kitchenTickets } from "../domain/logic";
 import { k3Css, k3Html } from "../ui/kedai3d";
-import { useIntro, introSeen, markIntro } from "./intro";
+import { useIntro, introSeen, markIntro, resetIntro } from "./intro";
 import { cx } from "../lib/format";
 
 const greet = (h: number) => (h < 11 ? "Selamat pagi" : h < 15 ? "Selamat siang" : h < 18 ? "Selamat sore" : "Selamat malam");
 const first = (n: string) => n.replace(/^(bu|pak|mas|mbak)\s+/i, "").split(/\s+/)[0];
 
-/** Memulai intro sekali per sesi peramban setelah ruang kerja siap (dipanggil dari Shell). */
+/** Memulai intro setiap kali ruang kerja dibuka dan siap (dipanggil dari Shell). */
 export function useWelcomeTrigger() {
   const ws = useWs((s) => s.ws);
   const me = useMe();
   const start = useIntro((s) => s.start);
+  useEffect(() => resetIntro, []);
   useEffect(() => {
     if (!ws || !me) return;
     let force = false;
