@@ -133,6 +133,10 @@ html.theme-swap, html.theme-swap *, html.theme-swap *::before, html.theme-swap *
 @media (prefers-reduced-motion: reduce) { ::view-transition-old(root), ::view-transition-new(root) { animation: none; } }
 
 @layer base {
+  /* Anak grid boleh menyusut: kolom implisit (grid tanpa grid-cols) tidak lagi melebar mengikuti
+     isi terpanjang (tab geser, tombol panjang) sampai halaman bisa digeser ke samping di HP.
+     Di layer base, jadi kelas min-w-* yang ditulis sengaja tetap menang. */
+  .grid > *, .inline-grid > * { min-width: 0; }
 html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
 body {
   background: var(--color-paper);
