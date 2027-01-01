@@ -182,12 +182,13 @@ function StockTab({ newSeq }: { newSeq: number }) {
                   return (
                     <div className="od-drawer mx-3 rounded-b-[20px] border-x border-b border-dashed border-[#d9c7a0] bg-card px-4 pt-3 pb-3 shadow-[0_18px_30px_-26px_rgba(0,0,0,.6)]">
                       <div className="flex flex-wrap items-start gap-x-6 gap-y-2">
-                        <div className="min-w-0 flex-1">
-                          <button type="button" onClick={() => setHist(i)} className="font-display text-[1.2rem] leading-snug hover:text-forest hover:underline" title="Lihat riwayat stok">{i.name}</button>
+                        <div className="min-w-0 basis-full sm:basis-0 sm:flex-1">
+                          <button type="button" onClick={() => setHist(i)} className="text-left font-display text-[1.2rem] leading-snug [overflow-wrap:anywhere] hover:text-forest hover:underline" title="Lihat riwayat stok">{i.name}</button>
                           <p className="text-[0.8125rem] text-ink-2">{menus.length ? <>Untuk {menus.slice(0, 3).map((m) => m.name).join(", ")}{menus.length > 3 && ` +${menus.length - 3}`}</> : <span className="text-ink-3">Belum dipakai di resep mana pun</span>}</p>
                         </div>
-                        <dl className="flex flex-wrap gap-x-5 gap-y-1 text-[0.8125rem]">
-                          <div><dt className="text-ink-3">Status</dt><dd className="inline-flex items-center gap-1 font-bold" style={{ color: col[1] }}><span className="size-1.5 rounded-full" style={{ background: col[1] }} />{ING_STATE_LABEL[st]}</dd></div>
+                        {/* HP: nama di baris sendiri, angka dalam kisi rapi di bawahnya (tidak saling tindih) */}
+                        <dl className="grid w-full grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)_minmax(0,1fr)] gap-x-4 gap-y-1 text-[0.8125rem] sm:flex sm:w-auto sm:flex-wrap sm:gap-x-5">
+                          <div className="min-w-0"><dt className="text-ink-3">Status</dt><dd className="flex items-start gap-1 font-bold leading-snug" style={{ color: col[1] }}><span className="mt-[0.45em] size-1.5 shrink-0 rounded-full" style={{ background: col[1] }} />{ING_STATE_LABEL[st]}</dd></div>
                           <div><dt className="text-ink-3">Isi</dt><dd className="font-bold num">{qtyUnit(i.stock, i.unit)}</dd></div>
                           <div><dt className="text-ink-3">Aman ≥</dt><dd className="font-bold num">{qtyUnit(i.safeMin, i.unit)}</dd></div>
                           {res > 0 && <div><dt className="text-ink-3">Dipesan</dt><dd className="font-bold num">{qtyUnit(res, i.unit)}</dd></div>}
