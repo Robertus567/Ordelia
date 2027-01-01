@@ -159,7 +159,7 @@ export default function Finance() {
                   {byCat.map(([c, v]) => { const st = catStyle(c); const pc = Math.round((v / outSum) * 100); return (
                     <li key={c} className="grid grid-cols-[1.6rem_minmax(0,1fr)_auto] items-center gap-x-2">
                       <st.I size={16} style={{ color: st.c }} />
-                      <span className="relative min-w-0 truncate text-[0.875rem]"><span aria-hidden className="absolute inset-y-0.5 left-0 rounded-sm opacity-40" style={{ width: `${pc}%`, background: st.c }} /><span className="relative">{c} <span className="text-ink-3 num">· {pc}%</span></span></span>
+                      <span className="relative min-w-0 text-[0.875rem] leading-snug [overflow-wrap:anywhere]"><span aria-hidden className="absolute inset-y-0.5 left-0 rounded-sm opacity-40" style={{ width: `${pc}%`, background: st.c }} /><span className="relative">{c} <span className="text-ink-3 num">· {pc}%</span></span></span>
                       <span className="text-[0.875rem] font-bold num">{money(v)}</span>
                     </li>); })}
                 </ul>
