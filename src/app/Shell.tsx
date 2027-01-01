@@ -269,7 +269,7 @@ export function Shell() {
         {/* Bilah atas: sapaan di kiri, kendali tampilan di kanan */}
         <header className={cx("z-30 pt-safe", immersive ? "absolute inset-x-0 top-0 lg:pointer-events-none lg:left-[var(--rail)] lg:z-40" : "sticky top-0 bg-paper/80 backdrop-blur-xl")}>
           <div className={cx("relative flex h-16 items-center gap-2 px-3 md:px-5", immersive && "lg:pt-2")}>
-            <Link to="/app" className="lg:hidden" aria-label="Ke denah kedai"><LogoMark size={34} /></Link>
+            <Link to="/app" className="shrink-0 lg:hidden" aria-label="Ke denah kedai"><LogoMark size={34} /></Link>
             <div className="min-w-0 flex-1">
               {!immersive && <>
                 {/* judul fitur sudah ada di spanduk halaman; bilah atas cukup sapaan & nama kedai */}
@@ -278,7 +278,8 @@ export function Shell() {
               </>}
               {/* di ruang 3D, sapaan tampil di kartu judul milik halaman Denah (tidak dobel/bertumpuk) */}
             </div>
-            <div className={cx("pointer-events-auto flex items-center gap-1 rounded-full p-1", immersive ? "bg-card/92 shadow-[0_12px_30px_-18px_rgba(40,60,30,.6)] ring-1 ring-line backdrop-blur-xl" : "bg-card ring-1 ring-line")}>
+            {/* HP kecil (<380px): bilah dirapatkan supaya tidak mendorong halaman melebar ke kanan */}
+            <div className={cx("pointer-events-auto flex shrink-0 items-center gap-1 rounded-full p-1 max-[379px]:gap-0 max-[379px]:[&_.size-9]:size-8", immersive ? "bg-card/92 shadow-[0_12px_30px_-18px_rgba(40,60,30,.6)] ring-1 ring-line backdrop-blur-xl" : "bg-card ring-1 ring-line")}>
               <ViewSwitch is3d={immersive} on3d={go3d} on2d={go2d} />
               <span className="mx-1 hidden h-5 w-px bg-line-2 sm:block" />
               <MoodButtons />
@@ -400,8 +401,8 @@ function ViewSwitch({ is3d, on3d, on2d }: { is3d: boolean; on3d: () => void; on2
   return (
     <div role="radiogroup" aria-label="Tampilan" className="relative inline-flex rounded-full bg-paper-2 p-0.5">
       <span aria-hidden className={cx("absolute inset-y-0.5 w-[calc(50%-2px)] rounded-full bg-forest transition-transform duration-300 ease-[cubic-bezier(.22,1,.36,1)]", is3d ? "translate-x-0.5" : "translate-x-[calc(100%+2px)]")} />
-      <button type="button" role="radio" aria-checked={is3d} disabled={!gl} onClick={on3d} className={cx("relative z-10 inline-flex h-8 items-center gap-1.5 rounded-full px-3 text-[0.8125rem] font-semibold transition-colors disabled:opacity-40", is3d ? "text-white" : "text-ink-2")}><Box size={15} />3D</button>
-      <button type="button" role="radio" aria-checked={!is3d} onClick={on2d} className={cx("relative z-10 inline-flex h-8 items-center gap-1.5 rounded-full px-3 text-[0.8125rem] font-semibold transition-colors", !is3d ? "text-white" : "text-ink-2")}><Square size={14} />2D</button>
+      <button type="button" role="radio" aria-checked={is3d} disabled={!gl} onClick={on3d} className={cx("relative z-10 inline-flex h-8 items-center gap-1.5 rounded-full px-3 text-[0.8125rem] font-semibold transition-colors disabled:opacity-40 max-[379px]:px-2.5", is3d ? "text-white" : "text-ink-2")}><Box size={15} className="max-[379px]:hidden" />3D</button>
+      <button type="button" role="radio" aria-checked={!is3d} onClick={on2d} className={cx("relative z-10 inline-flex h-8 items-center gap-1.5 rounded-full px-3 text-[0.8125rem] font-semibold transition-colors max-[379px]:px-2.5", !is3d ? "text-white" : "text-ink-2")}><Square size={14} className="max-[379px]:hidden" />2D</button>
     </div>
   );
 }
