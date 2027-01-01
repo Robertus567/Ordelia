@@ -423,8 +423,8 @@ function SideLink({ item, badge, onClick, focused, wide }: { item: NavItem; badg
   return (
     <NavLink to={item.to} end={item.to === "/app"} onClick={onClick} title={wide ? undefined : item.label} aria-label={wide ? undefined : `${item.label}${badge ? `, ${badge} baru` : ""}`}
       className={({ isActive }) => cx("side-link group relative flex h-11 items-center gap-3 rounded-full pr-2 pl-[5px] text-[0.9rem] whitespace-nowrap transition-[width,background-color,color] duration-[420ms] ease-[cubic-bezier(.22,1,.36,1)]", wide ? "w-[236px]" : "w-[46px]",
-        isActive || focused ? "font-bold text-ink" : "font-semibold text-ink-2 hover:bg-white/80 hover:text-ink dark:hover:bg-white/5")}
-      style={({ isActive }) => (isActive || focused) && wide ? { background: soft } : undefined}>
+        isActive || focused ? "side-on font-bold text-ink" : "font-semibold text-ink-2 hover:bg-white/80 hover:text-ink dark:hover:bg-white/5")}
+      style={({ isActive }) => (isActive || focused) && wide ? { background: soft, ["--link-solid" as any]: solid } : undefined}>
       {({ isActive }) => {
         const on = isActive || focused;
         return (<>

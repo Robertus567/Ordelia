@@ -247,6 +247,8 @@ html.dark .site-root { --grad-soft: linear-gradient(180deg, #f0f7e6 0%, #dcf5e3 
 @layer components {
   .card { box-shadow: 0 1px 2px rgba(60, 90, 40, .05), 0 16px 36px -28px rgba(60, 90, 40, .38); }
 }
+/* menu aktif di sidebar: di mode gelap latar pastelnya diganti warna gelap senada, supaya label putih tetap terbaca */
+html.dark .side-link.side-on[style] { background: color-mix(in oklab, var(--link-solid) 30%, #18211c) !important; color: #fff; }
 html.dark .card { box-shadow: 0 1px 0 rgba(255,255,255,.03) inset, 0 14px 34px -26px rgba(0, 0, 0, .7); }
 
 /* Kolom isian: fokus ditandai oleh bingkai kolom itu sendiri (border + cincin lembut), bukan outline terpisah
