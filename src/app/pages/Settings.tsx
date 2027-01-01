@@ -97,7 +97,7 @@ function KedaiCard() {
         <div className="min-w-0 flex-1">
           <p className="text-[0.8125rem] font-extrabold tracking-wide text-white/80">Kartu kedai</p>
           <h2 className="truncate font-display text-[1.75rem] leading-tight md:text-[2rem]">{st.name}</h2>
-          {st.tagline && <p className="mt-0.5 line-clamp-2 max-w-[60ch] text-[0.9rem] text-white/85">{st.tagline}</p>}
+          {st.tagline && <p className="mt-0.5 max-w-[60ch] text-[0.9rem] text-white/85">{st.tagline}</p>}
           <div className="mt-3 flex flex-wrap gap-1.5">
             <span className={cx(pill, now.open ? "!bg-white !text-[#137a4b]" : "")}><span className={cx("size-2 rounded-full", now.open ? "bg-[#17a463] shadow-[0_0_0_3px_#17a46333]" : "bg-[#ffd977]")} />{now.open ? "Buka sekarang" : "Sedang tutup"} · {now.text}</span>
             {st.city && <span className={pill}><MapPin size={14} />{st.city}</span>}
@@ -236,7 +236,7 @@ function Hours({ edit }: { edit: boolean }) {
                   <span className={cx("absolute top-1 left-1 size-5 rounded-full bg-white shadow transition-transform", !h.closed && "translate-x-5")} />
                 </button>
                 {!h.closed ? (
-                  <span className="flex items-center gap-2"><Input aria-label={`Buka ${h.day}`} type="time" value={h.open} onChange={(e) => setH(i, { open: e.target.value })} className="h-10 w-[118px] rounded-full" /><span className="text-[0.8125rem] text-ink-3">–</span><Input aria-label={`Tutup ${h.day}`} type="time" value={h.close} onChange={(e) => setH(i, { close: e.target.value })} className="h-10 w-[118px] rounded-full" /></span>
+                  <span className="flex items-center gap-2"><Input aria-label={`Buka ${h.day}`} type="time" value={h.open} onChange={(e) => setH(i, { open: e.target.value })} className="h-10 w-[118px] rounded-full max-[359px]:w-[104px] max-[359px]:px-2" /><span className="text-[0.8125rem] text-ink-3">–</span><Input aria-label={`Tutup ${h.day}`} type="time" value={h.close} onChange={(e) => setH(i, { close: e.target.value })} className="h-10 w-[118px] rounded-full max-[359px]:w-[104px] max-[359px]:px-2" /></span>
                 ) : <span className="w-[262px] text-[0.875rem] font-semibold text-ink-3">Tutup seharian</span>}
                 {/* garis waktu 24 jam */}
                 <span aria-hidden className="relative h-3 min-w-[120px] basis-full rounded-full bg-paper-2 @3xl:basis-0 @3xl:flex-1">
@@ -421,7 +421,7 @@ function Devices() {
         {/* tiket kode rumah makan */}
         <div className="relative flex flex-wrap items-center gap-3 overflow-hidden rounded-[20px] p-4 text-white" style={{ background: "linear-gradient(125deg,#c9adff,#7a4fe0 60%,#5a36c0)" }}>
           <span aria-hidden className="absolute top-1/2 -left-3 size-6 -translate-y-1/2 rounded-full bg-card" /><span aria-hidden className="absolute top-1/2 -right-3 size-6 -translate-y-1/2 rounded-full bg-card" />
-          <div className="min-w-0 flex-1 pl-2"><p className="text-[0.8125rem] font-semibold text-white/80">Kode rumah makan</p><p className="font-mono text-[1.4rem] tracking-[0.18em] break-all">{ws.id}</p></div>
+          <div className="min-w-0 flex-1 pl-2"><p className="text-[0.8125rem] font-semibold text-white/80">Kode rumah makan</p><p className="font-mono text-[clamp(1rem,5.2vw,1.4rem)] tracking-[0.12em] break-all sm:tracking-[0.18em]">{ws.id}</p></div>
           <button type="button" onClick={() => { navigator.clipboard?.writeText(ws.id); setCopied(true); setTimeout(() => setCopied(false), 1600); }} className="inline-flex h-10 items-center gap-1.5 rounded-full bg-white/20 px-4 text-[0.875rem] font-bold ring-1 ring-white/35 hover:bg-white/30">{copied ? <Check size={15} /> : <Copy size={15} />}{copied ? "Tersalin" : "Salin kode"}</button>
         </div>
         <CopyRow label="Tautan untuk staf" url={staffUrl(ws.id)} icon={<Users size={18} />} c={["#86e07a", "#17a463"]} hint="Buka di HP pelayan, tablet dapur, atau komputer kasir. Masing-masing memilih namanya sendiri." />
