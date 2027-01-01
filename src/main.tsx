@@ -3,8 +3,8 @@ import { createRoot } from "react-dom/client";
 import { BrowserRouter, Route, Routes, useLocation, Navigate } from "react-router-dom";
 import { useEffect } from "react";
 import "./styles/index.css";
-import { AppGate, Shell, Guard, Loading, PageSkeleton, Centered, AppIndex } from "./app/Shell";
-import { Toaster, LinkButton } from "./ui/kit";
+import { AppGate, Shell, Guard, Loading, PageSkeleton, AppIndex } from "./app/Shell";
+import { Toaster } from "./ui/kit";
 import { OfflineBar } from "./ui/OfflineBar";
 import { installTapSound } from "./lib/sfx";
 import { startLang } from "./ui/lang";
@@ -15,6 +15,7 @@ installTapSound();
 const Landing = lazy(() => import("./site/Landing"));
 const Features = lazy(() => import("./site/Features"));
 const Guide = lazy(() => import("./site/Guide"));
+const NotFound = lazy(() => import("./site/NotFound"));
 const Faq = lazy(() => import("./site/Faq"));
 const ChibiLab = import.meta.env.DEV ? lazy(() => import("./dev/ChibiLab")) : null;
 const TryDemo = lazy(() => import("./app/pages/Start").then((m) => ({ default: m.TryDemo })));
@@ -92,7 +93,7 @@ createRoot(document.getElementById("root")!).render(
               <Route path="notifikasi" element={P(Notifications, "notifikasi")} />
             </Route>
           </Route>
-          <Route path="*" element={<Centered title="Halaman tidak ditemukan" desc="Alamat ini tidak ada di Ordelia." action={<LinkButton to="/">Ke beranda</LinkButton>} />} />
+          <Route path="*" element={<NotFound />} />
         </Routes>
       </Suspense>
       <Toaster />
