@@ -74,6 +74,8 @@ npm run build
 
 Kedai contoh **Le Calme** berisi data lengkap (menu, pesanan berjalan, stok, buku kas 14 hari, member, voucher, promo). Semua akun memakai kata sandi `demo1234`.
 
+Cara masuk: buka https://ordelia.vercel.app/masuk, pilih **Le Calme** di daftar rumah makan, lalu isi email dan kata sandi di bawah. Akun pelanggan masuk lewat tab **Tamu** di halaman yang sama. Website kedai untuk tamu bisa dibuka dari menu **Website kedai** setelah masuk sebagai pemilik.
+
 | Peran | Email |
 | --- | --- |
 | Pemilik | robertus@lecalme.id |
