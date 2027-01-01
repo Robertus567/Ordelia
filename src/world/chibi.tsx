@@ -49,10 +49,18 @@ function ramp() {
   RAMP.minFilter = RAMP.magFilter = THREE.NearestFilter; RAMP.needsUpdate = true;
   return RAMP;
 }
-const mats = new Map<string, THREE.Material>();
+const mats = new Map<string, THREE.MeshToonMaterial>();
+/* Di kota saat malam cahayanya redup, sehingga toon ramp jatuh ke pita tergelap dan karakter tampak seperti siluet hitam.
+   Cahaya isi lembut (emissive = warna bahan sendiri) menjaga warnanya tetap terbaca tanpa menerangi kota. */
+let GLOW = 0;
+const glowOf = (x: THREE.MeshToonMaterial) => { x.emissive.copy(x.color); x.emissiveIntensity = GLOW; };
+export function setChibiGlow(v: number) {
+  if (v === GLOW) return;
+  GLOW = v; mats.forEach(glowOf);
+}
 function m(c: string) {
   let x = mats.get(c);
-  if (!x) { x = new THREE.MeshToonMaterial({ color: c, gradientMap: ramp() }); mats.set(c, x); }
+  if (!x) { x = new THREE.MeshToonMaterial({ color: c, gradientMap: ramp() }); glowOf(x); mats.set(c, x); }
   return x;
 }
 const eyeMat = new THREE.MeshBasicMaterial({ color: "#1f2a22" });

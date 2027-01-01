@@ -1,4 +1,4 @@
-import { Suspense, useEffect, useMemo, useRef, useState, type MutableRefObject } from "react";
+import { Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState, type MutableRefObject } from "react";
 import * as THREE from "three";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { useIntro } from "../app/intro";
@@ -13,7 +13,7 @@ import { useMood } from "./mood";
 import { Snow } from "./decor";
 import { SkyDome } from "./paris";
 import { chairSpots } from "./luxe";
-import { Chibi, lookFor, type ChibiHandle } from "./chibi";
+import { Chibi, lookFor, setChibiGlow, type ChibiHandle } from "./chibi";
 import { RIDE, Scooter, ridePath, ridePose } from "./ride";
 import { Bake } from "./bake";
 import { DPR_MAX, SHADOW_SIZE, SceneReady, ShadowPump, DevProbe, initialTier, type Tier } from "./gfx";
@@ -141,6 +141,8 @@ function Atmos({ kind, night, xmas }: { kind: "diorama" | "walk" | "city" | "mar
 function Stage(p: WorldProps & { tier: Tier }) {
   const { night, xmas } = useMood();
   const scene = p.scene ?? "inside";
+  // malam di kota/perjalanan/pasar: karakter diberi cahaya isi agar tidak jadi siluet hitam (di dalam kedai lampunya cukup)
+  useLayoutEffect(() => { setChibiGlow(night && scene !== "inside" ? 0.45 : 0); }, [night, scene]);
   const walk = p.walk ?? "off";
   const floor = p.ws.floors.find((f) => f.id === p.floorId) || p.ws.floors[0];
   const plan = useMemo(() => planFor(floor, p.ws.tables.filter((t) => t.floorId === floor.id)), [floor, p.ws.tables]);
