@@ -277,13 +277,14 @@ export default function SiteEditor() {
       {/* Bar atas */}
       {narrow && (
         <>
-          <header className="flex h-14 shrink-0 items-center gap-1 border-b border-line bg-card px-2">
+          {/* HP kecil (<360px): tombol dirapatkan supaya bilah tidak melebihi layar */}
+          <header className="flex h-14 shrink-0 items-center gap-1 border-b border-line bg-card px-2 max-[359px]:gap-0.5 max-[359px]:px-1.5 max-[359px]:[&_.size-10]:size-9">
             <TBtn label="Kembali ke aplikasi" onClick={leave}><ArrowLeft size={18} /></TBtn>
             <TBtn label="Halaman website" onClick={() => setSheet("halaman")} on={sheet === "halaman"}><Files size={18} /></TBtn>
             <div role="radiogroup" aria-label="Ukuran pratinjau" className="mx-auto flex rounded-[14px] bg-paper-2 p-1">
               {(Object.keys(DEVICES) as Device[]).map((d) => { const I = DEVICES[d].icon; return (
                 <button key={d} type="button" role="radio" aria-checked={device === d} aria-label={DEVICES[d].label} title={DEVICES[d].label} onClick={() => setDevice(d)}
-                  className={cx("grid h-8 w-9 place-items-center rounded-[10px] transition-colors", device === d ? "bg-forest text-white shadow-[0_6px_14px_-8px_rgba(79,143,58,.9)]" : "text-ink-3 hover:text-ink")}><I size={16} /></button>
+                  className={cx("grid h-8 w-9 place-items-center rounded-[10px] transition-colors max-[359px]:w-8", device === d ? "bg-forest text-white shadow-[0_6px_14px_-8px_rgba(79,143,58,.9)]" : "text-ink-3 hover:text-ink")}><I size={16} /></button>
               ); })}
             </div>
             <TBtn label="Urungkan" onClick={undo} disabled={!hist.length}><Undo2 size={18} /></TBtn>
